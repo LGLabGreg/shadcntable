@@ -26,8 +26,11 @@ public
 registry
   └── components
       └── shadcntable
+          ├── features
           ├── filters
           └── lib
+scripts
+  └── test-install
 test
 ```
 
@@ -39,6 +42,7 @@ test
 | `public/r`                        | The built registry. `pnpm registry:build` writes it.          |
 | `registry/components/shadcntable` | The source of the components that people install.             |
 | `registry.json`                   | The registry items, with their files and dependencies.        |
+| `scripts/test-install`            | Installs every item into new apps and builds them.            |
 | `test`                            | The tests.                                                    |
 
 ## Development
@@ -100,7 +104,7 @@ When adding or modifying components, please ensure that:
 
 1. You add or update tests.
 2. You update the documentation.
-3. You list new files and npm packages in `registry.json`.
+3. You list new files and npm packages in `registry.json`. A new feature is its own item: see "Adding a feature item" in [AGENTS.md](/AGENTS.md).
 4. You run `pnpm registry:build` and commit the changes in `public/r`. CI fails if they are out of date.
 5. You run `pnpm changeset` to describe the change.
 
@@ -153,6 +157,12 @@ pnpm lint
 pnpm format:check
 pnpm typecheck
 pnpm build
+```
+
+When registry files change, CI also installs every item into new Next.js and Vite apps. This takes several minutes. To test only some items, add their names:
+
+```bash
+pnpm test:install data-table-sorting
 ```
 
 Please ensure that they all pass when submitting a pull request. If you're adding new features, please include tests.

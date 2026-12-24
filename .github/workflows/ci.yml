@@ -70,3 +70,62 @@ jobs:
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+
+  test-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check if registry files changed
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet "$BASE_SHA...HEAD" -- registry registry.json scripts/test-install; then
+            echo "registry=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "registry=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js
+        if: steps.changes.outputs.registry == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install latest npm
+        if: steps.changes.outputs.registry == 'true'
+        run: npm install -g npm@latest
+
+      - name: Install pnpm
+        if: steps.changes.outputs.registry == 'true'
+        uses: pnpm/action-setup@v6
+
+      - name: Get pnpm store directory
+        if: steps.changes.outputs.registry == 'true'
+        id: store-path
+        shell: bash
+        run: |
+          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+
+      - uses: actions/cache@v6
+        if: steps.changes.outputs.registry == 'true'
+        name: Setup pnpm cache
+        with:
+          path: ${{ steps.store-path.outputs.STORE_PATH}}
+          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-pnpm-store-
+
+      - name: Install dependencies
+        if: steps.changes.outputs.registry == 'true'
+        run: pnpm install
+
+      - name: Install every item into new apps
+        if: steps.changes.outputs.registry == 'true'
+        run: pnpm test:install

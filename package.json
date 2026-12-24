@@ -13,6 +13,7 @@
     "format:check": "oxfmt --check",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:install": "node scripts/test-install/index.mjs",
     "test:coverage": "vitest run --coverage",
     "prepare": "husky",
     "registry:build": "shadcn build",

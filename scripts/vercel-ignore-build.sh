@@ -21,6 +21,7 @@ git diff --quiet "$previous" HEAD -- . \
   ':(exclude).changeset' \
   ':(exclude).github' \
   ':(exclude).husky' \
+  ':(exclude)scripts/test-install' \
   ':(exclude)test' \
   ':(exclude)vitest.*' \
   ':(exclude).oxlintrc.json' \

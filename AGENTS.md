@@ -4,16 +4,17 @@ A shadcn registry of data table components, plus the Next.js website that docume
 
 ## Commands
 
-| Command               | What it does                                               |
-| --------------------- | ---------------------------------------------------------- |
-| `pnpm dev`            | Starts the website                                         |
-| `pnpm build`          | Builds the website                                         |
-| `pnpm test`           | Runs the tests (`pnpm test:coverage` adds coverage)        |
-| `pnpm typecheck`      | Generates the Next.js route types and runs `tsc`           |
-| `pnpm lint`           | Runs oxlint (`pnpm lint:fix` fixes)                        |
-| `pnpm format`         | Formats with oxfmt (`pnpm format:check` only checks)       |
-| `pnpm registry:build` | Writes `public/r` from `registry.json`. Commit the result. |
-| `pnpm changeset`      | Describes a change for the changelog                       |
+| Command               | What it does                                                        |
+| --------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`            | Starts the website                                                  |
+| `pnpm build`          | Builds the website                                                  |
+| `pnpm test`           | Runs the tests (`pnpm test:coverage` adds coverage)                 |
+| `pnpm typecheck`      | Generates the Next.js route types and runs `tsc`                    |
+| `pnpm lint`           | Runs oxlint (`pnpm lint:fix` fixes)                                 |
+| `pnpm format`         | Formats with oxfmt (`pnpm format:check` only checks)                |
+| `pnpm registry:build` | Writes `public/r` from `registry.json`. Commit the result.          |
+| `pnpm test:install`   | Installs each item into new apps and builds them. Takes item names. |
+| `pnpm changeset`      | Describes a change for the changelog                                |
 
 `pnpm dev` and `pnpm build` need `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_BASE_URL`, for example in `.env.local`. The build fails without `NEXT_PUBLIC_APP_URL`.
 
@@ -22,7 +23,8 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - `registry/components/shadcntable`: the components people install.
 - `components/ui`: shadcn components in the `ui-sdk-vega` style. Regenerate them with the shadcn CLI.
 - `app`, `components`, `content/docs`: the website.
-- `test`: the tests.
+- `test`: the tests. `test/types.test.tsx` holds the type tests.
+- `scripts/test-install`: the install test and one example page for each item.
 
 ## Project rules
 
@@ -34,6 +36,17 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - No formula engine and no live multiplayer.
 - Everything merges into `feature/v1`. `main` only gets it after Greg's review.
 - An issue is done only when all of these pass: tests, type check, lint, a clean install into a new app, and a keyboard and screen reader check.
+
+## Adding a feature item
+
+1. Export a fragment (TanStack features, row models, functions) and a `createLocaleSection` from `features/<name>.ts`. Don't edit the base: `data-table` must not import a feature.
+2. Constrain components with `WithFeatures<'...'>`, and read the instance inside with `narrowFeatures`. Don't cast anywhere else.
+3. A component that reads a table or column needs `'use no memo'`.
+4. Import other shadcntable files with relative paths, and shadcn files with `@/components/ui/*` and `@/lib/utils`.
+5. Add an item to `registry.json`. Each file is in one item only, with the `target` `@components/shadcntable/<same path>`. Own `registryDependencies` are full `https://shadcntable.com/r/` URLs.
+6. Add the feature to `features/full.ts` and `data-table-full`, an example to `scripts/test-install/examples`, and type tests for a table without the feature.
+
+A filter is a file in `filters` that returns `defineFilter(...)`. It needs no change anywhere else.
 
 ## Website hosting
 
