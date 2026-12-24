@@ -6,6 +6,7 @@ import { CodeBlock } from '@/components/mdx/code-block'
 import { ComponentPreview } from '@/components/mdx/component-preview'
 import { PropsTable } from '@/components/mdx/props-table'
 import { Tip } from '@/components/mdx/tip'
+import { ColumnOrderDemo, RowOrderDemo, RowPinningDemo } from '@/components/order-demos'
 import { PinningDemo } from '@/components/pinning-demo'
 import { ServerSideDemo } from '@/components/server-side-demo'
 import { SizingDemo } from '@/components/sizing-demo'
@@ -216,8 +217,11 @@ export function createMdxComponents() {
     ComponentPreview: (props: React.ComponentProps<typeof ComponentPreview>) => (
       <ComponentPreview {...props} />
     ),
+    ColumnOrderDemo,
     GridDemo,
     PinningDemo,
+    RowOrderDemo,
+    RowPinningDemo,
     ServerSideDemo,
     SizingDemo,
     PropsTable,

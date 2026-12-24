@@ -71,6 +71,10 @@ Browsers limit how tall an element can be. In Chrome that is about 838,000 rows 
 
 Add a handle to resize columns with [column sizing](/docs/components/column-sizing), and keep columns in view with [column pinning](/docs/components/column-pinning). Both work the same as in `DataTable`. To reach a handle with the keyboard, press <kbd>Enter</kbd> or <kbd>F2</kbd> in the header cell.
 
+## Moving and pinned rows
+
+[Column order](/docs/components/column-order), [row order](/docs/components/row-order) and [row pinning](/docs/components/row-pinning) also work the same. The arrow keys go through pinned rows too: down from the header to the rows pinned at the top, then the others, then the ones at the bottom.
+
 ## When cells redraw
 
 Changing one cell leaves the other rows alone. Update your data without changing the old rows, as with any React state:

@@ -59,6 +59,8 @@ A filter is a file in `filters` that returns `defineFilter(...)`. It needs no ch
 - Only rows are virtual, from 100 rows. Rendering only the columns in view was tried: it helped slow computers a little and made scrolling sideways worse.
 - Don't read a layout size while scrolling. It doubled the script time of each frame.
 - `lib/columns.ts` has the widths and pinned places for both tables. Cells read them from CSS variables on the root, so a drag redraws no rows.
+- Take rows from `getRowSections`, which has the pinned rows apart. Only the ones in the middle are virtual, so their index in the virtual list isn't their index in the grid.
+- `lib/reorder.tsx` moves both columns and rows. It finds them by `data-column-id` and `data-row-id`, and draws only a line during a drag. UI SDK's `createReorder` counts rendered items, so it doesn't fit virtual rows.
 - Take columns from the last header row. `getVisibleLeafColumns` isn't in pinned order.
 - A cell must never show old content. Only `valueCell` and cells without a `cell` renderer skip changes in the rest of their row.
 - Tailwind's `outline-none` also hides `focus:outline-2`. Leave it out.

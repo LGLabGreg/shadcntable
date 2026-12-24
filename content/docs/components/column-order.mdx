@@ -1,0 +1,74 @@
+---
+title: Column order
+description: Move columns by drag, with the keyboard or from the column menu
+---
+
+## Overview
+
+People can put columns in the order they like, in `DataTable` and `DataGrid`. A line shows where a dragged column lands, and each move is announced to screen readers.
+
+Drag the handle next to a title, or open the column's menu:
+
+<ComponentPreview>
+  <ColumnOrderDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-column-order.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-column-header.json
+```
+
+`data-table-full` includes both, and `DataTableFullHeader` has the handle and the menu items.
+
+## Usage
+
+```tsx
+import { columnOrder } from '@/components/shadcntable/features/column-order'
+
+const features = dataTableFeatures(columnOrder)
+```
+
+Put `DataTableColumnMoveHandle` next to the title and `DataTableMoveItems` in the menu:
+
+```tsx
+<DataTableColumnHeader
+  column={column}
+  actions={<DataTableColumnMoveHandle column={column} />}
+>
+  <DataTableMoveItems column={column} />
+</DataTableColumnHeader>
+```
+
+Keep the menu items when you use the handle. Some screen readers use the arrow keys themselves, and the menu works in all of them.
+
+## Keys
+
+With focus on the handle:
+
+| Key                             | What it does                   |
+| ------------------------------- | ------------------------------ |
+| <kbd>←</kbd> / <kbd>→</kbd>     | Moves the column one place     |
+| <kbd>Escape</kbd> during a drag | Leaves the column where it was |
+
+In `DataGrid`, press <kbd>Enter</kbd> or <kbd>F2</kbd> in the header cell to reach the handle.
+
+## Save the order
+
+The order is in `columnOrder`, a list of column ids. Set it with `initialState`, or control it with `state` and `onColumnOrderChange`. The order of pinned columns is in `columnPinning`.
+
+## Where a column can go
+
+- A [pinned](/docs/components/column-pinning) column moves among the columns pinned on the same side, and the others move between them.
+- A column under a grouped header stays in its group. A column outside it moves past the whole group. Groups themselves don't move.
+
+## Right to left
+
+Arrow keys and drags follow the page. The menu says "Move left" and "Move right", so change the words in a right-to-left page:
+
+```tsx
+columnOrderLocale.with({ movePrevious: 'Move right', moveNext: 'Move left' })
+```
+
+See [localization](/docs/components/data-table#localization).

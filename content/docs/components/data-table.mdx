@@ -7,26 +7,29 @@ description: Reference for the data table hook, components, column options and f
 
 shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the UI SDK base of [shadcn/ui](https://ui.shadcn.com). The hook owns the table state. Each component takes the table instance, so you can place, restyle or replace them one by one.
 
-| Export                                          | File                              | Item                       |
-| ----------------------------------------------- | --------------------------------- | -------------------------- |
-| `useDataTable`                                  | `use-data-table.ts`               | `data-table`               |
-| `DataTable`                                     | `data-table.tsx`                  | `data-table`               |
-| `DataTableToolbar`                              | `data-table-toolbar.tsx`          | `data-table`               |
-| `DataTableLocaleProvider`                       | `data-table-locale-provider.tsx`  | `data-table`               |
-| `dataTableFeatures`                             | `lib/features.ts`                 | `data-table`               |
-| `createDataTableColumnHelper`                   | `lib/features.ts`                 | `data-table`               |
-| `DataTableColumnHeader`                         | `data-table-column-header.tsx`    | `data-table-column-header` |
-| `DataTableSortHeader`, `DataTableSortIcon`      | `data-table-sort-header.tsx`      | `data-table-sorting`       |
-| `DataTableSortItems`                            | `data-table-sort-items.tsx`       | `data-table-sorting`       |
-| `DataTableViewOptions`, `DataTableHideItem`     | `data-table-visibility.tsx`       | `data-table-visibility`    |
-| `DataTableResizeHandle`                         | `data-table-sizing.tsx`           | `data-table-sizing`        |
-| `DataTablePinItems`                             | `data-table-pinning.tsx`          | `data-table-pinning`       |
-| `DataTablePagination`                           | `data-table-pagination.tsx`       | `data-table-pagination`    |
-| `createSelectionColumn`                         | `data-table-selection-column.tsx` | `data-table-selection`     |
-| `DataTableSearch`                               | `data-table-search.tsx`           | `data-table-search`        |
-| `DataTableColumnFilter`, `DataTableFilterInput` | `data-table-column-filter.tsx`    | `data-table-filtering`     |
-| `DataTableFilterReset`                          | `data-table-filter-reset.tsx`     | `data-table-filtering`     |
-| `DataTableFullHeader`, `DataTableFullToolbar`   | `data-table-full.tsx`             | `data-table-full`          |
+| Export                                            | File                              | Item                       |
+| ------------------------------------------------- | --------------------------------- | -------------------------- |
+| `useDataTable`                                    | `use-data-table.ts`               | `data-table`               |
+| `DataTable`                                       | `data-table.tsx`                  | `data-table`               |
+| `DataTableToolbar`                                | `data-table-toolbar.tsx`          | `data-table`               |
+| `DataTableLocaleProvider`                         | `data-table-locale-provider.tsx`  | `data-table`               |
+| `dataTableFeatures`                               | `lib/features.ts`                 | `data-table`               |
+| `createDataTableColumnHelper`                     | `lib/features.ts`                 | `data-table`               |
+| `DataTableColumnHeader`                           | `data-table-column-header.tsx`    | `data-table-column-header` |
+| `DataTableSortHeader`, `DataTableSortIcon`        | `data-table-sort-header.tsx`      | `data-table-sorting`       |
+| `DataTableSortItems`                              | `data-table-sort-items.tsx`       | `data-table-sorting`       |
+| `DataTableViewOptions`, `DataTableHideItem`       | `data-table-visibility.tsx`       | `data-table-visibility`    |
+| `DataTableResizeHandle`                           | `data-table-sizing.tsx`           | `data-table-sizing`        |
+| `DataTablePinItems`                               | `data-table-pinning.tsx`          | `data-table-pinning`       |
+| `DataTableColumnMoveHandle`, `DataTableMoveItems` | `data-table-column-order.tsx`     | `data-table-column-order`  |
+| `createRowOrderColumn`, `DataTableRowMoveItems`   | `data-table-row-order.tsx`        | `data-table-row-order`     |
+| `DataTableRowPinItems`                            | `data-table-row-pinning.tsx`      | `data-table-row-pinning`   |
+| `DataTablePagination`                             | `data-table-pagination.tsx`       | `data-table-pagination`    |
+| `createSelectionColumn`                           | `data-table-selection-column.tsx` | `data-table-selection`     |
+| `DataTableSearch`                                 | `data-table-search.tsx`           | `data-table-search`        |
+| `DataTableColumnFilter`, `DataTableFilterInput`   | `data-table-column-filter.tsx`    | `data-table-filtering`     |
+| `DataTableFilterReset`                            | `data-table-filter-reset.tsx`     | `data-table-filtering`     |
+| `DataTableFullHeader`, `DataTableFullToolbar`     | `data-table-full.tsx`             | `data-table-full`          |
 
 ## Installation
 
@@ -111,7 +114,7 @@ const features = dataTableFeatures(sorting, { sortFns: { byLength } })
 
 ### State
 
-Each piece of state (`sorting`, `columnFilters`, `globalFilter`, `pagination`, `rowSelection`, `columnVisibility`, `columnSizing`, `columnPinning`) comes with its feature and has one owner:
+Each piece of state (`sorting`, `columnFilters`, `globalFilter`, `pagination`, `rowSelection`, `columnVisibility`, `columnSizing`, `columnPinning`, `columnOrder`, `rowPinning`) comes with its feature and has one owner:
 
 - **The table.** This is the default. Read state from `table.state` and change it with methods such as `table.setSorting` or `column.toggleVisibility`.
 - **The table, with a starting value.** Pass `initialState`, for example `{ pagination: { pageIndex: 0, pageSize: 25 } }`.
@@ -175,7 +178,7 @@ To build your own toolbar, put `DataTableSearch`, `DataTableFilterReset` and `Da
 
 <PropsTable id='fullHeader' />
 
-The header shows only the controls a column supports. Turn them off per column with `enableSorting`, `enablePinning`, `enableHiding` or `enableResizing` set to `false`. A column that can't sort, pin, hide or filter renders as plain text.
+The header shows only the controls a column supports. Turn them off per column with `enableSorting`, `enablePinning`, `enableHiding` or `enableResizing` set to `false`. A column that can't sort, pin, hide or filter renders as plain text, next to a handle that moves it.
 
 ## DataTableColumnHeader
 
@@ -191,6 +194,7 @@ export function ColumnHeader<TData extends RowData, TValue extends CellData>({
     <DataTableColumnHeader column={column} icon={<DataTableSortIcon column={column} />}>
       {column.getCanSort() && <DataTableSortItems column={column} />}
       {column.getCanPin() && <DataTablePinItems column={column} />}
+      <DataTableMoveItems column={column} />
       {column.getCanHide() && <DataTableHideItem column={column} />}
     </DataTableColumnHeader>
   )

@@ -41,6 +41,9 @@ const navigation: NavigationSectionItem[] = [
       { title: 'DataGrid', href: '/docs/components/data-grid' },
       { title: 'Column Sizing', href: '/docs/components/column-sizing' },
       { title: 'Column Pinning', href: '/docs/components/column-pinning' },
+      { title: 'Column Order', href: '/docs/components/column-order' },
+      { title: 'Row Order', href: '/docs/components/row-order' },
+      { title: 'Row Pinning', href: '/docs/components/row-pinning' },
     ],
   },
   {

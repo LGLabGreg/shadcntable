@@ -1,0 +1,56 @@
+---
+title: Row pinning
+description: Keep rows in view at the top or bottom while the table scrolls
+---
+
+## Overview
+
+Pinned rows stay below the header or at the bottom while the others scroll. It works in `DataTable` and `DataGrid`.
+
+Scroll this table, or open a row's menu to pin it:
+
+<ComponentPreview>
+  <RowPinningDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-row-pinning.json
+```
+
+## Usage
+
+Pin rows from the start with `initialState`, by their id:
+
+```tsx
+import { rowPinning } from '@/components/shadcntable/features/row-pinning'
+
+const features = dataTableFeatures(rowPinning)
+
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  getRowId: (task) => task.id,
+  initialState: { rowPinning: { top: ['T-3'], bottom: [] } },
+})
+
+return <DataTable table={table} stickyHeader='table' className='max-h-96' />
+```
+
+`DataTable` needs a height and [`stickyHeader`](/docs/components/data-table#sticky-header) for rows to stay in view. `DataGrid` needs neither.
+
+To let people pin rows, put `DataTableRowPinItems` in a menu in the row:
+
+```tsx
+<DropdownMenuContent>
+  <DataTableRowPinItems row={row} />
+</DropdownMenuContent>
+```
+
+Set `enableRowPinning` to `false`, or to a function of the row, to leave the items out.
+
+## Filters and pages
+
+A pinned row stays when a filter hides it or when it is on another page. Set `keepPinnedRows: false` to show it only with the other rows of its page.
