@@ -1,0 +1,59 @@
+---
+title: Merged cells
+description: Let a cell span several rows or columns
+---
+
+## Overview
+
+A cell can cover the rows below it or the columns next to it. It works in `DataTable` and `DataGrid`.
+
+<ComponentPreview>
+  <MergedCellsDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-spanning.json
+```
+
+## Usage
+
+Set `spanRows` on a column to merge equal values that are next to each other:
+
+```tsx
+import { spanning } from '@/components/shadcntable/features/spanning'
+
+const features = dataTableFeatures(spanning)
+const columnHelper = createDataTableColumnHelper<typeof features, Sale>()
+
+const columns = columnHelper.columns([
+  columnHelper.accessor('region', { header: 'Region', spanRows: true }),
+  columnHelper.accessor('city', { header: 'City' }),
+])
+```
+
+Empty values don't merge. To decide yourself, pass a function that says if a row joins the cell above it:
+
+```tsx
+spanRows: ({ row, anchorRow }) => row.original.orderId === anchorRow.original.orderId
+```
+
+`spanColumns` returns how many columns a cell covers:
+
+```tsx
+spanColumns: ({ row }) => (row.original.isNote ? 3 : 1)
+```
+
+## With other features
+
+Cells merge again after a sort, a filter or a new order of rows or columns. Only cells that touch can merge, so a merged cell ends at:
+
+- the end of the page
+- a pinned row, or the edge of the pinned columns
+- a group row, or the row of another parent in a tree
+- an open detail panel
+
+In a `DataGrid`, the arrow keys cross a merged cell in one step. Its rows keep one height: `measureRows` does nothing while a column has `spanRows`.
+
+Sort by the merged column first to keep equal values together.

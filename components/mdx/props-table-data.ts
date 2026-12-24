@@ -148,6 +148,11 @@ export const propsTables = {
       description: 'The same as on DataTable.',
     },
     {
+      name: 'grid',
+      type: 'GridPrimitive',
+      description: 'A grid with more behavior, such as cellSelectionGrid.',
+    },
+    {
       name: 'className',
       type: 'string',
       description: 'Classes for the frame around the grid, such as its height.',
@@ -276,6 +281,11 @@ export const propsTables = {
       name: 'filter',
       type: 'DataTableFilter',
       description: 'The result of a filter function. Adds a filter to the column.',
+    },
+    {
+      name: 'exportValue',
+      type: '(value, row: TData) => unknown',
+      description: 'What the column gives when its cells are copied.',
     },
   ],
   filterOptions: [

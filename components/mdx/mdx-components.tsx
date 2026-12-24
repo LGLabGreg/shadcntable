@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { Children, isValidElement } from 'react'
 
+import { CellSelectionDemo, MergedCellsDemo } from '@/components/cell-demos'
 import {
   FilterBarDemo,
   FilterCountsDemo,
@@ -224,6 +225,7 @@ export function createMdxComponents() {
     ComponentPreview: (props: React.ComponentProps<typeof ComponentPreview>) => (
       <ComponentPreview {...props} />
     ),
+    CellSelectionDemo,
     ColumnOrderDemo,
     DetailDemo,
     FilterBarDemo,
@@ -232,6 +234,7 @@ export function createMdxComponents() {
     FuzzySearchDemo,
     GridDemo,
     GroupingDemo,
+    MergedCellsDemo,
     PinningDemo,
     RowOrderDemo,
     RowPinningDemo,

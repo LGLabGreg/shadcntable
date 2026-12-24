@@ -81,6 +81,7 @@ A filter is a file in `filters` that returns `defineFilter(...)`. It needs no ch
   - It inherits the table's styles, and selectors such as `[&_tr]:border-b` reach the calendar in it.
   - A row click handler has to ignore events from `[popover]` elements.
   - A test that queries `tbody` or `tr` can find the calendar's. Scope it to `[data-slot="table-body"]`.
+- Slot handlers run through React's root, so `event.currentTarget` isn't the element. Find it from `event.target`.
 - `initialFocus` is skipped for popups that are mounted already open.
 - A popover opened from code gives focus back to where it was, not to its trigger. Pass `finalFocus`.
 - `CommandEmpty` goes next to `CommandList`, not in it: a listbox can't hold a status message.

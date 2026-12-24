@@ -48,6 +48,8 @@ const navigation: NavigationSectionItem[] = [
       { title: 'Column Order', href: '/docs/components/column-order' },
       { title: 'Row Order', href: '/docs/components/row-order' },
       { title: 'Row Pinning', href: '/docs/components/row-pinning' },
+      { title: 'Cell Selection', href: '/docs/components/cell-selection' },
+      { title: 'Merged Cells', href: '/docs/components/merged-cells' },
       { title: 'Expanding Rows', href: '/docs/components/expanding-rows' },
       { title: 'Grouping', href: '/docs/components/grouping' },
       { title: 'Totals', href: '/docs/components/totals' },
