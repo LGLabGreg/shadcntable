@@ -240,7 +240,7 @@ async function testItem({ layout, item, items, url }) {
       await run(bin(layout.html ? 'next' : 'vite'), ['build'], app)
       if (!layout.html) return
       const html = await readFile(path.join(app, layout.html), 'utf8')
-      if (!html.includes('data-slot="table-body"')) {
+      if (!/data-slot="(table|data-grid)-body"/.test(html)) {
         throw new Error('The built page has no table.')
       }
     },

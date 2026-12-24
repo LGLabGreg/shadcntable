@@ -1,0 +1,66 @@
+// Buttons, checkboxes and fields inside cells. They leave the Tab order, so the
+// grid keeps one Tab stop, and are reached from their cell.
+
+const CONTROL = 'data-grid-control'
+const FOCUSABLE =
+  'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]'
+// Popups render inside the cell that opens them. What they hold isn't the cell's.
+const POPUP = '[popover], dialog'
+// Controls that use the arrow keys themselves.
+const TAKES_ARROWS =
+  'select, textarea, [contenteditable], input:not([type=checkbox], [type=button], [type=submit], [type=reset]), [aria-expanded=true], [role=combobox], [role=slider], [role=spinbutton], [role=radio], [role=tab], [role=textbox], [role=searchbox]'
+const PRESSABLE =
+  'button, summary, input[type=checkbox], input[type=button], input[type=submit], [role=button], [role=checkbox], [role=switch]'
+
+/**
+ * Takes the controls in the grid out of the Tab order, now and whenever one is
+ * added, until the returned function runs.
+ */
+export function removeControlsFromTabOrder(grid: HTMLElement) {
+  const remove = (element: Element) => {
+    if (!(element instanceof HTMLElement) || element.tabIndex < 0) return
+    if (!element.closest('[role=gridcell], [role=columnheader]')) return
+    if (element.closest(POPUP)) return
+    if (element.matches('[role=gridcell], [role=columnheader]')) return
+    element.setAttribute(CONTROL, '')
+    element.tabIndex = -1
+  }
+  const scan = (element: Element) => {
+    if (element.matches(FOCUSABLE)) remove(element)
+    element.querySelectorAll(FOCUSABLE).forEach(remove)
+  }
+
+  scan(grid)
+  const observer = new MutationObserver((records) => {
+    for (const { type, target, addedNodes } of records) {
+      if (type === 'attributes') {
+        if (target instanceof Element && target.matches(FOCUSABLE)) remove(target)
+      } else {
+        addedNodes.forEach((node) => node instanceof Element && scan(node))
+      }
+    }
+  })
+  observer.observe(grid, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['tabindex'],
+  })
+  return () => observer.disconnect()
+}
+
+/** The controls in a cell that can take focus, without those in its popups. */
+export function getCellControls(cell: HTMLElement) {
+  return [...cell.querySelectorAll<HTMLElement>(`[${CONTROL}]`)].filter(
+    (control) => !control.matches(':disabled') && !control.closest(POPUP),
+  )
+}
+
+export function takesArrowKeys(control: HTMLElement) {
+  return control.matches(TAKES_ARROWS)
+}
+
+/** Whether Enter or Space on the cell should press its only control. */
+export function isPressedBy(control: HTMLElement, key: string) {
+  return control.matches(PRESSABLE) || (key === 'Enter' && control.matches('a[href]'))
+}

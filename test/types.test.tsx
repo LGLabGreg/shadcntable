@@ -3,6 +3,7 @@ import { describe, expectTypeOf, it } from 'vitest'
 
 import type { Product } from './harness'
 
+import { DataGrid } from '@/registry/components/shadcntable/data-grid'
 import { DataTableColumnFilter } from '@/registry/components/shadcntable/data-table-column-filter'
 import { DataTableFilterReset } from '@/registry/components/shadcntable/data-table-filter-reset'
 import {
@@ -182,6 +183,28 @@ describe('dataTableFeatures', () => {
     expectTypeOf(dataTableFeatures({ auditFeature })).toHaveProperty('auditFeature')
     // @ts-expect-error not a TanStack feature
     expectTypeOf(() => dataTableFeatures({ rowSortingFeature: 1 })).toBeFunction()
+  })
+})
+
+describe('DataGrid', () => {
+  it('needs an accessible name', () => {
+    const table = {} as Table<typeof base>
+
+    expectTypeOf(<DataGrid table={table} aria-label='Products' />).toBeObject()
+    expectTypeOf(<DataGrid table={table} aria-labelledby='title' />).toBeObject()
+    // @ts-expect-error needs `aria-label` or `aria-labelledby`
+    expectTypeOf(() => <DataGrid table={table} />).toBeFunction()
+  })
+
+  it('takes a table with any features, and types its rows', () => {
+    const table = {} as Table<typeof sortable>
+    expectTypeOf(
+      <DataGrid
+        table={table}
+        aria-label='Products'
+        onRowClick={({ original }) => expectTypeOf(original).toEqualTypeOf<Product>()}
+      />,
+    ).toBeObject()
   })
 })
 

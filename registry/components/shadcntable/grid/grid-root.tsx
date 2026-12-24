@@ -1,0 +1,213 @@
+'use client'
+
+import type { RowData, TableFeatures } from '@tanstack/react-table'
+import { usePart, usePrimitive } from '@ui-sdk/react/primitive'
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react'
+
+import { narrowFeatures } from '../lib/features'
+import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
+import { getColumnsKey, getGridColumns, getGridHeaders } from './columns'
+import { GridBody, type RowOptions } from './grid-body'
+import { GridHeader } from './grid-header'
+import { createGridModel, headerRowId, placeKey } from './model'
+import type { GridPrimitive } from './primitive'
+import { HEADER_ROW_HEIGHT, ROW_LAYOUT } from './styles'
+import { useGridAnnouncements } from './use-grid-announcements'
+
+type OptionalOptions = Partial<
+  DataTableInstance<WithFeatures<'rowSelectionFeature'>, RowData>['options']
+>
+
+export interface GridRootProps<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+> extends RowOptions {
+  primitive: GridPrimitive
+  table: DataTableInstance<TFeatures, TData>
+  isLoading: boolean
+  isBusy: boolean
+  skeletonRowCount: number
+  skeleton: ReactNode
+  emptyState: ReactNode
+  onRowClick?: (row: DataTableRow<TFeatures, TData>) => void
+  isVirtual: boolean
+  'aria-label'?: string
+  'aria-labelledby'?: string
+}
+
+export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>({
+  primitive,
+  table,
+  isLoading,
+  isBusy,
+  skeletonRowCount,
+  skeleton,
+  emptyState,
+  onRowClick,
+  isVirtual,
+  rowHeight,
+  measureRows,
+  ...label
+}: GridRootProps<TFeatures, TData>) {
+  'use no memo'
+  const headerRef = useRef<HTMLDivElement>(null)
+  useGridAnnouncements(table, isLoading)
+
+  const layout = getGridColumns(table)
+  const { variables, pinnedStart, pinnedEnd } = layout
+  // Rows compare this, so it stays the same until a column moves.
+  const columns = useStable(layout.columns, getColumnsKey)
+  const headers = getGridHeaders(table)
+  const rows = table.getRowModel().rows
+  const rowCount = isLoading ? 0 : rows.length
+
+  const positions = useStable(
+    headers.map(({ rowId, cells }) => ({
+      rowId,
+      cells: cells.map(({ start, span, isPlaceholder }) => ({
+        start,
+        span,
+        isPlaceholder,
+      })),
+    })),
+    JSON.stringify,
+  )
+  const model = useMemo(
+    () =>
+      createGridModel({
+        headers: positions,
+        rowCount,
+        getRowId: (index) => rows[index].id,
+        columnIds: columns.map(({ id }) => id),
+        pinnedStart,
+        pinnedEnd,
+        isPinned: (column) => !!columns[column]?.pinned,
+      }),
+    [positions, rows, rowCount, columns, pinnedStart, pinnedEnd],
+  )
+
+  const firstBodyRow = rowCount > 0 ? rows[0].id : undefined
+  const entryRow = firstBodyRow ?? headerRowId(table.getHeaderGroups().at(-1)?.id ?? '')
+  const grid = usePrimitive(primitive, {
+    entry: placeKey(entryRow, columns[0]?.id ?? ''),
+  })
+
+  useLayoutEffect(() => {
+    grid.api.sync(model)
+  }, [grid.api, model])
+
+  const selection = narrowFeatures<OptionalOptions>(table.options)
+  const isSelectable = 'rowSelectionFeature' in table.options.features
+
+  return usePart(
+    grid,
+    'root',
+    {},
+    {
+      ...label,
+      'aria-rowcount': isLoading ? -1 : model.totalRows,
+      'aria-colcount': columns.length,
+      'aria-busy': isBusy,
+      'aria-multiselectable': isSelectable
+        ? selection.enableMultiRowSelection !== false
+        : undefined,
+      className:
+        'relative isolate min-h-0 flex-1 overflow-auto [scroll-padding-inline:var(--grid-pinned-start)_var(--grid-pinned-end)]',
+      style: { ...variables, scrollPaddingTop: headers.length * HEADER_ROW_HEIGHT },
+      children: (
+        <>
+          <GridHeader
+            primitive={primitive}
+            table={table}
+            headers={headers}
+            columns={columns}
+            ref={headerRef}
+          />
+          {rowCount > 0 ? (
+            <GridBody
+              primitive={primitive}
+              api={grid.api}
+              table={table}
+              model={model}
+              columns={columns}
+              headerRef={headerRef}
+              isVirtual={isVirtual}
+              rowHeight={rowHeight}
+              measureRows={measureRows}
+              onRowClick={onRowClick}
+            />
+          ) : (
+            <PlainBody
+              primitive={primitive}
+              columnCount={columns.length}
+              rowHeight={rowHeight}
+              skeletonRowCount={isLoading ? skeletonRowCount : 0}
+              skeleton={skeleton}
+              emptyState={emptyState}
+            />
+          )}
+        </>
+      ),
+    },
+  )
+}
+
+/** Returns the earlier value for as long as its key is the same. */
+function useStable<T>(value: T, getKey: (value: T) => string) {
+  const [stable, setStable] = useState(value)
+  if (getKey(stable) === getKey(value)) return stable
+  setStable(value)
+  return value
+}
+
+interface PlainBodyProps {
+  primitive: GridPrimitive
+  columnCount: number
+  rowHeight: number
+  skeletonRowCount: number
+  skeleton: ReactNode
+  emptyState: ReactNode
+}
+
+function PlainBody({
+  primitive,
+  columnCount,
+  rowHeight,
+  skeletonRowCount,
+  skeleton,
+  emptyState,
+}: PlainBodyProps) {
+  return usePart(
+    primitive,
+    'body',
+    {},
+    {
+      className: 'min-w-(--grid-width)',
+      children:
+        skeletonRowCount > 0 ? (
+          Array.from({ length: skeletonRowCount }, (_, row) => (
+            <div
+              key={row}
+              data-slot='data-grid-skeleton-row'
+              // The skeleton says nothing. `aria-busy` on the grid does.
+              aria-hidden
+              className={`${ROW_LAYOUT} border-b last:border-0`}
+              style={{ height: rowHeight }}
+            >
+              {Array.from({ length: columnCount }, (_, column) => (
+                <div key={column} className='content-center px-2'>
+                  {skeleton}
+                </div>
+              ))}
+            </div>
+          ))
+        ) : (
+          <div role='row'>
+            <div role='gridcell' aria-colspan={columnCount} className='h-24 p-2'>
+              {emptyState}
+            </div>
+          </div>
+        ),
+    },
+  )
+}

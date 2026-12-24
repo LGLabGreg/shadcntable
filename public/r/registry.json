@@ -54,6 +54,91 @@
       ]
     },
     {
+      "name": "data-table-grid",
+      "type": "registry:block",
+      "title": "Data Table Grid",
+      "description": "A data table that moves with the arrow keys, reads well in a screen reader and renders only the rows in view.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "empty",
+        "skeleton",
+        "spinner"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-grid.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-grid.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-controls.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-controls.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-redraws.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-redraws.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/columns.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/columns.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/grid-body.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/grid-body.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/grid-header.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/grid-header.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/grid-root.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/grid-root.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/locale.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/locale.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/model.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/model.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/primitive.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/primitive.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/styles.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/styles.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/use-grid-announcements.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/use-grid-announcements.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/virtual-rows.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/virtual-rows.ts"
+        }
+      ]
+    },
+    {
       "name": "data-table-column-header",
       "type": "registry:block",
       "title": "Data Table Column Header",

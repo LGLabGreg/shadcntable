@@ -16,6 +16,7 @@ type SelectionRow = DataTableRow<SelectionFeatures, RowData>
 // The options the column sets. TanStack ignores those of features that are off.
 type ColumnFeatures = WithFeatures<
   | 'columnFilteringFeature'
+  | 'columnSizingFeature'
   | 'columnVisibilityFeature'
   | 'globalFilteringFeature'
   | 'rowSelectionFeature'
@@ -67,6 +68,9 @@ export function createSelectionColumn<
       <SelectAllCheckbox table={narrowFeatures<SelectionTable>(table)} />
     ),
     cell: ({ row }) => <SelectRowCheckbox row={narrowFeatures<SelectionRow>(row)} />,
+    size: 40,
+    minSize: 40,
+    maxSize: 40,
     enableSorting: false,
     enableHiding: false,
     enableGlobalFilter: false,
