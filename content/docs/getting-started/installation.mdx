@@ -13,12 +13,70 @@ pnpm dlx shadcn@latest init --base ui-sdk
 
 For framework setup, see the [shadcn/ui installation guide](https://ui.shadcn.com/docs/installation).
 
-[UI SDK](https://www.npmjs.com/package/@ui-sdk/react) is in beta. The command below installs `@ui-sdk/core` and `@ui-sdk/react` at `0.1.0-beta.26`, the version shadcntable is tested with. Some package managers save it with a caret (`^0.1.0-beta.26`). Remove the caret from both in your `package.json`, so an update can't move one to a different beta.
+[UI SDK](https://www.npmjs.com/package/@ui-sdk/react) is in beta. The commands below install `@ui-sdk/core` and `@ui-sdk/react` at `0.1.0-beta.26`, the version shadcntable is tested with. Some package managers save it with a caret (`^0.1.0-beta.26`). Remove the caret from both in your `package.json`, so an update can't move one to a different beta.
 
-## Install shadcntable
+## Install everything
 
-The following command will install the shadcntable components and utils in `/components/shadcntable`:
+This installs every feature, plus a ready-made header and toolbar. The files go in `components/shadcntable`:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
+```
+
+Then follow the [quick start](/docs/getting-started/quick-start).
+
+## Pick your features
+
+Or start with the base table and add only the features you need. Each one installs with its own command and brings the items it depends on:
 
 ```bash
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-sorting.json
 ```
+
+| Item                             | What it adds                                                    |
+| -------------------------------- | --------------------------------------------------------------- |
+| `data-table`                     | The table, `useDataTable`, a toolbar layout and translations    |
+| `data-table-column-header`       | A column header with a menu, for the items other features bring |
+| `data-table-sorting`             | Sorting, from a header button or the header menu                |
+| `data-table-visibility`          | Hiding columns                                                  |
+| `data-table-pagination`          | Pages and a pagination bar                                      |
+| `data-table-selection`           | A checkbox column                                               |
+| `data-table-search`              | One search input for every column                               |
+| `data-table-filtering`           | Column filters, with a text filter                              |
+| `data-table-select-filter`       | Filters for one or several options                              |
+| `data-table-number-range-filter` | A filter with a minimum and maximum                             |
+| `data-table-date-range-filter`   | A filter with a calendar                                        |
+
+List the features you installed once, outside your component, and pass them to the table:
+
+```tsx
+import { DataTable } from '@/components/shadcntable/data-table'
+import { DataTableSortHeader } from '@/components/shadcntable/data-table-sort-header'
+import { sorting } from '@/components/shadcntable/features/sorting'
+import {
+  createDataTableColumnHelper,
+  dataTableFeatures,
+} from '@/components/shadcntable/lib/features'
+import { useDataTable } from '@/components/shadcntable/use-data-table'
+
+type User = { id: string; name: string }
+
+const features = dataTableFeatures(sorting)
+const columnHelper = createDataTableColumnHelper<typeof features, User>()
+
+const columns = columnHelper.columns([
+  columnHelper.accessor('name', {
+    header: ({ column }) => <DataTableSortHeader column={column} />,
+    meta: { label: 'Name' },
+  }),
+])
+
+export function UsersTable({ users }: { users: User[] }) {
+  const table = useDataTable({ features, columns, data: users })
+
+  return <DataTable table={table} />
+}
+```
+
+A component whose feature is missing from `features` is a type error.

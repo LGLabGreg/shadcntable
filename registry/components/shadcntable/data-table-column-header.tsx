@@ -1,141 +1,80 @@
 'use client'
 
-import type { RowData } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, ChevronsUpDown, EyeOff, ListFilter, X } from 'lucide-react'
+import type { CellData, RowData, TableFeatures } from '@tanstack/react-table'
+import { Children, Fragment, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 import { cn } from '@/lib/utils'
 
-import { DataTableColumnFilter } from './data-table-column-filter'
-import { useDataTableLocale } from './lib/locale'
+import { getColumnTitle } from './lib/features'
 import type { DataTableColumn } from './lib/types'
 
-// UI SDK popups render inside the header cell, so without this the table's text,
-// caption and row border styles also apply to a filter and to the calendar in it.
-const RESET_TABLE_STYLES =
-  'caption-top font-normal whitespace-normal [&_th]:text-center [&_tr]:border-b-0'
-
-interface DataTableColumnHeaderProps<TData extends RowData, TValue> {
-  column: DataTableColumn<TData, TValue>
+interface DataTableColumnHeaderProps<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+  TValue extends CellData,
+> {
+  column: DataTableColumn<TFeatures, TData, TValue>
   /** Defaults to `meta.label`, then the column id. */
   title?: string
+  /** Shown after the title, inside the menu button. */
+  icon?: ReactNode
+  /** Shown next to the menu button, e.g. a filter. */
+  actions?: ReactNode
+  /**
+   * Menu items. A separator goes between each child. Leave out the ones the
+   * column can't use: without children, the title is plain text.
+   */
+  children?: ReactNode
   className?: string
 }
 
-export function DataTableColumnHeader<TData extends RowData, TValue>({
+/** A column title with a menu. Features bring the menu items. */
+export function DataTableColumnHeader<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+  TValue extends CellData,
+>({
   column,
-  title = column.columnDef.meta?.label ?? column.id,
+  title = getColumnTitle(column),
+  icon,
+  actions,
+  children,
   className,
-}: DataTableColumnHeaderProps<TData, TValue>) {
+}: DataTableColumnHeaderProps<TFeatures, TData, TValue>) {
   'use no memo'
-  const locale = useDataTableLocale()
-  const canSort = column.getCanSort()
-  const canHide = column.getCanHide()
-  const filter = column.columnDef.meta?.filter
-  const canFilter = filter !== undefined && column.getCanFilter()
-
-  if (!canSort && !canHide && !canFilter) {
-    return <div className={className}>{title}</div>
-  }
-
-  const sorted = column.getIsSorted()
-  const SortIcon =
-    sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ChevronsUpDown
+  const groups = Children.toArray(children)
 
   return (
     <div className={cn('flex items-center gap-1', className)}>
-      {canSort || canHide ? (
+      {groups.length > 0 ? (
         <DropdownMenu>
           <DropdownMenuTrigger
             render={<Button variant='ghost' size='sm' className='-ml-2.5' />}
           >
             {title}
-            {canSort && <SortIcon className='text-muted-foreground' />}
+            {icon}
           </DropdownMenuTrigger>
           <DropdownMenuContent className='w-auto font-normal'>
-            {canSort && (
-              <>
-                <DropdownMenuItem onSelect={() => column.toggleSorting(false)}>
-                  <ArrowUp />
-                  {locale.columnHeader.sortAscending}
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => column.toggleSorting(true)}>
-                  <ArrowDown />
-                  {locale.columnHeader.sortDescending}
-                </DropdownMenuItem>
-                {sorted && (
-                  <DropdownMenuItem onSelect={() => column.clearSorting()}>
-                    <X />
-                    {locale.columnHeader.clearSorting}
-                  </DropdownMenuItem>
-                )}
-              </>
-            )}
-            {canSort && canHide && <DropdownMenuSeparator />}
-            {canHide && (
-              <DropdownMenuItem onSelect={() => column.toggleVisibility(false)}>
-                <EyeOff />
-                {locale.columnHeader.hideColumn}
-              </DropdownMenuItem>
-            )}
+            {groups.map((group, index) => (
+              <Fragment key={index}>
+                {index > 0 && <DropdownMenuSeparator />}
+                {group}
+              </Fragment>
+            ))}
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
         <span>{title}</span>
       )}
-
-      {canFilter && (
-        <Popover>
-          <PopoverTrigger
-            render={
-              <Button
-                variant='ghost'
-                size='icon-sm'
-                aria-label={locale.columnHeader.filterColumn(title)}
-                data-active={column.getIsFiltered() || undefined}
-                className='text-muted-foreground data-active:bg-accent data-active:text-accent-foreground'
-              />
-            }
-          >
-            <ListFilter />
-          </PopoverTrigger>
-          <PopoverContent
-            align='start'
-            className={cn('w-auto min-w-64 gap-3', RESET_TABLE_STYLES)}
-          >
-            {(filter.title || filter.description) && (
-              <div className='space-y-1'>
-                {filter.title && (
-                  <h4 className='font-medium leading-none'>{filter.title}</h4>
-                )}
-                {filter.description && (
-                  <p className='text-sm text-muted-foreground'>{filter.description}</p>
-                )}
-              </div>
-            )}
-            <DataTableColumnFilter column={column} />
-            {column.getIsFiltered() && (
-              <Button
-                variant='outline'
-                size='sm'
-                className='w-full'
-                onClick={() => column.setFilterValue(undefined)}
-              >
-                {locale.columnHeader.clearFilter}
-              </Button>
-            )}
-          </PopoverContent>
-        </Popover>
-      )}
+      {actions}
     </div>
   )
 }

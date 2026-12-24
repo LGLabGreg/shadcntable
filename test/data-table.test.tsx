@@ -7,31 +7,34 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 
 import { type Product, TestTable, getRenderedNames, products } from './harness'
 
-import { DataTableColumnHeader } from '@/registry/components/shadcntable/data-table-column-header'
+import { DataTableFullHeader } from '@/registry/components/shadcntable/data-table-full'
 import { createSelectionColumn } from '@/registry/components/shadcntable/data-table-selection-column'
+import type { FullFeatures } from '@/registry/components/shadcntable/features/full'
+import { paginationLocale } from '@/registry/components/shadcntable/features/pagination'
+import { searchLocale } from '@/registry/components/shadcntable/features/search'
 import { createDataTableColumnHelper } from '@/registry/components/shadcntable/lib/features'
 import { render } from '@/vitest.utils'
 
-const columnHelper = createDataTableColumnHelper<Product>()
+const columnHelper = createDataTableColumnHelper<FullFeatures, Product>()
 
 const columns = columnHelper.columns([
   columnHelper.accessor('name', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
     meta: { label: 'Name' },
   }),
   columnHelper.accessor('category', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Category' },
   }),
   columnHelper.accessor('price', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Price' },
   }),
 ])
 
 const selectableColumns = columnHelper.columns([
-  createSelectionColumn<Product>(),
+  createSelectionColumn<FullFeatures, Product>(),
   ...columns,
 ])
 
@@ -335,7 +338,7 @@ describe('DataTable sorting', () => {
   it('renders a plain title for columns that cannot sort, hide or filter', () => {
     const staticColumns = columnHelper.columns([
       columnHelper.accessor('name', {
-        header: ({ column }) => <DataTableColumnHeader column={column} title='Name' />,
+        header: ({ column }) => <DataTableFullHeader column={column} title='Name' />,
         enableSorting: false,
         enableHiding: false,
       }),
@@ -409,10 +412,10 @@ describe('DataTable locale', () => {
       <TestTable
         columns={selectableColumns}
         data={manyProducts}
-        locale={{
-          toolbar: { searchPlaceholder: 'Rechercher...' },
-          pagination: { pageOf: (page, count) => `Page ${page} sur ${count}` },
-        }}
+        localeSections={[
+          searchLocale.with({ placeholder: 'Rechercher...' }),
+          paginationLocale.with({ pageOf: (page, count) => `Page ${page} sur ${count}` }),
+        ]}
       />,
     )
 

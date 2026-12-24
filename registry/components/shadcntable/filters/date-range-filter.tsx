@@ -1,11 +1,14 @@
 'use client'
 
-import { format, parseISO } from 'date-fns'
+import { constructFilterFn } from '@tanstack/react-table'
+import { endOfDay, format, parseISO, startOfDay } from 'date-fns'
 import { useState } from 'react'
 
 import { Calendar } from '@/components/ui/calendar'
 
-import type { DateRangeFilterValue, FilterComponentProps } from '../lib/types'
+import { type FilterComponentProps, type FilterText, defineFilter } from '../lib/filter'
+
+export type DateRangeFilterValue = { from?: Date; to?: Date }
 
 const YEARS_BACK = 100
 const YEARS_AHEAD = 10
@@ -49,5 +52,34 @@ export function DateRangeFilter({
       captionLayout='dropdown'
       className='mx-auto p-0'
     />
+  )
+}
+
+function toTimestamp(value: unknown): number {
+  if (value instanceof Date) return value.getTime()
+  if (typeof value === 'number') return value
+  if (typeof value === 'string' && value !== '') return new Date(value).getTime()
+  return Number.NaN
+}
+
+const filterFn = constructFilterFn({
+  filter: (dataValue: number, [from, to]: [number, number]) =>
+    !Number.isNaN(dataValue) && dataValue >= from && dataValue <= to,
+  resolveFilterValue: (value: DateRangeFilterValue): [number, number] => [
+    value.from ? startOfDay(value.from).getTime() : -Infinity,
+    value.to ? endOfDay(value.to).getTime() : Infinity,
+  ],
+  resolveDataValue: toTimestamp,
+  autoRemove: (value: DateRangeFilterValue | undefined) => !value?.from && !value?.to,
+})
+
+/**
+ * Keeps rows whose date is in the range. Both days are included in full, and
+ * either one can be left out.
+ */
+export function dateRangeFilter(options?: FilterText) {
+  return defineFilter(
+    { variant: 'dateRange', component: DateRangeFilter, filterFn },
+    options,
   )
 }

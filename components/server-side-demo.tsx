@@ -12,9 +12,15 @@ import { useDeferredValue, useState } from 'react'
 import type { Person } from '@/lib/makeData'
 
 import { DataTable } from '@/registry/components/shadcntable/data-table'
-import { DataTableColumnHeader } from '@/registry/components/shadcntable/data-table-column-header'
+import {
+  DataTableFullHeader,
+  DataTableFullToolbar,
+} from '@/registry/components/shadcntable/data-table-full'
 import { DataTablePagination } from '@/registry/components/shadcntable/data-table-pagination'
-import { DataTableToolbar } from '@/registry/components/shadcntable/data-table-toolbar'
+import {
+  type FullFeatures,
+  fullFeatures,
+} from '@/registry/components/shadcntable/features/full'
 import { createDataTableColumnHelper } from '@/registry/components/shadcntable/lib/features'
 import { useDataTable } from '@/registry/components/shadcntable/use-data-table'
 
@@ -22,19 +28,19 @@ type UsersResponse = { rows: Person[]; rowCount: number }
 
 const EMPTY_ROWS: Person[] = []
 
-const columnHelper = createDataTableColumnHelper<Person>()
+const columnHelper = createDataTableColumnHelper<FullFeatures, Person>()
 
 const columns = columnHelper.columns([
   columnHelper.accessor('firstName', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'First name' },
   }),
   columnHelper.accessor('lastName', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Last name' },
   }),
   columnHelper.accessor('email', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Email' },
   }),
 ])
@@ -85,6 +91,7 @@ function ServerSideTable() {
   })
 
   const table = useDataTable({
+    features: fullFeatures,
     columns,
     data: data?.rows ?? EMPTY_ROWS,
     rowCount: data?.rowCount,
@@ -102,7 +109,7 @@ function ServerSideTable() {
 
   return (
     <div className='space-y-4'>
-      <DataTableToolbar table={table} />
+      <DataTableFullToolbar table={table} />
       <DataTable table={table} isLoading={isLoading} isFetching={isFetching} />
       <DataTablePagination table={table} />
     </div>

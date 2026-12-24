@@ -1,0 +1,38 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-sorting",
+  "title": "Data Table Sorting",
+  "description": "Sorting, with items for the column header menu and a click-to-sort header.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "button",
+    "dropdown-menu"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-sort-header.tsx",
+      "content": "'use client'\n\nimport type { CellData, RowData } from '@tanstack/react-table'\nimport { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'\n\nimport { Button } from '@/components/ui/button'\n\nimport { cn } from '@/lib/utils'\n\nimport { getColumnTitle, narrowFeatures } from './lib/features'\nimport type { DataTableColumn, WithFeatures } from './lib/types'\n\ntype SortingFeatures = WithFeatures<'rowSortingFeature'>\ntype SortableColumn = DataTableColumn<SortingFeatures, RowData>\n\ninterface DataTableSortIconProps<\n  TFeatures extends SortingFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n> {\n  column: DataTableColumn<TFeatures, TData, TValue>\n}\n\n/** Shows which way a column is sorted. */\nexport function DataTableSortIcon<\n  TFeatures extends SortingFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n>({ column }: DataTableSortIconProps<TFeatures, TData, TValue>) {\n  'use no memo'\n  const sorted = narrowFeatures<SortableColumn>(column).getIsSorted()\n  const Icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ChevronsUpDown\n\n  return <Icon className='text-muted-foreground' />\n}\n\ninterface DataTableSortHeaderProps<\n  TFeatures extends SortingFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n> extends DataTableSortIconProps<TFeatures, TData, TValue> {\n  /** Defaults to `meta.label`, then the column id. */\n  title?: string\n  className?: string\n}\n\n/** A column title that sorts when clicked. It needs no menu. */\nexport function DataTableSortHeader<\n  TFeatures extends SortingFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n>({ title, className, ...props }: DataTableSortHeaderProps<TFeatures, TData, TValue>) {\n  'use no memo'\n  const column = narrowFeatures<SortableColumn>(props.column)\n  const text = title ?? getColumnTitle(column)\n  if (!column.getCanSort()) return <span className={className}>{text}</span>\n\n  return (\n    <Button\n      variant='ghost'\n      size='sm'\n      className={cn('-ml-2.5', className)}\n      onClick={column.getToggleSortingHandler()}\n    >\n      {text}\n      <DataTableSortIcon column={column} />\n    </Button>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-sort-header.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/data-table-sort-items.tsx",
+      "content": "'use client'\n\nimport type { CellData, RowData } from '@tanstack/react-table'\nimport { ArrowDown, ArrowUp, X } from 'lucide-react'\n\nimport { DropdownMenuItem } from '@/components/ui/dropdown-menu'\n\nimport { sortingLocale } from './features/sorting'\nimport { narrowFeatures } from './lib/features'\nimport { useLocale } from './lib/locale'\nimport type { DataTableColumn, WithFeatures } from './lib/types'\n\ntype SortingFeatures = WithFeatures<'rowSortingFeature'>\n\ninterface DataTableSortItemsProps<\n  TFeatures extends SortingFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n> {\n  column: DataTableColumn<TFeatures, TData, TValue>\n}\n\n/** Sort items for the menu of a `DataTableColumnHeader`. */\nexport function DataTableSortItems<\n  TFeatures extends SortingFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n>(props: DataTableSortItemsProps<TFeatures, TData, TValue>) {\n  'use no memo'\n  const column = narrowFeatures<DataTableColumn<SortingFeatures, RowData>>(props.column)\n  const locale = useLocale(sortingLocale)\n  if (!column.getCanSort()) return null\n\n  return (\n    <>\n      <DropdownMenuItem onSelect={() => column.toggleSorting(false)}>\n        <ArrowUp />\n        {locale.sortAscending}\n      </DropdownMenuItem>\n      <DropdownMenuItem onSelect={() => column.toggleSorting(true)}>\n        <ArrowDown />\n        {locale.sortDescending}\n      </DropdownMenuItem>\n      {column.getIsSorted() && (\n        <DropdownMenuItem onSelect={() => column.clearSorting()}>\n          <X />\n          {locale.clearSorting}\n        </DropdownMenuItem>\n      )}\n    </>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-sort-items.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/features/sorting.ts",
+      "content": "import {\n  createSortedRowModel,\n  rowSortingFeature,\n  sortFn_alphanumeric,\n  sortFn_basic,\n  sortFn_datetime,\n  sortFn_text,\n} from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/** Row sorting. `sortFns` holds the functions that `sortFn: 'auto'` picks from. */\nexport const sorting = {\n  rowSortingFeature,\n  sortedRowModel: createSortedRowModel(),\n  sortFns: {\n    alphanumeric: sortFn_alphanumeric,\n    basic: sortFn_basic,\n    datetime: sortFn_datetime,\n    text: sortFn_text,\n  },\n}\n\nexport const sortingLocale = createLocaleSection('sorting', {\n  sortAscending: 'Sort ascending',\n  sortDescending: 'Sort descending',\n  clearSorting: 'Clear sorting',\n})\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/sorting.ts"
+    }
+  ],
+  "type": "registry:block"
+}

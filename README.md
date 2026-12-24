@@ -14,8 +14,10 @@ shadcntable needs shadcn/ui on its UI SDK base:
 
 ```bash
 pnpm dlx shadcn@latest init --base ui-sdk
-pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
 ```
+
+That installs every feature. To install only the ones you need, start with `data-table.json` and see the [installation guide](https://shadcntable.com/docs/getting-started/installation).
 
 ## Documentation
 

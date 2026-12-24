@@ -3,56 +3,68 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { type Product, TestTable, getRenderedNames, products } from './harness'
 
-import { DataTableColumnHeader } from '@/registry/components/shadcntable/data-table-column-header'
+import { DataTableFullHeader } from '@/registry/components/shadcntable/data-table-full'
+import type { FullFeatures } from '@/registry/components/shadcntable/features/full'
+import { dateRangeFilter } from '@/registry/components/shadcntable/filters/date-range-filter'
+import { multiSelectFilter } from '@/registry/components/shadcntable/filters/multi-select-filter'
+import { numberRangeFilter } from '@/registry/components/shadcntable/filters/number-range-filter'
+import { selectFilter } from '@/registry/components/shadcntable/filters/select-filter'
+import { textFilter } from '@/registry/components/shadcntable/filters/text-filter'
 import { createDataTableColumnHelper } from '@/registry/components/shadcntable/lib/features'
+import {
+  type FilterComponentProps,
+  defineFilter,
+} from '@/registry/components/shadcntable/lib/filter'
 import { render } from '@/vitest.utils'
 
-const columnHelper = createDataTableColumnHelper<Product>()
+interface PremiumToggleProps extends FilterComponentProps<boolean> {
+  text: string
+}
+
+const columnHelper = createDataTableColumnHelper<FullFeatures, Product>()
 
 const nameColumn = columnHelper.accessor('name', {
-  header: ({ column }) => <DataTableColumnHeader column={column} />,
+  header: ({ column }) => <DataTableFullHeader column={column} />,
   cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
-  meta: { label: 'Name', filter: { variant: 'text', debounceMs: 0 } },
+  meta: { label: 'Name', filter: textFilter({ debounceMs: 0 }) },
 })
 
 const columns = columnHelper.columns([
   nameColumn,
   columnHelper.accessor('category', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: {
       label: 'Category',
-      filter: {
-        variant: 'select',
+      filter: selectFilter({
         title: 'Category',
         options: [
           { label: 'Electronics', value: 'Electronics' },
           { label: 'Furniture', value: 'Furniture' },
         ],
-      },
+      }),
     },
   }),
   columnHelper.accessor('status', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: {
       label: 'Status',
-      filter: {
-        variant: 'multiSelect',
+      filter: multiSelectFilter({
         options: [
           { label: 'Active', value: 'active' },
           { label: 'Inactive', value: 'inactive' },
           { label: 'Pending', value: 'pending' },
         ],
-      },
+      }),
     },
   }),
   columnHelper.accessor('price', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: 'Price', filter: { variant: 'numberRange' } },
+    header: ({ column }) => <DataTableFullHeader column={column} />,
+    meta: { label: 'Price', filter: numberRangeFilter() },
   }),
   columnHelper.accessor('createdAt', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     cell: ({ getValue }) => getValue().toDateString(),
-    meta: { label: 'Created', filter: { variant: 'dateRange' } },
+    meta: { label: 'Created', filter: dateRangeFilter() },
   }),
 ])
 
@@ -81,9 +93,9 @@ describe('text filter', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const debouncedColumns = columnHelper.columns([
       columnHelper.accessor('name', {
-        header: ({ column }) => <DataTableColumnHeader column={column} />,
+        header: ({ column }) => <DataTableFullHeader column={column} />,
         cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
-        meta: { label: 'Name', filter: { variant: 'text', debounceMs: 500 } },
+        meta: { label: 'Name', filter: textFilter({ debounceMs: 500 }) },
       }),
     ])
     const { user } = render(<TestTable columns={debouncedColumns} data={products} />, {
@@ -134,13 +146,13 @@ describe('multi-select filter', () => {
 
   it('matches array cell values that contain a selected option', () => {
     type Tagged = { name: string; tags: string[] }
-    const helper = createDataTableColumnHelper<Tagged>()
+    const helper = createDataTableColumnHelper<FullFeatures, Tagged>()
     const taggedColumns = helper.columns([
       helper.accessor('name', {
         cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
       }),
       helper.accessor('tags', {
-        meta: { filter: { variant: 'multiSelect', options: [] } },
+        meta: { filter: multiSelectFilter({ options: [] }) },
       }),
     ])
 
@@ -234,12 +246,12 @@ describe('date range filter', () => {
 
   it('accepts timestamps and date strings as cell values', () => {
     type Event = { name: string; at: number | string | null }
-    const helper = createDataTableColumnHelper<Event>()
+    const helper = createDataTableColumnHelper<FullFeatures, Event>()
     const eventColumns = helper.columns([
       helper.accessor('name', {
         cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
       }),
-      helper.accessor('at', { meta: { filter: { variant: 'dateRange' } } }),
+      helper.accessor('at', { meta: { filter: dateRangeFilter() } }),
     ])
 
     render(
@@ -305,24 +317,30 @@ describe('date range filter', () => {
 })
 
 describe('custom filter', () => {
-  it('renders the component and filters with the column filterFn', async () => {
+  function PremiumToggle({ value, onChange, text }: PremiumToggleProps) {
+    return (
+      <button type='button' onClick={() => onChange(value ? undefined : true)}>
+        {text}
+      </button>
+    )
+  }
+  const premiumFilter = () =>
+    defineFilter(
+      {
+        variant: 'premium',
+        component: PremiumToggle,
+        filterFn: (row, columnId, premiumOnly: boolean) =>
+          !premiumOnly || row.getValue<number>(columnId) > 500,
+      },
+      { text: 'Premium only' },
+    )
+
+  it('renders the component and filters with its filterFn', async () => {
     const customColumns = columnHelper.columns([
       nameColumn,
       columnHelper.accessor('price', {
-        header: ({ column }) => <DataTableColumnHeader column={column} />,
-        filterFn: (row, columnId, premiumOnly: boolean) =>
-          !premiumOnly || row.getValue<number>(columnId) > 500,
-        meta: {
-          label: 'Price',
-          filter: {
-            variant: 'custom',
-            component: ({ value, onChange }) => (
-              <button type='button' onClick={() => onChange(value ? undefined : true)}>
-                Premium only
-              </button>
-            ),
-          },
-        },
+        header: ({ column }) => <DataTableFullHeader column={column} />,
+        meta: { label: 'Price', filter: premiumFilter() },
       }),
     ])
     const { user } = render(<TestTable columns={customColumns} data={products} />)
@@ -371,16 +389,12 @@ describe('filter-only column header', () => {
   it('shows the column id as a plain title with the filter button', async () => {
     const filterOnlyColumns = columnHelper.columns([
       columnHelper.accessor('name', {
-        header: ({ column }) => <DataTableColumnHeader column={column} />,
+        header: ({ column }) => <DataTableFullHeader column={column} />,
         cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
         enableSorting: false,
         enableHiding: false,
         meta: {
-          filter: {
-            variant: 'text',
-            description: 'Matches part of the name',
-            debounceMs: 0,
-          },
+          filter: textFilter({ description: 'Matches part of the name', debounceMs: 0 }),
         },
       }),
     ])

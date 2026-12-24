@@ -1,5 +1,7 @@
 'use client'
 
+import { constructFilterFn } from '@tanstack/react-table'
+
 import {
   Command,
   CommandEmpty,
@@ -9,23 +11,31 @@ import {
   CommandList,
 } from '@/components/ui/command'
 
-import { useDataTableLocale } from '../lib/locale'
-import type {
-  FilterComponentProps,
-  FilterOption,
-  MultiSelectFilterValue,
-} from '../lib/types'
+import {
+  type FilterComponentProps,
+  type FilterOption,
+  type FilterText,
+  defineFilter,
+} from '../lib/filter'
+import { createLocaleSection, useLocale } from '../lib/locale'
 
-interface MultiSelectFilterProps extends FilterComponentProps<MultiSelectFilterValue> {
+export type MultiSelectFilterValue = Array<string | number>
+
+export interface MultiSelectFilterOptions {
   options: FilterOption[]
 }
+
+export const multiSelectFilterLocale = createLocaleSection('multiSelectFilter', {
+  search: 'Search...',
+  noResults: 'No results found.',
+})
 
 export function MultiSelectFilter({
   value = [],
   onChange,
   options,
-}: MultiSelectFilterProps) {
-  const locale = useDataTableLocale()
+}: FilterComponentProps<MultiSelectFilterValue> & MultiSelectFilterOptions) {
+  const locale = useLocale(multiSelectFilterLocale)
 
   const toggle = (optionValue: string | number) => {
     const next = value.includes(optionValue)
@@ -36,9 +46,9 @@ export function MultiSelectFilter({
 
   return (
     <Command className='rounded-md border'>
-      <CommandInput placeholder={locale.filters.search} />
+      <CommandInput placeholder={locale.search} />
       <CommandList>
-        <CommandEmpty>{locale.filters.noResults}</CommandEmpty>
+        <CommandEmpty>{locale.noResults}</CommandEmpty>
         <CommandGroup>
           {options.map((option) => {
             const isSelected = value.includes(option.value)
@@ -58,5 +68,24 @@ export function MultiSelectFilter({
         </CommandGroup>
       </CommandList>
     </Command>
+  )
+}
+
+const filterFn = constructFilterFn({
+  filter: (dataValue: unknown, filterValue: MultiSelectFilterValue) =>
+    Array.isArray(dataValue)
+      ? dataValue.some((value) => filterValue.includes(value))
+      : filterValue.includes(dataValue as string | number),
+  autoRemove: (value: MultiSelectFilterValue | undefined) => !value?.length,
+})
+
+/**
+ * Keeps rows whose value is one of the chosen options. Array values, such as
+ * tags, match when they contain at least one of them.
+ */
+export function multiSelectFilter(options: MultiSelectFilterOptions & FilterText) {
+  return defineFilter(
+    { variant: 'multiSelect', component: MultiSelectFilter, filterFn },
+    options,
   )
 }

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-number-range-filter",
+  "title": "Data Table Number Range Filter",
+  "description": "A column filter with a minimum and a maximum.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table-filtering.json",
+    "input"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/filters/number-range-filter.tsx",
+      "content": "'use client'\n\nimport { filterFn_inNumberRange } from '@tanstack/react-table'\n\nimport { Input } from '@/components/ui/input'\n\nimport { type FilterComponentProps, type FilterText, defineFilter } from '../lib/filter'\nimport { createLocaleSection, useLocale } from '../lib/locale'\n\nexport type NumberRangeFilterValue = [min?: number, max?: number]\n\nexport const numberRangeFilterLocale = createLocaleSection('numberRangeFilter', {\n  min: 'Min',\n  max: 'Max',\n})\n\nexport function NumberRangeFilter({\n  value = [],\n  onChange,\n}: FilterComponentProps<NumberRangeFilterValue>) {\n  const locale = useLocale(numberRangeFilterLocale)\n  const [min, max] = value\n\n  const update = (next: NumberRangeFilterValue) =>\n    onChange(next[0] === undefined && next[1] === undefined ? undefined : next)\n\n  const parse = (input: string) => (input === '' ? undefined : Number(input))\n\n  return (\n    <div className='flex items-center gap-2'>\n      <Input\n        type='number'\n        inputMode='decimal'\n        placeholder={locale.min}\n        aria-label={locale.min}\n        value={min === undefined ? '' : String(min)}\n        onChange={(event) => update([parse(event.target.value), max])}\n        className='h-8'\n      />\n      <span className='text-muted-foreground'>–</span>\n      <Input\n        type='number'\n        inputMode='decimal'\n        placeholder={locale.max}\n        aria-label={locale.max}\n        value={max === undefined ? '' : String(max)}\n        onChange={(event) => update([min, parse(event.target.value)])}\n        className='h-8'\n      />\n    </div>\n  )\n}\n\n/** Keeps rows between two numbers, both included. Either one can be left out. */\nexport function numberRangeFilter(options?: FilterText) {\n  return defineFilter(\n    {\n      variant: 'numberRange',\n      component: NumberRangeFilter,\n      filterFn: filterFn_inNumberRange,\n    },\n    options,\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/filters/number-range-filter.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

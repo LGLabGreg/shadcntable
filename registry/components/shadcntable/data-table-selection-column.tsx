@@ -4,19 +4,29 @@ import type { RowData, Table } from '@tanstack/react-table'
 
 import { Checkbox } from '@/components/ui/checkbox'
 
-import type { DataTableFeatures } from './lib/features'
-import { useDataTableLocale } from './lib/locale'
-import type { DataTableColumnDef, DataTableRow } from './lib/types'
+import { selectionLocale } from './features/selection'
+import { narrowFeatures } from './lib/features'
+import { useLocale } from './lib/locale'
+import type { DataTableColumnDef, DataTableRow, WithFeatures } from './lib/types'
+
+type SelectionFeatures = WithFeatures<'rowSelectionFeature'>
+type SelectionTable = Table<SelectionFeatures, RowData>
+type SelectionRow = DataTableRow<SelectionFeatures, RowData>
+
+// The options the column sets. TanStack ignores those of features that are off.
+type ColumnFeatures = WithFeatures<
+  | 'columnFilteringFeature'
+  | 'columnVisibilityFeature'
+  | 'globalFilteringFeature'
+  | 'rowSelectionFeature'
+  | 'rowSortingFeature'
+>
 
 export const SELECTION_COLUMN_ID = 'select'
 
-function SelectAllCheckbox<TData extends RowData>({
-  table,
-}: {
-  table: Table<DataTableFeatures, TData>
-}) {
+function SelectAllCheckbox({ table }: { table: SelectionTable }) {
   'use no memo'
-  const locale = useDataTableLocale()
+  const locale = useLocale(selectionLocale)
   const allSelected = table.getIsAllPageRowsSelected()
   const someSelected = table.getIsSomePageRowsSelected()
 
@@ -24,21 +34,21 @@ function SelectAllCheckbox<TData extends RowData>({
     <Checkbox
       checked={allSelected || (someSelected && 'indeterminate')}
       onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked === true)}
-      aria-label={locale.selection.selectAll}
+      aria-label={locale.selectAll}
     />
   )
 }
 
-function SelectRowCheckbox<TData extends RowData>({ row }: { row: DataTableRow<TData> }) {
+function SelectRowCheckbox({ row }: { row: SelectionRow }) {
   'use no memo'
-  const locale = useDataTableLocale()
+  const locale = useLocale(selectionLocale)
 
   return (
     <Checkbox
       checked={row.getIsSelected()}
       disabled={!row.getCanSelect()}
       onCheckedChange={(checked) => row.toggleSelected(checked === true)}
-      aria-label={locale.selection.selectRow}
+      aria-label={locale.selectRow}
     />
   )
 }
@@ -48,15 +58,19 @@ function SelectRowCheckbox<TData extends RowData>({ row }: { row: DataTableRow<T
  * Which rows can be selected is controlled by the `enableRowSelection` option.
  */
 export function createSelectionColumn<
+  TFeatures extends SelectionFeatures,
   TData extends RowData,
->(): DataTableColumnDef<TData> {
-  return {
+>(): DataTableColumnDef<TFeatures, TData> {
+  const column: DataTableColumnDef<ColumnFeatures, TData> = {
     id: SELECTION_COLUMN_ID,
-    header: ({ table }) => <SelectAllCheckbox table={table} />,
-    cell: ({ row }) => <SelectRowCheckbox row={row} />,
+    header: ({ table }) => (
+      <SelectAllCheckbox table={narrowFeatures<SelectionTable>(table)} />
+    ),
+    cell: ({ row }) => <SelectRowCheckbox row={narrowFeatures<SelectionRow>(row)} />,
     enableSorting: false,
     enableHiding: false,
     enableGlobalFilter: false,
     enableColumnFilter: false,
   }
+  return narrowFeatures<DataTableColumnDef<TFeatures, TData>>(column)
 }

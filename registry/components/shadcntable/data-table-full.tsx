@@ -1,0 +1,92 @@
+'use client'
+
+import type { CellData, RowData } from '@tanstack/react-table'
+import type { ComponentProps } from 'react'
+
+import { DataTableColumnFilter } from './data-table-column-filter'
+import { DataTableColumnHeader } from './data-table-column-header'
+import { DataTableFilterReset } from './data-table-filter-reset'
+import { DataTableSearch } from './data-table-search'
+import { DataTableSortIcon } from './data-table-sort-header'
+import { DataTableSortItems } from './data-table-sort-items'
+import { DataTableToolbar } from './data-table-toolbar'
+import { DataTableHideItem, DataTableViewOptions } from './data-table-visibility'
+import type { FullFeatures } from './features/full'
+import { getColumnTitle, narrowFeatures } from './lib/features'
+import type { DataTableColumn, DataTableInstance } from './lib/types'
+
+interface DataTableFullHeaderProps<
+  TFeatures extends FullFeatures,
+  TData extends RowData,
+  TValue extends CellData,
+> {
+  column: DataTableColumn<TFeatures, TData, TValue>
+  /** Defaults to `meta.label`, then the column id. */
+  title?: string
+  className?: string
+}
+
+function getControls(instance: object) {
+  const column = narrowFeatures<DataTableColumn<FullFeatures, RowData>>(instance)
+  return { canSort: column.getCanSort(), canHide: column.getCanHide() }
+}
+
+/** A column header with sorting, hiding and the column's filter. */
+export function DataTableFullHeader<
+  TFeatures extends FullFeatures,
+  TData extends RowData,
+  TValue extends CellData,
+>({
+  column,
+  title = getColumnTitle(column),
+  className,
+}: DataTableFullHeaderProps<TFeatures, TData, TValue>) {
+  'use no memo'
+  const { canSort, canHide } = getControls(column)
+
+  return (
+    <DataTableColumnHeader
+      column={column}
+      title={title}
+      icon={canSort && <DataTableSortIcon column={column} />}
+      actions={<DataTableColumnFilter column={column} title={title} />}
+      className={className}
+    >
+      {canSort && <DataTableSortItems column={column} />}
+      {canHide && <DataTableHideItem column={column} />}
+    </DataTableColumnHeader>
+  )
+}
+
+interface DataTableFullToolbarProps<
+  TFeatures extends FullFeatures,
+  TData extends RowData,
+> extends ComponentProps<'div'> {
+  table: DataTableInstance<TFeatures, TData>
+  /** Shows the search input. Defaults to `true`. */
+  showSearch?: boolean
+  /** Shows the column visibility menu. Defaults to `true`. */
+  showViewOptions?: boolean
+}
+
+/** Search, filter reset and view options. `children` go after the search input. */
+export function DataTableFullToolbar<
+  TFeatures extends FullFeatures,
+  TData extends RowData,
+>({
+  table,
+  showSearch = true,
+  showViewOptions = true,
+  children,
+  ...props
+}: DataTableFullToolbarProps<TFeatures, TData>) {
+  'use no memo'
+  return (
+    <DataTableToolbar {...props}>
+      {showSearch && <DataTableSearch table={table} />}
+      {children}
+      <DataTableFilterReset table={table} />
+      {showViewOptions && <DataTableViewOptions table={table} className='ml-auto' />}
+    </DataTableToolbar>
+  )
+}

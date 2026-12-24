@@ -3,6 +3,12 @@ import type { PropDefinition } from './props-table'
 export const propsTables = {
   useDataTable: [
     {
+      name: 'features',
+      type: 'DataTableFeatures',
+      default: 'Required',
+      description: 'The features of the table, built with dataTableFeatures.',
+    },
+    {
       name: 'data',
       type: 'TData[]',
       default: 'Required',
@@ -10,7 +16,7 @@ export const propsTables = {
     },
     {
       name: 'columns',
-      type: 'DataTableColumnDef<TData>[]',
+      type: 'DataTableColumnDef<TFeatures, TData>[]',
       default: 'Required',
       description: 'Column definitions, usually built with createDataTableColumnHelper.',
     },
@@ -39,7 +45,7 @@ export const propsTables = {
       name: 'enableRowSelection',
       type: 'boolean | (row) => boolean',
       default: 'true',
-      description: 'Which rows can be selected.',
+      description: 'Which rows can be selected. Needs the selection feature.',
     },
     {
       name: 'getRowId',
@@ -50,7 +56,7 @@ export const propsTables = {
   dataTable: [
     {
       name: 'table',
-      type: 'DataTableInstance<TData>',
+      type: 'DataTableInstance<TFeatures, TData>',
       default: 'Required',
       description: 'The instance returned by useDataTable.',
     },
@@ -73,7 +79,7 @@ export const propsTables = {
     },
     {
       name: 'onRowClick',
-      type: '(row: DataTableRow<TData>) => void',
+      type: '(row: DataTableRow<TFeatures, TData>) => void',
       description:
         'Makes rows clickable and focusable. Clicks on buttons, links and checkboxes are ignored.',
     },
@@ -87,7 +93,7 @@ export const propsTables = {
   toolbar: [
     {
       name: 'table',
-      type: 'DataTableInstance<TData>',
+      type: 'DataTableInstance<TFeatures, TData>',
       default: 'Required',
       description: 'The instance returned by useDataTable.',
     },
@@ -112,7 +118,7 @@ export const propsTables = {
   pagination: [
     {
       name: 'table',
-      type: 'DataTableInstance<TData>',
+      type: 'DataTableInstance<TFeatures, TData>',
       default: 'Required',
       description: 'The instance returned by useDataTable.',
     },
@@ -129,10 +135,10 @@ export const propsTables = {
       description: 'Shows how many rows are selected.',
     },
   ],
-  columnHeader: [
+  fullHeader: [
     {
       name: 'column',
-      type: 'DataTableColumn<TData>',
+      type: 'DataTableColumn<TFeatures, TData>',
       default: 'Required',
       description: 'The column from the header context.',
     },
@@ -143,6 +149,36 @@ export const propsTables = {
       description: 'Text shown in the header.',
     },
   ],
+  columnHeader: [
+    {
+      name: 'column',
+      type: 'DataTableColumn<TFeatures, TData>',
+      default: 'Required',
+      description: 'The column from the header context.',
+    },
+    {
+      name: 'title',
+      type: 'string',
+      default: 'meta.label ?? column.id',
+      description: 'Text shown in the header.',
+    },
+    {
+      name: 'children',
+      type: 'ReactNode',
+      description:
+        'Menu items, with a separator between each child. Without any, the title is plain text.',
+    },
+    {
+      name: 'icon',
+      type: 'ReactNode',
+      description: 'Shown after the title in the menu button.',
+    },
+    {
+      name: 'actions',
+      type: 'ReactNode',
+      description: 'Shown next to the menu button, such as a filter.',
+    },
+  ],
   columnMeta: [
     {
       name: 'label',
@@ -151,18 +187,11 @@ export const propsTables = {
     },
     {
       name: 'filter',
-      type: 'FilterConfig',
-      description: 'Adds a filter popover to the column header.',
+      type: 'DataTableFilter',
+      description: 'The result of a filter function. Adds a filter to the column.',
     },
   ],
-  filterConfig: [
-    {
-      name: 'variant',
-      type: 'FilterVariant',
-      default: 'Required',
-      description:
-        'text, select, multiSelect, numberRange, dateRange or custom. Picks the input and the matching logic.',
-    },
+  filterOptions: [
     {
       name: 'title',
       type: 'string',
@@ -176,23 +205,19 @@ export const propsTables = {
     {
       name: 'placeholder',
       type: 'string',
-      description: 'Placeholder for text and select filters.',
+      description: 'Placeholder of textFilter and selectFilter.',
     },
     {
       name: 'options',
       type: 'FilterOption[]',
-      description: 'Choices for select and multiSelect: { label, value, icon? }.',
+      description:
+        'Choices of selectFilter and multiSelectFilter, where they are required: { label, value, icon? }.',
     },
     {
       name: 'debounceMs',
       type: 'number',
       default: '300',
-      description: 'Delay before a text filter applies.',
-    },
-    {
-      name: 'component',
-      type: 'ComponentType<FilterComponentProps>',
-      description: 'The input for the custom variant. Receives value and onChange.',
+      description: 'Delay before textFilter applies.',
     },
   ],
 } satisfies Record<string, PropDefinition[]>

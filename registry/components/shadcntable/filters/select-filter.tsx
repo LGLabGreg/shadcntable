@@ -1,5 +1,7 @@
 'use client'
 
+import { filterFn_equals } from '@tanstack/react-table'
+
 import {
   Select,
   SelectContent,
@@ -8,9 +10,16 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-import type { FilterComponentProps, FilterOption, SelectFilterValue } from '../lib/types'
+import {
+  type FilterComponentProps,
+  type FilterOption,
+  type FilterText,
+  defineFilter,
+} from '../lib/filter'
 
-interface SelectFilterProps extends FilterComponentProps<SelectFilterValue> {
+export type SelectFilterValue = string | number
+
+export interface SelectFilterOptions {
   options: FilterOption[]
   placeholder?: string
 }
@@ -20,7 +29,7 @@ export function SelectFilter({
   onChange,
   options,
   placeholder,
-}: SelectFilterProps) {
+}: FilterComponentProps<SelectFilterValue> & SelectFilterOptions) {
   return (
     <Select
       items={options.map((option) => ({
@@ -44,5 +53,13 @@ export function SelectFilter({
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+/** Keeps rows whose value equals the chosen option. */
+export function selectFilter(options: SelectFilterOptions & FilterText) {
+  return defineFilter(
+    { variant: 'select', component: SelectFilter, filterFn: filterFn_equals },
+    options,
   )
 }

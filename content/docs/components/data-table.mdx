@@ -7,23 +7,32 @@ description: Reference for the data table hook, components, column options and f
 
 shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the UI SDK base of [shadcn/ui](https://ui.shadcn.com). The hook owns the table state. Each component takes the table instance, so you can place, restyle or replace them one by one.
 
-| Export                        | File                              | Purpose                                   |
-| ----------------------------- | --------------------------------- | ----------------------------------------- |
-| `useDataTable`                | `use-data-table.ts`               | Creates the table instance                |
-| `DataTable`                   | `data-table.tsx`                  | Renders the header and rows               |
-| `DataTableToolbar`            | `data-table-toolbar.tsx`          | Global search, filter reset, view options |
-| `DataTablePagination`         | `data-table-pagination.tsx`       | Page navigation and page size             |
-| `DataTableColumnHeader`       | `data-table-column-header.tsx`    | Sort and hide menu, filter popover        |
-| `DataTableViewOptions`        | `data-table-view-options.tsx`     | Column visibility menu                    |
-| `createSelectionColumn`       | `data-table-selection-column.tsx` | Checkbox column for row selection         |
-| `createDataTableColumnHelper` | `lib/features.ts`                 | Typed column helper                       |
-| `DataTableLocaleProvider`     | `lib/locale.tsx`                  | Translations                              |
+| Export                                          | File                              | Item                       |
+| ----------------------------------------------- | --------------------------------- | -------------------------- |
+| `useDataTable`                                  | `use-data-table.ts`               | `data-table`               |
+| `DataTable`                                     | `data-table.tsx`                  | `data-table`               |
+| `DataTableToolbar`                              | `data-table-toolbar.tsx`          | `data-table`               |
+| `DataTableLocaleProvider`                       | `data-table-locale-provider.tsx`  | `data-table`               |
+| `dataTableFeatures`                             | `lib/features.ts`                 | `data-table`               |
+| `createDataTableColumnHelper`                   | `lib/features.ts`                 | `data-table`               |
+| `DataTableColumnHeader`                         | `data-table-column-header.tsx`    | `data-table-column-header` |
+| `DataTableSortHeader`, `DataTableSortIcon`      | `data-table-sort-header.tsx`      | `data-table-sorting`       |
+| `DataTableSortItems`                            | `data-table-sort-items.tsx`       | `data-table-sorting`       |
+| `DataTableViewOptions`, `DataTableHideItem`     | `data-table-visibility.tsx`       | `data-table-visibility`    |
+| `DataTablePagination`                           | `data-table-pagination.tsx`       | `data-table-pagination`    |
+| `createSelectionColumn`                         | `data-table-selection-column.tsx` | `data-table-selection`     |
+| `DataTableSearch`                               | `data-table-search.tsx`           | `data-table-search`        |
+| `DataTableColumnFilter`, `DataTableFilterInput` | `data-table-column-filter.tsx`    | `data-table-filtering`     |
+| `DataTableFilterReset`                          | `data-table-filter-reset.tsx`     | `data-table-filtering`     |
+| `DataTableFullHeader`, `DataTableFullToolbar`   | `data-table-full.tsx`             | `data-table-full`          |
 
 ## Installation
 
 ```bash
-pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
 ```
+
+To install only some features, see [installation](/docs/getting-started/installation#pick-your-features).
 
 ## Usage
 
@@ -31,33 +40,41 @@ pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table.json
 'use client'
 
 import { DataTable } from '@/components/shadcntable/data-table'
-import { DataTableColumnHeader } from '@/components/shadcntable/data-table-column-header'
+import {
+  DataTableFullHeader,
+  DataTableFullToolbar,
+} from '@/components/shadcntable/data-table-full'
 import { DataTablePagination } from '@/components/shadcntable/data-table-pagination'
-import { DataTableToolbar } from '@/components/shadcntable/data-table-toolbar'
+import { type FullFeatures, fullFeatures } from '@/components/shadcntable/features/full'
 import { createDataTableColumnHelper } from '@/components/shadcntable/lib/features'
 import { useDataTable } from '@/components/shadcntable/use-data-table'
 
 type User = { id: string; name: string; email: string }
 
-const columnHelper = createDataTableColumnHelper<User>()
+const columnHelper = createDataTableColumnHelper<FullFeatures, User>()
 
 const columns = columnHelper.columns([
   columnHelper.accessor('name', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Name' },
   }),
   columnHelper.accessor('email', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Email' },
   }),
 ])
 
 export function UsersTable({ users }: { users: User[] }) {
-  const table = useDataTable({ columns, data: users, getRowId: (user) => user.id })
+  const table = useDataTable({
+    features: fullFeatures,
+    columns,
+    data: users,
+    getRowId: (user) => user.id,
+  })
 
   return (
     <div className='space-y-4'>
-      <DataTableToolbar table={table} />
+      <DataTableFullToolbar table={table} />
       <DataTable table={table} />
       <DataTablePagination table={table} />
     </div>
@@ -67,13 +84,32 @@ export function UsersTable({ users }: { users: User[] }) {
 
 ## useDataTable
 
-`useDataTable` wraps TanStack Table's `useTable` and registers the features the components need: sorting, column and global filtering, pagination, row selection and column visibility. It accepts [every TanStack Table option](https://tanstack.com/table/latest/docs/api/core/table). The most common ones are below.
+`useDataTable` wraps TanStack Table's `useTable` with the features you pass. It accepts [every TanStack Table option](https://tanstack.com/table/latest/docs/api/core/table). The most common ones are below.
 
 <PropsTable id='useDataTable' />
 
+### Features
+
+Each feature exports a plain object. `dataTableFeatures` merges the ones you want. Call it outside your component:
+
+```tsx
+import { pagination } from '@/components/shadcntable/features/pagination'
+import { sorting } from '@/components/shadcntable/features/sorting'
+
+const features = dataTableFeatures(sorting, pagination)
+```
+
+The options of the table and its columns are typed from `features`. Using a component without its feature, such as `DataTablePagination` without `pagination`, is a type error. `fullFeatures` in `features/full.ts` has them all.
+
+You can pass your own [TanStack Table features](https://tanstack.com/table), row models, `sortFns` and `filterFns` the same way:
+
+```tsx
+const features = dataTableFeatures(sorting, { sortFns: { byLength } })
+```
+
 ### State
 
-Each piece of state (`sorting`, `columnFilters`, `globalFilter`, `pagination`, `rowSelection`, `columnVisibility`) has one owner:
+Each piece of state (`sorting`, `columnFilters`, `globalFilter`, `pagination`, `rowSelection`, `columnVisibility`) comes with its feature and has one owner:
 
 - **The table.** This is the default. Read state from `table.state` and change it with methods such as `table.setSorting` or `column.toggleVisibility`.
 - **The table, with a starting value.** Pass `initialState`, for example `{ pagination: { pageIndex: 0, pageSize: 25 } }`.
@@ -83,6 +119,7 @@ Each piece of state (`sorting`, `columnFilters`, `globalFilter`, `pagination`, `
 const [sorting, setSorting] = useState<SortingState>([{ id: 'name', desc: false }])
 
 const table = useDataTable({
+  features: fullFeatures,
   columns,
   data,
   state: { sorting },
@@ -94,14 +131,16 @@ const table = useDataTable({
 
 <PropsTable id='dataTable' />
 
-## DataTableToolbar
+## DataTableFullToolbar
 
 <PropsTable id='toolbar' />
 
 The reset button appears while a search or column filter is active. It clears both.
 
+To build your own toolbar, put `DataTableSearch`, `DataTableFilterReset` and `DataTableViewOptions` in a `DataTableToolbar`, which only lays out its children.
+
 ```tsx
-<DataTableToolbar table={table}>
+<DataTableFullToolbar table={table}>
   <Button size='sm' variant='outline' onClick={exportSelection}>
     Export
   </Button>
@@ -112,11 +151,32 @@ The reset button appears while a search or column filter is active. It clears bo
 
 <PropsTable id='pagination' />
 
-## DataTableColumnHeader
+## DataTableFullHeader
 
-<PropsTable id='columnHeader' />
+<PropsTable id='fullHeader' />
 
 The header shows only the controls a column supports. Turn them off per column with `enableSorting: false` or `enableHiding: false`. A column that can't sort, hide or filter renders as plain text.
+
+## DataTableColumnHeader
+
+Use `DataTableColumnHeader` to build a header from the features you installed. Its children are the menu items:
+
+```tsx
+export function ColumnHeader<TData extends RowData, TValue extends CellData>({
+  column,
+}: {
+  column: DataTableColumn<typeof features, TData, TValue>
+}) {
+  return (
+    <DataTableColumnHeader column={column} icon={<DataTableSortIcon column={column} />}>
+      {column.getCanSort() && <DataTableSortItems column={column} />}
+      {column.getCanHide() && <DataTableHideItem column={column} />}
+    </DataTableColumnHeader>
+  )
+}
+```
+
+<PropsTable id='columnHeader' />
 
 ## Column meta
 
@@ -124,57 +184,80 @@ The components read these fields from each column's `meta`:
 
 <PropsTable id='columnMeta' />
 
-`DataTableColumnMeta` is an interface. Extend it with declaration merging to add your own fields.
+`label` is always there. `filter` comes with the `filtering` feature. To add your own fields, pass a type for them as a feature:
+
+```tsx
+import { metaHelper } from '@tanstack/react-table'
+
+const features = dataTableFeatures(sorting, {
+  columnMeta: metaHelper<{ align?: 'left' | 'right' }>(),
+})
+```
 
 ## Filters
 
-Set `meta.filter` on a column to add a filter popover to its header. `useDataTable` gives the column the matching filter function. A `filterFn` you set on the column yourself takes precedence.
+Set `meta.filter` on a column to add a filter popover to its header. It takes the result of a filter function:
 
-<PropsTable id='filterConfig' />
+```tsx
+meta: { label: 'Status', filter: selectFilter({ title: 'Status', options }) }
+```
 
-| Variant       | Input                | Filter value                 | Matches when                                          |
-| ------------- | -------------------- | ---------------------------- | ----------------------------------------------------- |
-| `text`        | Debounced text input | `string`                     | The value contains the text, ignoring case            |
-| `select`      | Single select        | `string \| number`           | The value equals the option                           |
-| `multiSelect` | Searchable checklist | `(string \| number)[]`       | The value, or any item of an array value, is selected |
-| `numberRange` | Min and max inputs   | `[min?, max?]`               | The value is within the range (inclusive)             |
-| `dateRange`   | Range calendar       | `{ from?: Date, to?: Date }` | The date is within the range, whole days inclusive    |
-| `custom`      | Your component       | Anything                     | Your column's `filterFn` returns `true`               |
+The filter also brings the function that matches rows. A `filterFn` you set on the column yourself takes precedence.
+
+<PropsTable id='filterOptions' />
+
+| Function            | File                              | Input                | Filter value                 | Matches when                                          |
+| ------------------- | --------------------------------- | -------------------- | ---------------------------- | ----------------------------------------------------- |
+| `textFilter`        | `filters/text-filter.tsx`         | Debounced text input | `string`                     | The value contains the text, ignoring case            |
+| `selectFilter`      | `filters/select-filter.tsx`       | Single select        | `string \| number`           | The value equals the option                           |
+| `multiSelectFilter` | `filters/multi-select-filter.tsx` | Searchable checklist | `(string \| number)[]`       | The value, or any item of an array value, is selected |
+| `numberRangeFilter` | `filters/number-range-filter.tsx` | Min and max inputs   | `[min?, max?]`               | The value is within the range (inclusive)             |
+| `dateRangeFilter`   | `filters/date-range-filter.tsx`   | Range calendar       | `{ from?: Date, to?: Date }` | The date is within the range, whole days inclusive    |
 
 A missing end of a number or date range leaves that side open.
 
 ### Custom filters
 
-A custom filter provides the input as `component` and the matching logic as `filterFn`:
+`defineFilter` makes a filter from an input and the function that matches rows. `variant` is a name for it that can be saved, for example in a URL:
 
 ```tsx
-columnHelper.accessor('age', {
-  header: ({ column }) => <DataTableColumnHeader column={column} />,
+import {
+  type FilterComponentProps,
+  defineFilter,
+} from '@/components/shadcntable/lib/filter'
+
+function AdultsCheckbox({ value, onChange }: FilterComponentProps<boolean>) {
+  return (
+    <Checkbox
+      aria-label='Adults only'
+      checked={value === true}
+      onCheckedChange={(checked) => onChange(checked === true || undefined)}
+    />
+  )
+}
+
+const adultsFilter = defineFilter({
+  variant: 'adults',
+  component: AdultsCheckbox,
   filterFn: (row, columnId, adultsOnly: boolean) =>
     !adultsOnly || row.getValue<number>(columnId) >= 18,
-  meta: {
-    label: 'Age',
-    filter: {
-      variant: 'custom',
-      component: ({ value, onChange }) => (
-        <Checkbox
-          checked={value === true}
-          onCheckedChange={(checked) => onChange(checked === true || undefined)}
-        />
-      ),
-    },
-  },
+})
+
+columnHelper.accessor('age', {
+  header: ({ column }) => <DataTableFullHeader column={column} />,
+  meta: { label: 'Age', filter: adultsFilter },
 })
 ```
 
-Call `onChange(undefined)` to remove the filter.
+Call `onChange(undefined)` to remove the filter. Other props of the component, and a `title` and `description` for the popover, go in the second argument of `defineFilter`.
 
 ## Row selection
 
-Add `createSelectionColumn<TData>()` as the first column. It adds a checkbox for each row and a "select all" checkbox for the current page in the header.
+Add `createSelectionColumn<FullFeatures, TData>()` as the first column. It adds a checkbox for each row and a "select all" checkbox for the current page in the header.
 
 ```tsx
 const table = useDataTable({
+  features: fullFeatures,
   columns,
   data,
   getRowId: (user) => user.id,
@@ -202,27 +285,33 @@ Pass `isLoading` for the first load and `isFetching` for background refreshes. `
 
 ## Localization
 
-Wrap your tables in `DataTableLocaleProvider`. Any string you don't override keeps its English default. Strings that include numbers are functions.
+Each feature has its own strings. Wrap your tables in `DataTableLocaleProvider` and override the ones you want. The rest keep their English defaults. Strings that include values are functions.
 
 ```tsx
-import { DataTableLocaleProvider } from '@/components/shadcntable/lib/locale'
+import { DataTableLocaleProvider } from '@/components/shadcntable/data-table-locale-provider'
+import { paginationLocale } from '@/components/shadcntable/features/pagination'
+import { searchLocale } from '@/components/shadcntable/features/search'
 
-;<DataTableLocaleProvider
-  locale={{
-    toolbar: { searchPlaceholder: 'Rechercher...', reset: 'Réinitialiser' },
-    pagination: {
-      rowsPerPage: 'Lignes par page',
-      pageOf: (page, pageCount) => `Page ${page} sur ${pageCount}`,
-      rowsSelected: (selected, total) =>
-        `${selected} sur ${total} ligne(s) sélectionnée(s)`,
-    },
-  }}
->
-  <UsersTable users={users} />
-</DataTableLocaleProvider>
+const french = [
+  searchLocale.with({ placeholder: 'Rechercher...' }),
+  paginationLocale.with({
+    rowsPerPage: 'Lignes par page',
+    pageOf: (page, pageCount) => `Page ${page} sur ${pageCount}`,
+    rowsSelected: (selected, total) =>
+      `${selected} sur ${total} ligne(s) sélectionnée(s)`,
+  }),
+]
+
+export function FrenchUsersTable({ users }: { users: User[] }) {
+  return (
+    <DataTableLocaleProvider sections={french}>
+      <UsersTable users={users} />
+    </DataTableLocaleProvider>
+  )
+}
 ```
 
-For every key, see `DataTableLocale` in `lib/locale.tsx`.
+The strings of a feature are next to it, in `features`. The table's own are in `tableLocale` in `lib/locale.ts`, and a filter's are in its file.
 
 ## Server-side data
 

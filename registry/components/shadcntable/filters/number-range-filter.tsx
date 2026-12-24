@@ -1,15 +1,24 @@
 'use client'
 
+import { filterFn_inNumberRange } from '@tanstack/react-table'
+
 import { Input } from '@/components/ui/input'
 
-import { useDataTableLocale } from '../lib/locale'
-import type { FilterComponentProps, NumberRangeFilterValue } from '../lib/types'
+import { type FilterComponentProps, type FilterText, defineFilter } from '../lib/filter'
+import { createLocaleSection, useLocale } from '../lib/locale'
+
+export type NumberRangeFilterValue = [min?: number, max?: number]
+
+export const numberRangeFilterLocale = createLocaleSection('numberRangeFilter', {
+  min: 'Min',
+  max: 'Max',
+})
 
 export function NumberRangeFilter({
   value = [],
   onChange,
 }: FilterComponentProps<NumberRangeFilterValue>) {
-  const locale = useDataTableLocale()
+  const locale = useLocale(numberRangeFilterLocale)
   const [min, max] = value
 
   const update = (next: NumberRangeFilterValue) =>
@@ -22,8 +31,8 @@ export function NumberRangeFilter({
       <Input
         type='number'
         inputMode='decimal'
-        placeholder={locale.filters.min}
-        aria-label={locale.filters.min}
+        placeholder={locale.min}
+        aria-label={locale.min}
         value={min === undefined ? '' : String(min)}
         onChange={(event) => update([parse(event.target.value), max])}
         className='h-8'
@@ -32,12 +41,24 @@ export function NumberRangeFilter({
       <Input
         type='number'
         inputMode='decimal'
-        placeholder={locale.filters.max}
-        aria-label={locale.filters.max}
+        placeholder={locale.max}
+        aria-label={locale.max}
         value={max === undefined ? '' : String(max)}
         onChange={(event) => update([min, parse(event.target.value)])}
         className='h-8'
       />
     </div>
+  )
+}
+
+/** Keeps rows between two numbers, both included. Either one can be left out. */
+export function numberRangeFilter(options?: FilterText) {
+  return defineFilter(
+    {
+      variant: 'numberRange',
+      component: NumberRangeFilter,
+      filterFn: filterFn_inNumberRange,
+    },
+    options,
   )
 }

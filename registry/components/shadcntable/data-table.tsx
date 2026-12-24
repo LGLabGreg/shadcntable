@@ -1,6 +1,6 @@
 'use client'
 
-import type { RowData } from '@tanstack/react-table'
+import type { RowData, TableFeatures } from '@tanstack/react-table'
 import { Inbox } from 'lucide-react'
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 
@@ -18,8 +18,14 @@ import {
 
 import { cn } from '@/lib/utils'
 
-import { useDataTableLocale } from './lib/locale'
-import type { DataTableInstance, DataTableRow } from './lib/types'
+import { narrowFeatures } from './lib/features'
+import { tableLocale, useLocale } from './lib/locale'
+import type {
+  DataTableColumn,
+  DataTableInstance,
+  DataTableRow,
+  WithFeatures,
+} from './lib/types'
 
 // Clicks on these elements inside a row never trigger `onRowClick`. Popups render
 // inside the row they belong to, so a click anywhere in an open menu lands here too.
@@ -30,19 +36,47 @@ const INTERACTIVE_SELECTOR =
 // to checkbox columns, so opening a popup with a checkbox doesn't resize the column.
 const CELL_PADDING = '[&:has([role=checkbox])]:pr-2 [&:has(>[role=checkbox])]:pr-0'
 
-export interface DataTableProps<TData extends RowData> extends ComponentProps<'div'> {
-  table: DataTableInstance<TData>
+// Stock TanStack methods that exist only when their feature is turned on.
+type OptionalFeatures = WithFeatures<
+  'columnVisibilityFeature' | 'rowSelectionFeature' | 'rowSortingFeature'
+>
+type OptionalTable<TData extends RowData> = Partial<
+  DataTableInstance<OptionalFeatures, TData>
+>
+type OptionalRow<TData extends RowData> = Partial<DataTableRow<OptionalFeatures, TData>>
+type OptionalColumn = Partial<DataTableColumn<OptionalFeatures, RowData>>
+
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
+
+function getAriaSort(column: object) {
+  const sorted = narrowFeatures<OptionalColumn>(column).getIsSorted?.()
+  return sorted ? ARIA_SORT[sorted] : undefined
+}
+
+function getCells<TFeatures extends TableFeatures, TData extends RowData>(
+  row: DataTableRow<TFeatures, TData>,
+) {
+  const cells = row.getAllCells()
+  const visible = narrowFeatures<OptionalRow<TData>>(row).getVisibleCells?.()
+  return visible ? narrowFeatures<typeof cells>(visible) : cells
+}
+
+export interface DataTableProps<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+> extends ComponentProps<'div'> {
+  table: DataTableInstance<TFeatures, TData>
   /** Renders skeleton rows instead of data, for the initial load. */
   isLoading?: boolean
   /** Overlays a spinner on the current rows, for background refetches. */
   isFetching?: boolean
   /** Replaces the default "no results" message. */
   emptyState?: ReactNode
-  onRowClick?: (row: DataTableRow<TData>) => void
+  onRowClick?: (row: DataTableRow<TFeatures, TData>) => void
   skeletonRowCount?: number
 }
 
-export function DataTable<TData extends RowData>({
+export function DataTable<TFeatures extends TableFeatures, TData extends RowData>({
   table,
   isLoading = false,
   isFetching = false,
@@ -51,13 +85,19 @@ export function DataTable<TData extends RowData>({
   skeletonRowCount = 5,
   className,
   ...props
-}: DataTableProps<TData>) {
+}: DataTableProps<TFeatures, TData>) {
   'use no memo'
-  const locale = useDataTableLocale()
+  const locale = useLocale(tableLocale)
   const rows = table.getRowModel().rows
-  const columnCount = table.getVisibleLeafColumns().length
+  const columns =
+    narrowFeatures<OptionalTable<TData>>(table).getVisibleLeafColumns?.() ??
+    table.getAllLeafColumns()
+  const columnCount = columns.length
 
-  const handleRowClick = (event: MouseEvent<HTMLElement>, row: DataTableRow<TData>) => {
+  const handleRowClick = (
+    event: MouseEvent<HTMLElement>,
+    row: DataTableRow<TFeatures, TData>,
+  ) => {
     const interactive = (event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)
     if (interactive && event.currentTarget.contains(interactive)) return
     onRowClick?.(row)
@@ -65,7 +105,7 @@ export function DataTable<TData extends RowData>({
 
   const handleRowKeyDown = (
     event: KeyboardEvent<HTMLElement>,
-    row: DataTableRow<TData>,
+    row: DataTableRow<TFeatures, TData>,
   ) => {
     if (event.target !== event.currentTarget) return
     if (event.key === 'Enter' || event.key === ' ') {
@@ -89,6 +129,7 @@ export function DataTable<TData extends RowData>({
                   key={header.id}
                   colSpan={header.colSpan}
                   className={CELL_PADDING}
+                  aria-sort={getAriaSort(header.column)}
                 >
                   {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                 </TableHead>
@@ -111,7 +152,11 @@ export function DataTable<TData extends RowData>({
             rows.map((row) => (
               <TableRow
                 key={row.id}
-                data-state={row.getIsSelected() ? 'selected' : undefined}
+                data-state={
+                  narrowFeatures<OptionalRow<TData>>(row).getIsSelected?.()
+                    ? 'selected'
+                    : undefined
+                }
                 className={cn(onRowClick && 'cursor-pointer')}
                 tabIndex={onRowClick ? 0 : undefined}
                 onClick={onRowClick ? (event) => handleRowClick(event, row) : undefined}
@@ -119,7 +164,7 @@ export function DataTable<TData extends RowData>({
                   onRowClick ? (event) => handleRowKeyDown(event, row) : undefined
                 }
               >
-                {row.getVisibleCells().map((cell) => (
+                {getCells(row).map((cell) => (
                   <TableCell key={cell.id} className={CELL_PADDING}>
                     <table.FlexRender cell={cell} />
                   </TableCell>
@@ -135,7 +180,7 @@ export function DataTable<TData extends RowData>({
                       <EmptyMedia variant='icon'>
                         <Inbox />
                       </EmptyMedia>
-                      <EmptyTitle>{locale.body.noResults}</EmptyTitle>
+                      <EmptyTitle>{locale.noResults}</EmptyTitle>
                     </EmptyHeader>
                   </Empty>
                 )}
