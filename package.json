@@ -14,7 +14,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:install": "node scripts/test-install/index.mjs",
+    "test:grid": "node scripts/grid/test.mjs",
     "test:coverage": "vitest run --coverage",
+    "bench:grid": "node scripts/grid/bench.mjs",
     "prepare": "husky",
     "registry:build": "shadcn build",
     "ci:version": "pnpm changeset version && pnpm registry:build",
@@ -46,8 +48,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.21",
     "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.2.0",
+    "@rolldown/plugin-babel": "^0.3.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -58,6 +62,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/coverage-v8": "^5.1.2",
+    "axe-core": "^4.14.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "husky": "^9.1.7",
     "jsdom": "^31.3.0",
