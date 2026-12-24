@@ -37,6 +37,7 @@ import {
 import { narrowFeatures } from './lib/features'
 import { tableLocale, useLocale } from './lib/locale'
 import { getRowSections, isDetailOpen, isRowSelected } from './lib/rows'
+import { getSpans } from './lib/spans'
 import type {
   DataTableColumn,
   DataTableInstance,
@@ -148,7 +149,12 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     }
   }
 
-  const renderRow = (row: DataTableRow<TFeatures, TData>, pinned?: 'top' | 'bottom') => {
+  const renderRow = (
+    row: DataTableRow<TFeatures, TData>,
+    index: number,
+    rows: DataTableRow<TFeatures, TData>[],
+    pinned?: 'top' | 'bottom',
+  ) => {
     const edgeClassName = cn(
       pinned === 'top' && 'group-last/row:border-b',
       pinned === 'bottom' && 'group-first/row:border-t',
@@ -163,15 +169,26 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
           onClick={onRowClick ? (event) => handleRowClick(event, row) : undefined}
           onKeyDown={onRowClick ? (event) => handleRowKeyDown(event, row) : undefined}
         >
-          {columnIds.map((id, index) => {
+          {columnIds.map((id, column) => {
             const cell = row.getAllCellsByColumnId()[id]
-            const pinnedColumn = layout && getPinnedProps(layout.columns, index)
+            const { rowSpan, colSpan } = getSpans(cell)
+            // Another cell covers this one.
+            if (rowSpan === 0 || colSpan === 0) return null
+            const pinnedColumn = layout && getPinnedProps(layout.columns, column, colSpan)
+            const reachesEnd = rowSpan > 1 && index + rowSpan === rows.length
             return (
               <TableCell
                 key={cell.id}
-                className={cn(cellClassName, edgeClassName, pinnedColumn?.className)}
+                rowSpan={rowSpan > 1 ? rowSpan : undefined}
+                colSpan={colSpan > 1 ? colSpan : undefined}
+                className={cn(
+                  cellClassName,
+                  edgeClassName,
+                  isSeparate && reachesEnd && pinned !== 'top' && 'border-b-0',
+                  pinnedColumn?.className,
+                )}
                 style={pinnedColumn?.style}
-                aria-colindex={layout && index + 1}
+                aria-colindex={layout && column + 1}
               >
                 <CellContent table={table} cell={cell} />
               </TableCell>
@@ -268,7 +285,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
         </TableHeader>
         {!isLoading && top.length > 0 && (
           <TableBody className='sticky z-10 bg-background' style={{ top: headerHeight }}>
-            {top.map((row) => renderRow(row, 'top'))}
+            {top.map((row, index) => renderRow(row, index, top, 'top'))}
           </TableBody>
         )}
         <TableBody>
@@ -287,7 +304,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
               </TableRow>
             ))
           ) : hasRows ? (
-            center.map((row) => renderRow(row))
+            center.map((row, index) => renderRow(row, index, center))
           ) : (
             <TableRow>
               <TableCell colSpan={columnCount} className='h-24'>
@@ -310,7 +327,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
             className='sticky z-10 bg-background'
             style={{ bottom: footerHeight }}
           >
-            {bottom.map((row) => renderRow(row, 'bottom'))}
+            {bottom.map((row, index) => renderRow(row, index, bottom, 'bottom'))}
           </TableBody>
         )}
         {!isLoading && hasRows && footers.length > 0 && (

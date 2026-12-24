@@ -23,7 +23,7 @@ export const HEADER_CLIP = 'overflow-clip [overflow-clip-margin:4px]'
 
 // Solid in every state of the row, because the other cells scroll below it.
 const PINNED_CELL =
-  'sticky z-1 bg-background group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-has-aria-expanded/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-data-[state=selected]/row:bg-muted'
+  'sticky z-2 bg-background group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-has-aria-expanded/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-data-[state=selected]/row:bg-muted'
 
 export interface LayoutColumn {
   id: string

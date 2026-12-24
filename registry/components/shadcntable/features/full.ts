@@ -10,6 +10,7 @@ import { rowPinning } from './row-pinning'
 import { selection } from './selection'
 import { sizing } from './sizing'
 import { sorting } from './sorting'
+import { spanning } from './spanning'
 import { visibility } from './visibility'
 
 /** Every feature, for tables that use all of them. */
@@ -26,6 +27,7 @@ export const fullFeatures = dataTableFeatures(
   columnOrder,
   rowPinning,
   grouping,
+  spanning,
 )
 
 export type FullFeatures = typeof fullFeatures

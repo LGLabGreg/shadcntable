@@ -10,6 +10,11 @@ import {
 export interface DataTableColumnMeta {
   /** Readable column name, used wherever a component names the column. */
   label?: string
+  /**
+   * What the column copies to a spreadsheet, instead of its raw value. `row` is
+   * the row of your data. Return a `Date` or a number to keep it one.
+   */
+  exportValue?(value: unknown, row: unknown): unknown
 }
 
 const baseFeatures = { columnMeta: metaHelper<DataTableColumnMeta>() }

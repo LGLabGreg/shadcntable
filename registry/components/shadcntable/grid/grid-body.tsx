@@ -22,29 +22,33 @@ import { type LayoutColumn, getPinnedProps } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
 import { isRowOpen, isRowSelected } from '../lib/rows'
 import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
+import { INTERACTIVE_SELECTOR } from './cell-controls'
+import {
+  getSelectionClassName,
+  getSelectionMark,
+  hasCellSelection,
+  isSameList,
+} from './cell-marks'
 import {
   type CellRedraw,
   type RowSnapshot,
   getCellKind,
   getColumnRedraws,
   getDrawnOptions,
+  getDrawnState,
   isSameOptions,
   isSameRow,
+  isSameState,
 } from './cell-redraws'
 import type { GridItem, TreePlace } from './items'
 import { type GridModel, placeKey } from './model'
 import type { GridPrimitive } from './primitive'
 import { CELL_FOCUS, HEADER_ROW_HEIGHT, PINNED_ROWS, ROW_LAYOUT } from './styles'
-import { type VirtualRows, createVirtualRows } from './virtual-rows'
+import { type VirtualRow, type VirtualRows, createVirtualRows } from './virtual-rows'
 
 type OptionalRow = Partial<DataTableRow<WithFeatures<'rowExpandingFeature'>, RowData>>
 
 type GridApi = ReturnType<GridPrimitive>['api']
-
-// Clicks on these elements inside a row never trigger `onRowClick`. Popups render
-// inside the row they belong to, so a click anywhere in an open menu lands here too.
-const INTERACTIVE_SELECTOR =
-  'a, button, input, select, textarea, label, dialog, [popover], [role="checkbox"], [role="menuitem"], [role="option"]'
 
 const OVERSCAN = 4
 // The default height of the grid, for the rows to render before it is measured.
@@ -106,13 +110,20 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
   const options = isSameOptions(drawnOptions, drawn) ? drawnOptions : drawn
   if (options !== drawnOptions) setDrawnOptions(options)
 
+  // Selecting cells changes the state of the table, but no other cell.
+  const nextState = getDrawnState(table.store.get())
+  const [drawnState, setDrawnState] = useState(nextState)
+  const state = isSameState(drawnState, nextState) ? drawnState : nextState
+  if (state !== drawnState) setDrawnState(state)
+  const selectsCells = hasCellSelection(table)
+
   const getRedraw = getColumnRedraws(table)
   const redraws = columns.map(({ id }) => getRedraw(table.getColumn(id)?.columnDef.cell))
   const shared = {
     primitive,
     table,
     columns,
-    state: table.store.get(),
+    state,
     options,
     // A new object redraws the cells that read other rows.
     data: redraws.includes('table') ? table.getCoreRowModel() : undefined,
@@ -153,9 +164,15 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
         </DetailRow>
       )
     }
+    const cellsById = row.getAllCellsByColumnId()
+    const marks = selectsCells
+      ? columns.map((column) => getSelectionMark(cellsById[column.id]))
+      : undefined
     return (
       <GridRow
         key={id}
+        marks={marks}
+        spans={getRowSpans(model, index)}
         {...shared}
         {...line}
         row={row}
@@ -196,6 +213,46 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
       )}
     </>
   )
+}
+
+/**
+ * How many rows and columns each cell of a row covers, one after the other. A
+ * covered cell has 0. Nothing when no cell is merged.
+ */
+function getRowSpans({ findSpan, columnIds }: GridModel, index: number) {
+  if (!findSpan) return undefined
+  const spans = columnIds.flatMap((_, column) => {
+    const span = findSpan(index, column)
+    if (!span) return [1, 1]
+    const isFirst = span.row === index && span.column === column
+    return isFirst ? [span.rowSpan, span.colSpan] : [0, 0]
+  })
+  return spans.some((span) => span !== 1) ? spans : undefined
+}
+
+/** Adds the first row of each merged cell that reaches into view from above. */
+function withMergedRows(
+  visible: readonly VirtualRow[],
+  { findSpan, columnIds }: GridModel,
+  topCount: number,
+  rowHeight: number,
+) {
+  if (!findSpan) return visible
+  const rows = new Map(visible.map((row) => [row.index, row]))
+  for (const { index, start } of visible) {
+    // The row above is there, and has looked for the same cells.
+    if (rows.has(index - 1)) continue
+    columnIds.forEach((_, column) => {
+      const span = findSpan(topCount + index, column)
+      if (!span) return
+      const first = span.row - topCount
+      if (rows.has(first)) return
+      // No panel is open inside a merged cell, so all of its rows are as high.
+      rows.set(first, { index: first, start: start - (index - first) * rowHeight })
+    })
+  }
+  if (rows.size === visible.length) return visible
+  return [...rows.values()].sort((a, b) => a.index - b.index)
 }
 
 interface BodyProps extends RowOptions {
@@ -304,7 +361,9 @@ function VirtualBody({
       ref,
       className: 'relative min-w-(--columns-width)',
       style: { height: virtual.size() },
-      children: visible.map(({ index, start }) => renderRow(index, start, measure)),
+      children: withMergedRows(visible, model, topCount, rowHeight).map(
+        ({ index, start }) => renderRow(index, start, measure),
+      ),
     },
   )
 }
@@ -374,6 +433,8 @@ interface GridRowProps<TFeatures extends TableFeatures, TData extends RowData>
   getRedraw: (render: unknown) => CellRedraw
   tree: TreePlace | undefined
   measure: VirtualRows['measure'] | undefined
+  marks: (string | undefined)[] | undefined
+  spans: number[] | undefined
   onClick: ((row: DataTableRow<TFeatures, TData>) => void) | undefined
 }
 
@@ -393,6 +454,8 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
   rowHeight,
   measureRows,
   measure,
+  marks,
+  spans,
   onClick,
 }: GridRowProps<TFeatures, TData>) {
   'use no memo'
@@ -405,6 +468,8 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
   const handleClick = (event: MouseEvent<HTMLElement>) => {
     const interactive = (event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)
     if (interactive && event.currentTarget.contains(interactive)) return
+    // These clicks add to the selected cells.
+    if (marks && (event.shiftKey || event.ctrlKey || event.metaKey)) return
     onClick?.(row)
   }
 
@@ -433,30 +498,43 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
         ROW_LAYOUT,
         'group/row border-b hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted',
         start !== undefined && 'absolute inset-x-0',
+        // Keeps a cell that covers several rows from making this one higher.
+        spans && !measureRows && 'grid-rows-[100%]',
         onClick && 'cursor-pointer',
       ),
       style: { top: start, [measureRows ? 'minHeight' : 'height']: rowHeight },
       onClick: onClick && handleClick,
       onKeyDown: onClick && handleKeyDown,
-      children: cells.map((cell, column) => (
-        <GridCell
-          key={cell.column.id}
-          primitive={primitive}
-          table={table}
-          cell={cell}
-          column={columns[column]}
-          columnIndex={column}
-          redraw={getRedraw(cell.column.columnDef.cell)}
-          renderer={cell.column.columnDef.cell}
-          value={cell.getValue()}
-          kind={getCellKind(cell)}
-          row={row}
-          state={state}
-          options={options}
-          data={data}
-          wraps={measureRows}
-        />
-      )),
+      children: cells.map((cell, column) => {
+        const rowSpan = spans?.[column * 2] ?? 1
+        const colSpan = spans?.[column * 2 + 1] ?? 1
+        if (rowSpan === 0) return null
+        return (
+          <GridCell
+            key={cell.column.id}
+            primitive={primitive}
+            table={table}
+            cell={cell}
+            column={columns[column]}
+            columnIndex={column}
+            redraw={getRedraw(cell.column.columnDef.cell)}
+            renderer={cell.column.columnDef.cell}
+            value={cell.getValue()}
+            kind={getCellKind(cell)}
+            row={row}
+            state={state}
+            options={options}
+            data={data}
+            wraps={measureRows}
+            mark={marks?.[column]}
+            rowSpan={rowSpan}
+            colSpan={colSpan}
+            lastColumn={columns[column + colSpan - 1]}
+            isPlaced={!!spans}
+            height={rowSpan > 1 ? rowSpan * rowHeight - 1 : undefined}
+          />
+        )
+      }),
     },
   )
 }
@@ -475,14 +553,27 @@ const GridRow = memo(GridRowInner, (before, after) => {
     before.measureRows === after.measureRows &&
     before.measure === after.measure &&
     before.onClick === after.onClick &&
+    isSameList(before.marks, after.marks) &&
+    isSameList(before.spans, after.spans) &&
     isSameRow(before, after)
   )
 }) as typeof GridRowInner
 
-interface GridCellProps<
-  TFeatures extends TableFeatures,
-  TData extends RowData,
-> extends RowSnapshot<TFeatures, TData> {
+/** What a cell covers, and how the selection shows on it. */
+interface CellShape {
+  mark?: string
+  rowSpan?: number
+  colSpan?: number
+  /** The last column it covers. */
+  lastColumn?: LayoutColumn
+  /** Whether a cell of the row is merged, so the others can't rely on their order. */
+  isPlaced?: boolean
+  /** Of a cell that covers several rows. */
+  height?: number
+}
+
+interface GridCellProps<TFeatures extends TableFeatures, TData extends RowData>
+  extends RowSnapshot<TFeatures, TData>, CellShape {
   primitive: GridPrimitive
   table: DataTableInstance<TFeatures, TData>
   cell: Cell<TFeatures, TData>
@@ -503,6 +594,12 @@ function GridCellInner<TFeatures extends TableFeatures, TData extends RowData>({
   column,
   columnIndex,
   wraps,
+  mark,
+  rowSpan,
+  colSpan,
+  lastColumn,
+  isPlaced,
+  height,
 }: GridCellProps<TFeatures, TData>) {
   'use no memo'
   return (
@@ -512,6 +609,12 @@ function GridCellInner<TFeatures extends TableFeatures, TData extends RowData>({
       column={column}
       columnIndex={columnIndex}
       wraps={wraps}
+      mark={mark}
+      rowSpan={rowSpan}
+      colSpan={colSpan}
+      lastColumn={lastColumn}
+      isPlaced={isPlaced}
+      height={height}
     >
       <CellContent table={table} cell={cell} />
     </CellElement>
@@ -526,6 +629,12 @@ const GridCell = memo(GridCellInner, (before, after) => {
     before.redraw !== after.redraw ||
     before.kind !== after.kind ||
     before.wraps !== after.wraps ||
+    before.mark !== after.mark ||
+    before.rowSpan !== after.rowSpan ||
+    before.colSpan !== after.colSpan ||
+    before.lastColumn !== after.lastColumn ||
+    before.isPlaced !== after.isPlaced ||
+    before.height !== after.height ||
     !Object.is(before.value, after.value)
   ) {
     return false
@@ -535,7 +644,7 @@ const GridCell = memo(GridCellInner, (before, after) => {
   return isSameRow(before, after)
 }) as typeof GridCellInner
 
-interface CellElementProps {
+interface CellElementProps extends CellShape {
   primitive: GridPrimitive
   rowId: string
   column: LayoutColumn
@@ -552,25 +661,52 @@ function CellElement({
   column,
   columnIndex,
   wraps,
+  mark,
+  rowSpan = 1,
+  colSpan = 1,
+  lastColumn = column,
+  isPlaced,
+  height,
   children,
 }: CellElementProps) {
   'use no memo'
   const { id: columnId } = column
-  const pinned = getPinnedProps([column], 0)
+  const pinned = getPinnedProps([column, lastColumn], 0, 2)
   return usePart(
     primitive,
     'cell',
     { id: placeKey(rowId, columnId), rowId, columnId },
     {
       'aria-colindex': columnIndex + 1,
+      'aria-rowspan': rowSpan > 1 ? rowSpan : undefined,
+      'aria-colspan': colSpan > 1 ? colSpan : undefined,
+      'aria-selected': mark === undefined ? undefined : mark !== 'none',
       className: cn(
-        'min-w-0 content-center overflow-hidden px-2',
+        'min-w-0 px-2',
+        height
+          ? 'relative z-1 overflow-clip bg-background'
+          : 'content-center overflow-hidden',
         wraps ? 'py-2 wrap-break-word' : 'text-ellipsis whitespace-nowrap',
+        getSelectionClassName(mark),
         pinned.className,
         CELL_FOCUS,
       ),
-      style: pinned.style,
-      children,
+      style: {
+        ...pinned.style,
+        gridColumn: isPlaced ? `${columnIndex + 1} / span ${colSpan}` : undefined,
+        height,
+      },
+      children: height ? (
+        // In the first row of the merged cell, or the first one in view.
+        <div
+          className='sticky top-(--rows-top) content-center overflow-hidden text-ellipsis'
+          style={{ height: (height + 1) / rowSpan - 1 }}
+        >
+          {children}
+        </div>
+      ) : (
+        children
+      ),
     },
   )
 }

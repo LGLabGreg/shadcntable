@@ -44,8 +44,8 @@ interface DataGridOptions<TFeatures extends TableFeatures, TData extends RowData
   rowHeight?: number
   /** Lets rows grow with their content. Slower, since each new row is measured. */
   measureRows?: boolean
-  /** A grid with extensions, from `createGridPrimitive`. Create it outside your component. */
-  grid?: GridPrimitive
+  /** A grid that does more, such as `cellSelectionGrid`. */
+  grid?: GridPrimitive<NoInfer<TFeatures>>
   className?: string
 }
 

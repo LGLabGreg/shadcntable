@@ -8,4 +8,13 @@ export const gridLocale = createLocaleSection('grid', {
   sortingCleared: 'Sorting cleared',
   /** Heard when filtering or loading changes the number of rows. */
   rowCount: (count: number) => (count === 1 ? '1 row' : `${count} rows`),
+  /** Heard after a key changes which cells are selected. */
+  cellsSelected: (count: number) =>
+    count === 0
+      ? 'No cells selected'
+      : count === 1
+        ? '1 cell selected'
+        : `${count} cells selected`,
+  cellsCopied: (count: number) =>
+    count === 1 ? '1 cell copied' : `${count} cells copied`,
 })

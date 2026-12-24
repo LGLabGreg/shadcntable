@@ -10,7 +10,7 @@ import { HEADER_CLIP, type LayoutColumn, getPinnedProps } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
 import type { DataTableColumn, DataTableInstance, WithFeatures } from '../lib/types'
 import type { getGridHeaders } from './columns'
-import { type GridPlace, type GridHeader as HeaderPosition, placeKey } from './model'
+import { type GridPlace, type GridSpan as HeaderPosition, placeKey } from './model'
 import type { GridPrimitive } from './primitive'
 import { CELL_FOCUS, ROW_LAYOUT } from './styles'
 

@@ -1,3 +1,5 @@
+import type { FindSpan } from '../lib/spans'
+
 /** A cell named by its row and column, so it stays the same cell after a sort. */
 export interface GridPlace {
   rowId: string
@@ -5,22 +7,28 @@ export interface GridPlace {
   columnId: string
 }
 
-export interface GridHeader {
+/** A header, detail panel or merged cell. */
+export interface GridSpan {
   /** The first column it covers. */
   start: number
   /** How many columns it covers. */
   span: number
   /** The empty space above a header that belongs to no group. */
   isPlaceholder: boolean
+  /** The first row it covers, for a cell that covers several. */
+  row?: number
+  rowSpan?: number
 }
 
 export interface GridModelSource {
   /** One list per header row, from left to right. */
-  headers: { rowId: string; cells: GridHeader[] }[]
+  headers: { rowId: string; cells: GridSpan[] }[]
   rowCount: number
   getRowId: (index: number) => string
   /** Whether one cell fills the row, as in a detail panel. */
   isDetail: (index: number) => boolean
+  /** The merged cell at a position. Rows count like `getRowId`. */
+  findSpan?: FindSpan
   columnIds: string[]
   /** Pixels taken by the pinned columns on each side. */
   pinnedStart: number
@@ -35,8 +43,8 @@ export interface GridModelSource {
 export interface GridModel extends GridModelSource {
   rowIndex: (rowId: string) => number
   columnIndex: (columnId: string) => number
-  /** The header or detail panel at a position, with the columns it covers. */
-  spanAt: (row: number, column: number) => GridHeader | undefined
+  /** The header, detail panel or merged cell at a position, with what it covers. */
+  spanAt: (row: number, column: number) => GridSpan | undefined
   /** The place at a position, or the cell that covers it. */
   placeAt: (row: number, column: number) => GridPlace | null
   rowIdAt: (row: number) => string | undefined
@@ -46,10 +54,13 @@ export interface GridModel extends GridModelSource {
 // Header rows and body rows can have the same id, so header rows get a prefix.
 export const headerRowId = (id: string) => `header:${id}`
 
+export const samePlace = (a: GridPlace | null, b: GridPlace | null) =>
+  a?.rowId === b?.rowId && a?.columnId === b?.columnId
+
 export const placeKey = (rowId: string, columnId: string) => `${rowId}|${columnId}`
 
 export function createGridModel(source: GridModelSource): GridModel {
-  const { headers, rowCount, getRowId, isDetail, columnIds } = source
+  const { headers, rowCount, getRowId, isDetail, findSpan, columnIds } = source
   const detail = { start: 0, span: columnIds.length, isPlaceholder: false }
   // Built on first use, since it reads every row.
   let rowIndexes: Map<string, number> | undefined
@@ -72,7 +83,20 @@ export function createGridModel(source: GridModelSource): GridModel {
     columnIndex: (columnId) => columnIds.indexOf(columnId),
     spanAt(row, column) {
       const index = row - headers.length
-      if (index >= 0) return index < rowCount && isDetail(index) ? detail : undefined
+      if (index >= rowCount) return undefined
+      if (index >= 0) {
+        if (isDetail(index)) return detail
+        const merged = findSpan?.(index, column)
+        return (
+          merged && {
+            start: merged.column,
+            span: merged.colSpan,
+            isPlaceholder: false,
+            row: headers.length + merged.row,
+            rowSpan: merged.rowSpan,
+          }
+        )
+      }
       return headers[row]?.cells.find(
         ({ start, span }) => column >= start && column < start + span,
       )
@@ -82,8 +106,9 @@ export function createGridModel(source: GridModelSource): GridModel {
       return headers[row]?.rowId ?? getRowId(row - headers.length)
     },
     placeAt(row, column) {
-      const rowId = model.rowIdAt(row)
-      const columnId = columnIds[model.spanAt(row, column)?.start ?? column]
+      const span = model.spanAt(row, column)
+      const rowId = model.rowIdAt(span?.row ?? row)
+      const columnId = columnIds[span?.start ?? column]
       return rowId === undefined || columnId === undefined ? null : { rowId, columnId }
     },
   }

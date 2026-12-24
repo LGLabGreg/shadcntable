@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-spanning",
+  "title": "Data Table Spanning",
+  "description": "Cells that span rows or columns.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/features/spanning.ts",
+      "content": "import {\n  type Column,\n  type RowData,\n  type TableFeature,\n  cellSpanningFeature,\n  columnVisibilityFeature,\n} from '@tanstack/react-table'\n\nimport { narrowFeatures } from '../lib/features'\nimport { isDetailOpen } from '../lib/rows'\nimport type { WithFeatures } from '../lib/types'\n\n// An open panel sits between two rows, so a merged cell ends above it.\nconst endAtPanelsFeature: TableFeature = {\n  initColumnInstanceData(column) {\n    const { columnDef } =\n      narrowFeatures<Column<WithFeatures<'cellSpanningFeature'>, RowData>>(column)\n    const { spanRows } = columnDef\n    if (!spanRows) return\n    columnDef.spanRows = (context) => {\n      if (isDetailOpen(context.previousRow)) return false\n      if (typeof spanRows === 'function') return spanRows(context)\n      return context.value != null && Object.is(context.value, context.anchorValue)\n    }\n  },\n}\n\n/** Cells that cover several rows or columns, with `spanRows` and `spanColumns`. */\nexport const spanning = {\n  cellSpanningFeature,\n  endAtPanelsFeature,\n  // TanStack only knows the order of pinned columns with this one.\n  columnVisibilityFeature,\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/spanning.ts"
+    }
+  ],
+  "type": "registry:block"
+}

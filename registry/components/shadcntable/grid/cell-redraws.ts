@@ -107,6 +107,14 @@ export function isSameOptions(a: Map<string, unknown>, b: Map<string, unknown>) 
   })
 }
 
+/** The state a `cell` renderer can depend on. Selected cells only change their look. */
+export function getDrawnState(state: object): Map<string, unknown> {
+  return new Map(Object.entries(state).filter(([name]) => name !== 'cellSelection'))
+}
+
+export const isSameState = (a: Map<string, unknown>, b: Map<string, unknown>) =>
+  isSameMap(a, b, Object.is)
+
 function isSameMap(
   a: Map<string, unknown>,
   b: Map<string, unknown>,

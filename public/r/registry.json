@@ -62,6 +62,11 @@
           "target": "@components/shadcntable/lib/rows.ts"
         },
         {
+          "path": "registry/components/shadcntable/lib/spans.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/spans.ts"
+        },
+        {
           "path": "registry/components/shadcntable/lib/types.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/lib/types.ts"
@@ -95,6 +100,11 @@
           "path": "registry/components/shadcntable/grid/cell-controls.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/grid/cell-controls.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-marks.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-marks.ts"
         },
         {
           "path": "registry/components/shadcntable/grid/cell-redraws.ts",
@@ -399,6 +409,59 @@
           "path": "registry/components/shadcntable/features/row-pinning.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/features/row-pinning.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-cell-selection",
+      "type": "registry:block",
+      "title": "Data Table Cell Selection",
+      "description": "Selecting cells by drag or keyboard in a data grid, and copying them to a spreadsheet.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table-grid.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/cell-selection.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/cell-selection.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-selection.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-selection.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/copy-cells.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/copy-cells.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/cell-text.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/cell-text.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-spanning",
+      "type": "registry:block",
+      "title": "Data Table Spanning",
+      "description": "Cells that span rows or columns.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/spanning.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/spanning.ts"
         }
       ]
     },
@@ -789,6 +852,7 @@
         "https://shadcntable.com/r/data-table-column-order.json",
         "https://shadcntable.com/r/data-table-row-order.json",
         "https://shadcntable.com/r/data-table-row-pinning.json",
+        "https://shadcntable.com/r/data-table-spanning.json",
         "https://shadcntable.com/r/data-table-expanding.json",
         "https://shadcntable.com/r/data-table-totals.json",
         "https://shadcntable.com/r/data-table-grouping.json",

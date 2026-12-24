@@ -15,10 +15,18 @@ import {
 import {
   getCellControls,
   isPressedBy,
+  press,
   removeControlsFromTabOrder,
   takesArrowKeys,
 } from './cell-controls'
-import { type GridModel, type GridPlace, findNeighbour, placeKey } from './model'
+import type { gridLocale } from './locale'
+import {
+  type GridModel,
+  type GridPlace,
+  findNeighbour,
+  placeKey,
+  samePlace,
+} from './model'
 
 export interface GridCellProps extends GridPlace {
   /** `placeKey(rowId, columnId)`. */
@@ -48,6 +56,18 @@ export interface GridCore<TState = object> {
   model: () => GridModel
   /** Where a cell is now. Positions count from the first header row. */
   positionOf: (place: GridPlace) => GridCell | null
+  getActive: () => GridPlace | null
+  /** The table the grid shows. Read it with `narrowFeatures`. */
+  table: () => object
+  locale: () => GridLocale
+}
+
+type GridLocale = (typeof gridLocale)['defaults']
+
+/** What the grid gets from each render. */
+interface GridSource {
+  table: object
+  locale: GridLocale
 }
 
 /**
@@ -63,6 +83,8 @@ export interface GridExtension<TState extends object = object> {
     onPointerDown?: (event: PointerEvent, place: GridPlace) => void
     attrs?(state: GridState & TState, place: GridPlace): Attrs
     bind?: (element: HTMLElement, place: GridPlace) => (() => void) | void
+    /** Runs once, for the element with the grid's role. */
+    bindRoot?: (element: HTMLElement) => () => void
   }
 }
 
@@ -88,9 +110,6 @@ const NAVIGATION_KEYS = [
   'Escape',
 ] as const
 
-const samePlace = (a: GridPlace | null, b: GridPlace | null) =>
-  a?.rowId === b?.rowId && a?.columnId === b?.columnId
-
 function createGridApi(
   context: Context & { options: () => GridOptions },
   extensions: readonly GridExtension[],
@@ -98,10 +117,11 @@ function createGridApi(
   const { store } = context
   const cells = new Map<string, { element: HTMLElement; place: GridPlace }>()
   let model: GridModel | undefined
+  let source: GridSource | undefined
   let view: GridView | undefined
-  // The column to return to after passing a cell that covers several.
-  let columnId: string | undefined
-  let columnOverride: number | undefined
+  // Where to go on after passing a cell that covers several columns or rows.
+  let origin: Partial<GridPlace> = {}
+  let override: Partial<GridCell> = {}
   let recovering: { element: HTMLElement; stop: () => void } | undefined
 
   const positionOf = (place: GridPlace): GridCell | null => {
@@ -116,9 +136,22 @@ function createGridApi(
     const position = active && positionOf(active)
     if (!position || !model) return null
     const span = model.spanAt(position.row, position.col)
-    const column = columnOverride ?? model.columnIndex(columnId ?? '')
-    const covered = span && column >= span.start && column < span.start + span.span
-    return covered ? { row: position.row, col: column } : position
+    if (!span) return position
+    const within = (index: number, start: number, count: number) =>
+      index >= start && index < start + count ? index : start
+    const { row, rowSpan = 1 } = span
+    return {
+      row: within(
+        override.row ?? model.rowIndex(origin.rowId ?? ''),
+        row ?? position.row,
+        rowSpan,
+      ),
+      col: within(
+        override.col ?? model.columnIndex(origin.columnId ?? ''),
+        span.start,
+        span.span,
+      ),
+    }
   }
 
   const setActive = (place: GridPlace | null) => {
@@ -133,7 +166,10 @@ function createGridApi(
       store: {
         get: () => ({ cell: activeCell() }),
         set: ({ cell }) => {
-          columnId = cell ? model?.columnIds[cell.col] : undefined
+          override = {}
+          origin = cell
+            ? { rowId: model?.rowIdAt(cell.row), columnId: model?.columnIds[cell.col] }
+            : {}
           setActive(cell ? (model?.placeAt(cell.row, cell.col) ?? null) : null)
         },
         // `createGridFocus` only gets and sets.
@@ -204,11 +240,19 @@ function createGridApi(
     },
   })
 
+  const getSource = () => {
+    if (!source) throw new Error('The grid is not rendered yet.')
+    return source
+  }
+
   const behaviors = extensions.map((extension) =>
     extension.setup({
       context,
       focus,
       positionOf,
+      getActive: () => store.get().active,
+      table: () => getSource().table,
+      locale: () => getSource().locale,
       model: () => {
         if (!model) throw new Error('The grid is not rendered yet.')
         return model
@@ -223,10 +267,17 @@ function createGridApi(
     if (span && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       const forward =
         (event.key === 'ArrowRight') !== isRTL(event.currentTarget as Element)
-      columnOverride = forward ? span.start + span.span - 1 : span.start
+      override = { col: forward ? span.start + span.span - 1 : span.start }
+    }
+    if (
+      span?.row !== undefined &&
+      (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+    ) {
+      const last = span.row + (span.rowSpan ?? 1) - 1
+      override = { row: event.key === 'ArrowDown' ? last : span.row }
     }
     const handled = focus.keydown(event)
-    columnOverride = undefined
+    override = {}
     return handled
   }
 
@@ -242,8 +293,11 @@ function createGridApi(
       model = next
       const { active } = store.get()
       if (!previous || !active || positionOf(active)) return
-      columnId = undefined
+      origin = {}
       setActive(findNeighbour(previous, next, active))
+    },
+    setSource(next: GridSource) {
+      source = next
     },
     setView(next: GridView | undefined) {
       view = next
@@ -253,7 +307,9 @@ function createGridApi(
       const place = { rowId, columnId }
       cells.set(id, { element, place })
       // UI SDK reads the cell's current position from `parts`.
-      const unbindFocus = focus.bind(element, positionOf(place) ?? { row: -1, col: -1 })
+      const isActive = samePlace(store.get().active, place)
+      const position = isActive ? activeCell() : positionOf(place)
+      const unbindFocus = focus.bind(element, position ?? { row: -1, col: -1 })
       const unbinds = behaviors.map((behavior) => behavior.bind?.(element, place))
       return () => {
         if (cells.get(id)?.element === element) cells.delete(id)
@@ -273,7 +329,7 @@ function createGridApi(
         recovering = { element, stop: recovery.bind(element, { key: id, props: place }) }
       }
       if (samePlace(store.get().active, { rowId, columnId: column })) return
-      columnId = column
+      origin = { rowId, columnId: column }
       setActive({ rowId, columnId: column })
     },
 
@@ -297,6 +353,14 @@ function createGridApi(
         return
       }
 
+      if (event.key === ' ' && event.shiftKey) {
+        const [checkbox, ...others] = getCellControls(cell)
+        if (checkbox?.matches('[role=checkbox]') && others.length === 0) {
+          event.preventDefault()
+          press(checkbox, event)
+          return
+        }
+      }
       if (behaviors.some((behavior) => behavior.onKeyDown?.(event, place))) return
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
         navigate(event)
@@ -309,8 +373,8 @@ function createGridApi(
           controls.length === 1 && event.key !== 'F2' && isPressedBy(first, event.key)
         if (!first || (event.key === ' ' && !presses)) return
         event.preventDefault()
-        first.focus()
-        if (presses) first.click()
+        if (presses) press(first, event)
+        else first.focus()
         return
       }
       navigate(event)
@@ -340,9 +404,13 @@ export function createGridPrimitive(...extensions: GridExtension[]) {
         role: (_state, { props }) => (props.tree ? 'treegrid' : 'grid'),
         roles: ['grid', 'treegrid'],
         keys: { none: 'The cells handle the keys.' },
-        bind: (element) => {
+        bind: (element, { api }) => {
           prepareAnnouncements(element.ownerDocument)
-          return removeControlsFromTabOrder(element)
+          const unbinds = [
+            removeControlsFromTabOrder(element),
+            ...api.behaviors.map((behavior) => behavior.bindRoot?.(element)),
+          ]
+          return () => unbinds.forEach((unbind) => unbind?.())
         },
       }),
       header: slot({ role: 'rowgroup' }),
@@ -387,4 +455,8 @@ export function createGridPrimitive(...extensions: GridExtension[]) {
   })
 }
 
-export type GridPrimitive = ReturnType<typeof createGridPrimitive>
+/** `TNeeds` holds the table features its extensions use. */
+export type GridPrimitive<TNeeds = never> = ReturnType<typeof createGridPrimitive> & {
+  /** Only a type, so that a table without the features is an error. */
+  needs?: (features: TNeeds) => void
+}

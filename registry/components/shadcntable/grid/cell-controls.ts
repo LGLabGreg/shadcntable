@@ -6,6 +6,12 @@ const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]'
 // Popups render inside the cell that opens them. What they hold isn't the cell's.
 const POPUP = '[popover], dialog'
+/**
+ * A press here is for the control, not for the cell or the row. A popup renders
+ * inside the cell it belongs to, so a click anywhere in an open menu counts too.
+ */
+export const INTERACTIVE_SELECTOR =
+  'a, button, input, select, textarea, label, dialog, [popover], [role="checkbox"], [role="menuitem"], [role="option"]'
 // Controls that use the arrow keys themselves.
 const TAKES_ARROWS =
   '[data-slot=data-table-reorder-handle], select, textarea, [contenteditable], input:not([type=checkbox], [type=button], [type=submit], [type=reset]), [aria-expanded=true]:not([data-expand-row]), [role=combobox], [role=slider], [role=separator], [role=spinbutton], [role=radio], [role=tab], [role=textbox], [role=searchbox]'
@@ -53,6 +59,14 @@ export function removeControlsFromTabOrder(grid: HTMLElement) {
 export function getCellControls(cell: HTMLElement) {
   return [...cell.querySelectorAll<HTMLElement>(`[${CONTROL}]`)].filter(
     (control) => !control.matches(':disabled') && !control.closest(POPUP),
+  )
+}
+
+/** Presses a control. Shift on a checkbox selects a run of rows. */
+export function press(control: HTMLElement, { shiftKey }: KeyboardEvent) {
+  control.focus()
+  control.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey }),
   )
 }
 

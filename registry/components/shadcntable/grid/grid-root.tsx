@@ -8,13 +8,17 @@ import { cn } from '@/lib/utils'
 
 import { COLUMN_LAYOUT, getColumnLayout, getFooters } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
+import { useLocale } from '../lib/locale'
 import { getRowSections } from '../lib/rows'
+import { getFindSpan, hasRowSpans } from '../lib/spans'
 import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
+import { hasCellSelection } from './cell-marks'
 import { getColumnsKey, getGridHeaders } from './columns'
 import { GridBody, type RowOptions } from './grid-body'
 import { GridHeader } from './grid-header'
 import { FOOTER_ID, type GridItem, getGridItems } from './items'
-import { createGridModel, headerRowId, placeKey } from './model'
+import { gridLocale } from './locale'
+import { type GridModelSource, createGridModel, headerRowId, placeKey } from './model'
 import type { GridPrimitive } from './primitive'
 import { HEADER_ROW_HEIGHT, ROW_LAYOUT } from './styles'
 import { useGridAnnouncements } from './use-grid-announcements'
@@ -56,11 +60,14 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   renderDetail,
   isVirtual,
   rowHeight,
-  measureRows,
+  measureRows: wantsMeasuredRows,
   ...label
 }: GridRootProps<TFeatures, TData>) {
   'use no memo'
   useGridAnnouncements(table, isLoading)
+  const locale = useLocale(gridLocale)
+  // A merged cell is as high as its rows, so their height has to be known.
+  const measureRows = wantsMeasuredRows && !hasRowSpans(table)
 
   const layout = getColumnLayout(table)
   const { variables, pinnedStart, pinnedEnd } = layout
@@ -92,6 +99,19 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   }, [top, center, bottom, expanded, hasDetail, hasFooter])
   const rowCount = isLoading ? 0 : items.length
 
+  // Merges count rows without the open panels between them.
+  const findRowSpan = getFindSpan(table)
+  const findSpan = useMemo(() => {
+    if (!findRowSpan) return undefined
+    let panels = 0
+    const offsets = items.map(({ kind }) => (kind === 'detail' ? panels++ : panels))
+    return ((index, column) => {
+      if (items[index].kind !== 'row') return undefined
+      const span = findRowSpan(index - offsets[index], column)
+      return span && { ...span, row: span.row + offsets[index] }
+    }) satisfies GridModelSource['findSpan']
+  }, [findRowSpan, items])
+
   const positions = useStable(
     headers.map(({ rowId, cells }) => ({
       rowId,
@@ -110,12 +130,13 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
         rowCount,
         getRowId: (index) => items[index].id,
         isDetail: (index) => items[index].kind === 'detail',
+        findSpan,
         columnIds: columns.map(({ id }) => id),
         pinnedStart,
         pinnedEnd,
         isPinned: (column) => !!columns[column]?.pinned,
       }),
-    [positions, items, rowCount, columns, pinnedStart, pinnedEnd],
+    [positions, items, findSpan, rowCount, columns, pinnedStart, pinnedEnd],
   )
 
   const firstBodyRow = rowCount > 0 ? items[0].id : undefined
@@ -127,7 +148,11 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   useLayoutEffect(() => {
     grid.api.sync(model)
   }, [grid.api, model])
+  useLayoutEffect(() => {
+    grid.api.setSource({ table, locale })
+  })
 
+  const rowsTop = headers.length * HEADER_ROW_HEIGHT + topCount * rowHeight
   const selection = narrowFeatures<OptionalOptions>(table.options)
   const isSelectable = 'rowSelectionFeature' in table.options.features
 
@@ -140,9 +165,9 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
       'aria-rowcount': isLoading ? -1 : model.totalRows,
       'aria-colcount': columns.length,
       'aria-busy': isBusy,
-      'aria-multiselectable': isSelectable
-        ? selection.enableMultiRowSelection !== false
-        : undefined,
+      'aria-multiselectable':
+        hasCellSelection(table) ||
+        (isSelectable ? selection.enableMultiRowSelection !== false : undefined),
       className: cn(
         'relative isolate min-h-0 flex-1 overflow-auto [scroll-padding-inline:var(--columns-pinned-start)_var(--columns-pinned-end)]',
         // A panel is as wide as the grid.
@@ -151,7 +176,8 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
       ...{ [COLUMN_LAYOUT]: '' },
       style: {
         ...variables,
-        scrollPaddingTop: headers.length * HEADER_ROW_HEIGHT + topCount * rowHeight,
+        ...{ '--rows-top': `${rowsTop}px` },
+        scrollPaddingTop: rowsTop,
         scrollPaddingBottom: bottomCount * rowHeight,
       },
       children: (
