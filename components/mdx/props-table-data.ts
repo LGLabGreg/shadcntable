@@ -78,6 +78,22 @@ export const propsTables = {
       description: 'Replaces the default "No results." message.',
     },
     {
+      name: 'error',
+      type: 'ReactNode',
+      description:
+        'Shows that loading failed, in place of the rows or above them. true shows a default message.',
+    },
+    {
+      name: 'onRetry',
+      type: '() => void',
+      description: 'Adds a "Try again" button to the error.',
+    },
+    {
+      name: 'infiniteScroll',
+      type: '{ hasMore, isLoading, error?, onLoadMore }',
+      description: 'Loads more rows when the last ones come close to view.',
+    },
+    {
       name: 'onRowClick',
       type: '(row: DataTableRow<TFeatures, TData>) => void',
       description:
@@ -131,6 +147,22 @@ export const propsTables = {
       type: 'boolean',
       default: 'false',
       description: 'Lets rows grow with their content.',
+    },
+    {
+      name: 'error',
+      type: 'ReactNode',
+      description:
+        'Shows that loading failed, in place of the rows or above them. true shows a default message.',
+    },
+    {
+      name: 'onRetry',
+      type: '() => void',
+      description: 'Adds a "Try again" button to the error.',
+    },
+    {
+      name: 'infiniteScroll',
+      type: '{ hasMore, isLoading, error?, onLoadMore }',
+      description: 'Loads more rows when the last ones come close to view.',
     },
     {
       name: 'onRowClick',

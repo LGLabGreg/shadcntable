@@ -274,8 +274,16 @@ A clickable row can take keyboard focus and responds to <kbd>Enter</kbd> and <kb
 Pass `isLoading` for the first load and `isFetching` for background refreshes. `isLoading` shows skeleton rows, and `isFetching` shows a spinner over the rows you already have.
 
 ```tsx
-<DataTable table={table} isLoading={query.isPending} isFetching={query.isFetching} />
+<DataTable
+  table={table}
+  isLoading={query.isLoading}
+  isFetching={query.isFetching}
+  error={query.isError}
+  onRetry={query.refetch}
+/>
 ```
+
+`error` shows a message with a "Try again" button. Rows that are already there stay below it.
 
 ## Localization
 
@@ -309,4 +317,4 @@ The strings of a feature are next to it, in `features`. The table's own are in `
 
 ## Server-side data
 
-Set `manualPagination`, `manualSorting` or `manualFiltering`, own that state, and fetch with it. The table then renders your data as given. See the [server-side example](/docs/examples/server-side).
+`useServerTable` turns the sort, filters, search and page into one request for your server. It also works with cursors and infinite scroll. See [server-side data](/docs/examples/server-side).

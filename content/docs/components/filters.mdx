@@ -70,6 +70,8 @@ Some filters can match in more than one way. The first rule is the default. Peop
 | `selectFilter`      | `is`, `isNot`                   |
 | `multiSelectFilter` | `anyOf`, `noneOf`               |
 | `dateRangeFilter`   | `between`, `before`, `after`    |
+| `numberRangeFilter` | `between`                       |
+| `booleanFilter`     | `is`                            |
 
 The default rule stores the plain value. Another one stores it with its name:
 
@@ -82,7 +84,7 @@ initialState: {
 }
 ```
 
-If your server filters, read both forms with `readFilterValue(value, column.columnDef.meta?.filter?.rules)` from `lib/filter.ts`.
+If your server filters, [`useServerTable`](/docs/examples/server-side) sends each filter with its rule. In your own code, read both forms with `readFilterValue(value, column.columnDef.meta?.filter?.rules)` from `lib/filter.ts`.
 
 ## Custom filters
 
@@ -135,3 +137,5 @@ const cityFilter = defineFilter({
 ```
 
 The names of the rules are in `filterRulesLocale`. A rule that isn't there shows its key.
+
+With a server, `toRequest` changes the value that `useServerTable` sends, for example a date to an ISO string.

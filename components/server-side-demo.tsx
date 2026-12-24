@@ -1,16 +1,22 @@
 'use client'
 
 import {
+  type InfiniteData,
   QueryClient,
   QueryClientProvider,
   keepPreviousData,
+  useInfiniteQuery,
   useQuery,
 } from '@tanstack/react-query'
-import type { PaginationState, SortingState } from '@tanstack/react-table'
-import { useDeferredValue, useState } from 'react'
+import { useState } from 'react'
 
-import type { Person } from '@/lib/makeData'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
 
+import { type User, fetchUsers, fetchUsersAfter, setServerDown } from '@/lib/demo-server'
+
+import { DataGrid } from '@/registry/components/shadcntable/data-grid'
 import { DataTable } from '@/registry/components/shadcntable/data-table'
 import {
   DataTableFullHeader,
@@ -21,98 +27,194 @@ import {
   type FullFeatures,
   fullFeatures,
 } from '@/registry/components/shadcntable/features/full'
+import { dateRangeFilter } from '@/registry/components/shadcntable/filters/date-range-filter'
+import { multiSelectFilter } from '@/registry/components/shadcntable/filters/multi-select-filter'
+import { textFilter } from '@/registry/components/shadcntable/filters/text-filter'
 import { createDataTableColumnHelper } from '@/registry/components/shadcntable/lib/features'
 import { useDataTable } from '@/registry/components/shadcntable/use-data-table'
+import { useServerTable } from '@/registry/components/shadcntable/use-server-table'
 
-type UsersResponse = { rows: Person[]; rowCount: number }
+const helper = createDataTableColumnHelper<FullFeatures, User>()
+const formatDate = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' })
+const statuses = ['active', 'invited', 'suspended'].map((value) => ({
+  value,
+  label: value[0].toUpperCase() + value.slice(1),
+}))
 
-const EMPTY_ROWS: Person[] = []
-
-const columnHelper = createDataTableColumnHelper<FullFeatures, Person>()
-
-const columns = columnHelper.columns([
-  columnHelper.accessor('firstName', {
+const columns = helper.columns([
+  helper.accessor('name', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
-    meta: { label: 'First name' },
+    meta: { label: 'Name', filter: textFilter() },
+    size: 180,
   }),
-  columnHelper.accessor('lastName', {
-    header: ({ column }) => <DataTableFullHeader column={column} />,
-    meta: { label: 'Last name' },
-  }),
-  columnHelper.accessor('email', {
+  helper.accessor('email', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Email' },
     size: 260,
   }),
+  helper.accessor('status', {
+    header: ({ column }) => <DataTableFullHeader column={column} />,
+    cell: ({ getValue }) => statuses.find(({ value }) => value === getValue())?.label,
+    meta: { label: 'Status', filter: multiSelectFilter({ options: statuses }) },
+    size: 140,
+  }),
+  helper.accessor('createdAt', {
+    header: ({ column }) => <DataTableFullHeader column={column} />,
+    cell: ({ getValue }) => formatDate.format(new Date(getValue())),
+    meta: { label: 'Joined', filter: dateRangeFilter() },
+    size: 160,
+  }),
 ])
+const getRowId = (user: User) => user.id
 
-async function fetchUsers(
-  pagination: PaginationState,
-  sorting: SortingState,
-  search: string,
-): Promise<UsersResponse> {
-  const params = new URLSearchParams({
-    page: String(pagination.pageIndex + 1),
-    pageSize: String(pagination.pageSize),
-  })
-  if (search) params.set('search', search)
-  if (sorting[0]) {
-    params.set('sort', sorting[0].id)
-    params.set('desc', String(sorting[0].desc))
-  }
-
-  const response = await fetch(`/api/users?${params.toString()}`)
-  if (!response.ok) throw new Error('Failed to fetch users')
-  return (await response.json()) as UsersResponse
-}
-
-export function ServerSideDemo() {
-  const [queryClient] = useState(() => new QueryClient())
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      <ServerSideTable />
-    </QueryClientProvider>
-  )
-}
-
-function ServerSideTable() {
-  const [pagination, setPagination] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  })
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [globalFilter, setGlobalFilter] = useState('')
-  const search = useDeferredValue(globalFilter)
-
-  const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['users', pagination, sorting, search],
-    queryFn: () => fetchUsers(pagination, sorting, search),
+function PageDemo() {
+  const { request, getTableOptions } = useServerTable({ columns })
+  const query = useQuery({
+    queryKey: ['users', request],
+    queryFn: () => fetchUsers(request),
     placeholderData: keepPreviousData,
   })
-
   const table = useDataTable({
     features: fullFeatures,
     columns,
-    data: data?.rows ?? EMPTY_ROWS,
-    rowCount: data?.rowCount,
-    manualPagination: true,
-    manualSorting: true,
-    manualFiltering: true,
-    state: { pagination, sorting, globalFilter },
-    onPaginationChange: setPagination,
-    onSortingChange: setSorting,
-    onGlobalFilterChange: (updater) => {
-      setGlobalFilter(updater)
-      setPagination((previous) => ({ ...previous, pageIndex: 0 }))
-    },
+    getRowId,
+    ...getTableOptions(query.data),
   })
 
   return (
     <div className='space-y-4'>
       <DataTableFullToolbar table={table} />
-      <DataTable table={table} isLoading={isLoading} isFetching={isFetching} />
+      <DataTable
+        table={table}
+        isLoading={query.isLoading}
+        isFetching={query.isFetching}
+        error={query.isError}
+        onRetry={query.refetch}
+      />
       <DataTablePagination table={table} />
     </div>
+  )
+}
+
+function CursorDemo() {
+  const { request, getTableOptions } = useServerTable({ columns, paging: 'cursor' })
+  const query = useQuery({
+    queryKey: ['users', request],
+    queryFn: () => fetchUsersAfter(request),
+    placeholderData: keepPreviousData,
+  })
+  const table = useDataTable({
+    features: fullFeatures,
+    columns,
+    getRowId,
+    ...getTableOptions(query.data, query.isPlaceholderData),
+  })
+
+  return (
+    <div className='space-y-4'>
+      <DataTableFullToolbar table={table} />
+      <DataTable
+        table={table}
+        isLoading={query.isLoading}
+        isFetching={query.isFetching}
+        error={query.isError}
+        onRetry={query.refetch}
+      />
+      <DataTablePagination table={table} />
+    </div>
+  )
+}
+
+type UsersPage = Awaited<ReturnType<typeof fetchUsers>>
+
+const joinPages = ({ pages }: InfiniteData<UsersPage>) => ({
+  rows: pages.flatMap(({ rows }) => rows),
+  rowCount: pages[0].rowCount,
+})
+
+function InfiniteDemo() {
+  const { request, getTableOptions } = useServerTable({
+    columns,
+    initialState: { pageSize: 25 },
+  })
+  const query = useInfiniteQuery({
+    queryKey: ['users', 'infinite', request],
+    queryFn: ({ pageParam }) => fetchUsers({ ...request, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: ({ rowCount }, pages) =>
+      pages.length * request.pageSize < rowCount ? pages.length + 1 : undefined,
+    placeholderData: keepPreviousData,
+    select: joinPages,
+  })
+  const table = useDataTable({
+    features: fullFeatures,
+    columns,
+    getRowId,
+    ...getTableOptions(query.data),
+  })
+
+  return (
+    <div className='space-y-4'>
+      <DataTableFullToolbar table={table} />
+      <DataGrid
+        table={table}
+        aria-label='Users'
+        className='h-100'
+        isLoading={query.isLoading}
+        isFetching={query.isFetching}
+        error={query.isError}
+        onRetry={query.refetch}
+        infiniteScroll={{
+          hasMore: query.hasNextPage,
+          isLoading: query.isFetchingNextPage,
+          error: query.isFetchNextPageError,
+          onLoadMore: query.fetchNextPage,
+        }}
+      />
+    </div>
+  )
+}
+
+const DEMOS = [
+  { name: 'Page numbers', Demo: PageDemo },
+  { name: 'Cursor', Demo: CursorDemo },
+  { name: 'Infinite scroll', Demo: InfiniteDemo },
+]
+
+export function ServerSideDemo() {
+  const [queryClient] = useState(
+    // Without retries, so that an error shows right away.
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  )
+  const [active, setActive] = useState(DEMOS[0])
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <div className='mb-6 flex flex-wrap items-center gap-2'>
+        {DEMOS.map((demo) => (
+          <Button
+            key={demo.name}
+            variant={demo === active ? 'secondary' : 'ghost'}
+            size='sm'
+            aria-pressed={demo === active}
+            onClick={() => setActive(demo)}
+          >
+            {demo.name}
+          </Button>
+        ))}
+        <Label className='ms-auto'>
+          <Checkbox onCheckedChange={(checked) => setServerDown(checked === true)} />
+          Fail requests
+        </Label>
+        <Button
+          variant='outline'
+          size='sm'
+          onClick={() => queryClient.refetchQueries({ type: 'active' })}
+        >
+          Refresh
+        </Button>
+      </div>
+      <active.Demo />
+    </QueryClientProvider>
   )
 }
