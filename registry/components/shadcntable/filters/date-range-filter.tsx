@@ -1,14 +1,25 @@
 'use client'
 
 import { constructFilterFn } from '@tanstack/react-table'
+import { pageLocale } from '@ui-sdk/core'
 import { endOfDay, format, parseISO, startOfDay } from 'date-fns'
 import { useState } from 'react'
 
 import { Calendar } from '@/components/ui/calendar'
 
 import { type FilterComponentProps, type FilterText, defineFilter } from '../lib/filter'
+import { createLocaleSection, useLocale } from '../lib/locale'
 
 export type DateRangeFilterValue = { from?: Date; to?: Date }
+
+export const dateRangeFilterLocale = createLocaleSection('dateRangeFilter', {
+  from: (date: string) => `from ${date}`,
+  until: (date: string) => `until ${date}`,
+})
+
+// "Before" and "after" use one end of the range, so a value stays when the rule changes.
+const getLastDay = ({ from, to }: DateRangeFilterValue) => to ?? from
+const getFirstDay = ({ from, to }: DateRangeFilterValue) => from ?? to
 
 const YEARS_BACK = 100
 const YEARS_AHEAD = 10
@@ -23,6 +34,8 @@ function getSelectableDates() {
 export function DateRangeFilter({
   value,
   onChange,
+  columnTitle,
+  rule,
 }: FilterComponentProps<DateRangeFilterValue>) {
   const start = value?.from ?? value?.to
   const end = value?.to ?? value?.from
@@ -34,24 +47,48 @@ export function DateRangeFilter({
     onChange({ from: parseISO(from), to: parseISO(to) })
   }
 
+  const calendarProps = {
+    min: bounds.min,
+    max: bounds.max,
+    captionLayout: 'dropdown',
+    className: 'mx-auto p-0',
+  } as const
+
+  if (rule === 'before' || rule === 'after') {
+    const day = value && (rule === 'before' ? getLastDay(value) : getFirstDay(value))
+    return (
+      <div role='group' aria-label={columnTitle}>
+        <Calendar
+          key={rule}
+          {...calendarProps}
+          mode='single'
+          value={day ? toISODate(day) : null}
+          onValueChange={(next) => {
+            const end = rule === 'before' ? 'to' : 'from'
+            onChange(typeof next === 'string' ? { [end]: parseISO(next) } : undefined)
+          }}
+        />
+      </div>
+    )
+  }
+
   return (
-    <Calendar
-      mode='range'
-      value={start && end ? [toISODate(start), toISODate(end)] : null}
-      onValueChange={(range) => {
-        if (Array.isArray(range)) applyRange(range)
-      }}
-      onAnchorChange={(anchor, details) => {
-        if (!anchor || !isOpenEnded) return
-        // The first day picked closes an open-ended range instead of starting a new one.
-        details.cancel()
-        applyRange([toISODate(start), anchor])
-      }}
-      min={bounds.min}
-      max={bounds.max}
-      captionLayout='dropdown'
-      className='mx-auto p-0'
-    />
+    <div role='group' aria-label={columnTitle}>
+      <Calendar
+        {...calendarProps}
+        mode='range'
+        value={start && end ? [toISODate(start), toISODate(end)] : null}
+        onValueChange={(range) => {
+          if (Array.isArray(range)) applyRange(range)
+        }}
+        onAnchorChange={(anchor, details) => {
+          if (!anchor || !isOpenEnded) return
+          // The first day picked closes an open-ended range instead of starting a new one.
+          details.cancel()
+          applyRange([toISODate(start), anchor])
+        }}
+      />
+    </div>
   )
 }
 
@@ -62,7 +99,9 @@ function toTimestamp(value: unknown): number {
   return Number.NaN
 }
 
-const filterFn = constructFilterFn({
+const isEmpty = (value: DateRangeFilterValue | undefined) => !value?.from && !value?.to
+
+const between = constructFilterFn({
   filter: (dataValue: number, [from, to]: [number, number]) =>
     !Number.isNaN(dataValue) && dataValue >= from && dataValue <= to,
   resolveFilterValue: (value: DateRangeFilterValue): [number, number] => [
@@ -70,16 +109,54 @@ const filterFn = constructFilterFn({
     value.to ? endOfDay(value.to).getTime() : Infinity,
   ],
   resolveDataValue: toTimestamp,
-  autoRemove: (value: DateRangeFilterValue | undefined) => !value?.from && !value?.to,
+  autoRemove: isEmpty,
 })
 
+const before = constructFilterFn({
+  filter: (dataValue: number, day: number) => dataValue < day,
+  resolveFilterValue: (value: DateRangeFilterValue) =>
+    startOfDay(getLastDay(value) ?? Number.NaN).getTime(),
+  resolveDataValue: toTimestamp,
+  autoRemove: isEmpty,
+})
+
+const after = constructFilterFn({
+  filter: (dataValue: number, day: number) => dataValue > day,
+  resolveFilterValue: (value: DateRangeFilterValue) =>
+    endOfDay(getFirstDay(value) ?? Number.NaN).getTime(),
+  resolveDataValue: toTimestamp,
+  autoRemove: isEmpty,
+})
+
+function DateRangeFilterSummary({
+  value = {},
+  rule,
+}: {
+  value: DateRangeFilterValue | undefined
+  rule?: string
+}) {
+  const locale = useLocale(dateRangeFilterLocale)
+  const formatDay = (date: Date | undefined) =>
+    date?.toLocaleDateString(pageLocale(), { dateStyle: 'medium' }) ?? ''
+  if (rule === 'before') return formatDay(getLastDay(value))
+  if (rule === 'after') return formatDay(getFirstDay(value))
+  if (!value.to) return locale.from(formatDay(value.from))
+  if (!value.from) return locale.until(formatDay(value.to))
+  return `${formatDay(value.from)} – ${formatDay(value.to)}`
+}
+
 /**
- * Keeps rows whose date is in the range. Both days are included in full, and
- * either one can be left out.
+ * Keeps rows whose date is in the range, or before or after a day. Both days of
+ * a range are included in full, and either one can be left out.
  */
 export function dateRangeFilter(options?: FilterText) {
   return defineFilter(
-    { variant: 'dateRange', component: DateRangeFilter, filterFn },
+    {
+      variant: 'dateRange',
+      component: DateRangeFilter,
+      summary: DateRangeFilterSummary,
+      rules: { between, before, after },
+    },
     options,
   )
 }

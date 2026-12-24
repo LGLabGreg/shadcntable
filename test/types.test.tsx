@@ -15,6 +15,7 @@ import {
   DataTableExpandCell,
   type createExpandColumn,
 } from '@/registry/components/shadcntable/data-table-expanding'
+import { DataTableFilterBar } from '@/registry/components/shadcntable/data-table-filter-bar'
 import { DataTableFilterReset } from '@/registry/components/shadcntable/data-table-filter-reset'
 import {
   DataTableFullHeader,
@@ -40,8 +41,10 @@ import {
 } from '@/registry/components/shadcntable/data-table-visibility'
 import { columnOrder } from '@/registry/components/shadcntable/features/column-order'
 import { expanding } from '@/registry/components/shadcntable/features/expanding'
+import { faceting } from '@/registry/components/shadcntable/features/faceting'
 import { filtering } from '@/registry/components/shadcntable/features/filtering'
 import type { fullFeatures } from '@/registry/components/shadcntable/features/full'
+import { fuzzySearch } from '@/registry/components/shadcntable/features/fuzzy-search'
 import { grouping } from '@/registry/components/shadcntable/features/grouping'
 import {
   pagination,
@@ -78,6 +81,7 @@ const base = dataTableFeatures()
 const sortable = dataTableFeatures(sorting)
 const paged = dataTableFeatures(pagination)
 const searchable = dataTableFeatures(search)
+const fuzzySearchable = dataTableFeatures(fuzzySearch)
 const filterable = dataTableFeatures(filtering)
 const selectable = dataTableFeatures(selection)
 const hideable = dataTableFeatures(visibility)
@@ -92,6 +96,7 @@ const groupable = dataTableFeatures(grouping)
 type Table<TFeatures extends object> = DataTableInstance<TFeatures, Product>
 type Row<TFeatures extends object> = DataTableRow<TFeatures, Product>
 type NameColumn<TFeatures extends object> = DataTableColumn<TFeatures, Product, string>
+import type { UseDataTableOptions } from '@/registry/components/shadcntable/use-data-table'
 
 describe('components need their feature', () => {
   it('table components', () => {
@@ -102,6 +107,8 @@ describe('components need their feature', () => {
       <DataTableSearch key={1} table={table} />,
       // @ts-expect-error needs `filtering`
       <DataTableFilterReset key={2} table={table} />,
+      // @ts-expect-error needs `filtering`
+      <DataTableFilterBar key={10} table={table} />,
       // @ts-expect-error needs `visibility`
       <DataTableViewOptions key={3} table={table} />,
       // @ts-expect-error needs every feature
@@ -109,6 +116,7 @@ describe('components need their feature', () => {
       <DataTablePagination key={5} table={full} />,
       <DataTableSearch key={6} table={full} />,
       <DataTableFilterReset key={7} table={full} />,
+      <DataTableFilterBar key={11} table={full} />,
       <DataTableViewOptions key={8} table={full} />,
       <DataTableFullToolbar key={9} table={full} />,
     ]).toBeFunction()
@@ -119,13 +127,16 @@ describe('components need their feature', () => {
       (
         pagedTable: Table<typeof paged>,
         searchTable: Table<typeof searchable>,
+        fuzzyTable: Table<typeof fuzzySearchable>,
         filterTable: Table<typeof filterable>,
         hideTable: Table<typeof hideable>,
         expandTable: Table<typeof expandable>,
       ) => [
         <DataTablePagination key={0} table={pagedTable} />,
         <DataTableSearch key={1} table={searchTable} />,
+        <DataTableSearch key={6} table={fuzzyTable} />,
         <DataTableFilterReset key={2} table={filterTable} />,
+        <DataTableFilterBar key={5} table={filterTable} />,
         <DataTableViewOptions key={3} table={hideTable} />,
         // @ts-expect-error `visibility` is not `pagination`
         <DataTablePagination key={4} table={hideTable} />,
@@ -337,8 +348,29 @@ describe('filters', () => {
     ).toEqualTypeOf<'toggle'>()
     // @ts-expect-error `text` must be a string
     defineFilter({ variant: 'toggle', component: Toggle }, { text: 1 })
-    // @ts-expect-error a select filter needs `options`
-    expectTypeOf(() => selectFilter({})).toBeFunction()
+    const rule = () => true
+    // @ts-expect-error a filter has `rules` or a `filterFn`, not both
+    defineFilter({ variant: 'a', component: Toggle, filterFn: rule, rules: { is: rule } })
+  })
+
+  it('takes a select filter with or without options', () => {
+    expectTypeOf(selectFilter()).toBeObject()
+    // @ts-expect-error an option needs a label
+    selectFilter({ options: [{ value: 'active' }] })
+  })
+
+  it('types the counts in `meta` with the faceting feature', () => {
+    const facets = { status: { counts: [{ value: 'active', count: 3 }] } }
+    const withFaceting = dataTableFeatures(filtering, faceting)
+
+    expectTypeOf({ meta: { facets } }).toExtend<
+      Pick<UseDataTableOptions<typeof withFaceting, Product>, 'meta'>
+    >()
+    const wrong: Pick<UseDataTableOptions<typeof withFaceting, Product>, 'meta'> = {
+      // @ts-expect-error `count` must be a number
+      meta: { facets: { status: { counts: [{ value: 'active', count: '3' }] } } },
+    }
+    expectTypeOf(wrong).toBeObject()
   })
 })
 

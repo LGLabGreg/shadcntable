@@ -164,8 +164,9 @@ describe.each([
     act(() => table.setGlobalFilter('m'))
     expect(texts(grid)).toEqual([
       'Electronics 2 rows | Sum 498, Average 249',
-      'active | Wireless Mouse | 49',
+      // The best match for "m" first.
       'active | Monitor | 449',
+      'active | Wireless Mouse | 49',
       'Sum 498, Average 249Sum $2695, Average $539',
     ])
   })

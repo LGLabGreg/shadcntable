@@ -120,7 +120,7 @@ describe('select filter', () => {
     const popover = await openFilter(user, 'Category')
     expect(within(popover).getByText('Category')).toBeInTheDocument()
     await user.click(within(popover).getByRole('combobox'))
-    await user.click(screen.getByRole('option', { name: 'Furniture' }))
+    await user.click(screen.getByRole('option', { name: /^Furniture ?2$/ }))
 
     expect(getRenderedNames()).toEqual(['Office Chair', 'Standing Desk'])
   })
@@ -131,16 +131,16 @@ describe('multi-select filter', () => {
     const { user } = render(<TestTable columns={columns} data={products} />)
 
     const popover = await openFilter(user, 'Status')
-    await user.click(within(popover).getByRole('option', { name: 'Inactive' }))
-    await user.click(within(popover).getByRole('option', { name: 'Pending' }))
+    await user.click(within(popover).getByRole('option', { name: /^Inactive ?1$/ }))
+    await user.click(within(popover).getByRole('option', { name: /^Pending ?1$/ }))
     expect(getRenderedNames()).toEqual(['Office Chair', 'Standing Desk'])
-    expect(within(popover).getByRole('option', { name: 'Inactive' })).toBeChecked()
-    expect(within(popover).getByRole('option', { name: 'Active' })).not.toBeChecked()
+    expect(within(popover).getByRole('option', { name: /^Inactive ?1$/ })).toBeChecked()
+    expect(within(popover).getByRole('option', { name: /^Active ?3$/ })).not.toBeChecked()
 
-    await user.click(within(popover).getByRole('option', { name: 'Inactive' }))
+    await user.click(within(popover).getByRole('option', { name: /^Inactive ?1$/ }))
     expect(getRenderedNames()).toEqual(['Standing Desk'])
 
-    await user.click(within(popover).getByRole('option', { name: 'Pending' }))
+    await user.click(within(popover).getByRole('option', { name: /^Pending ?1$/ }))
     expect(getRenderedNames()).toHaveLength(products.length)
   })
 
@@ -177,8 +177,8 @@ describe('number range filter', () => {
     const { user } = render(<TestTable columns={columns} data={products} />)
 
     const popover = await openFilter(user, 'Price')
-    const min = within(popover).getByRole('spinbutton', { name: 'Min' })
-    const max = within(popover).getByRole('spinbutton', { name: 'Max' })
+    const min = within(popover).getByRole('spinbutton', { name: 'Min Price' })
+    const max = within(popover).getByRole('spinbutton', { name: 'Max Price' })
 
     await user.type(min, '400')
     expect(getRenderedNames()).toEqual(['Laptop Pro', 'Standing Desk', 'Monitor'])

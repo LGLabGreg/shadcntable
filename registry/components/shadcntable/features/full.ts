@@ -1,11 +1,12 @@
 import { dataTableFeatures } from '../lib/features'
 import { columnOrder } from './column-order'
+import { faceting } from './faceting'
 import { filtering } from './filtering'
+import { fuzzySearch } from './fuzzy-search'
 import { grouping } from './grouping'
 import { pagination } from './pagination'
 import { pinning } from './pinning'
 import { rowPinning } from './row-pinning'
-import { search } from './search'
 import { selection } from './selection'
 import { sizing } from './sizing'
 import { sorting } from './sorting'
@@ -15,7 +16,8 @@ import { visibility } from './visibility'
 export const fullFeatures = dataTableFeatures(
   sorting,
   filtering,
-  search,
+  faceting,
+  fuzzySearch,
   pagination,
   selection,
   visibility,

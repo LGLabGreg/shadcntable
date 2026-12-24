@@ -54,3 +54,13 @@ export const filteringLocale = createLocaleSection('filtering', {
   clearFilter: 'Clear filter',
   reset: 'Reset',
 })
+
+export const filterBarLocale = createLocaleSection('filterBar', {
+  filters: 'Filters',
+  addFilter: 'Add filter',
+  clearAll: 'Clear all',
+  chooseValue: 'Choose a value',
+  removeFilter: (title: string) => `Remove ${title} filter`,
+  filterRemoved: (title: string) => `${title} filter removed`,
+  allCleared: 'All filters removed',
+})

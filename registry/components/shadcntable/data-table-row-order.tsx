@@ -29,7 +29,9 @@ type ColumnFeatures = WithFeatures<
 >
 type OptionalState = Partial<
   DataTableInstance<
-    WithFeatures<'columnGroupingFeature' | 'rowSortingFeature'>,
+    WithFeatures<
+      'columnGroupingFeature' | 'globalFilteringFeature' | 'rowSortingFeature'
+    >,
     RowData
   >['state']
 >
@@ -57,9 +59,13 @@ function useRowOrder<TFeatures extends TableFeatures, TData extends RowData>({
   // Rows inside another row stay there, and pinned rows have an order of their own.
   const getRows = () => getRowSections(table).center.filter(({ depth }) => depth === 0)
   const getIndex = () => getRows().findIndex(({ id }) => id === row.id)
-  const { grouping, sorting } = narrowFeatures<OptionalState>(table.store.get())
-  // Neither shows the rows in the order of `data`.
-  const isSorted = !!sorting?.length || !!grouping?.length
+  const { globalFilter, grouping, sorting } = narrowFeatures<OptionalState>(
+    table.store.get(),
+  )
+  // `fuzzySearch` puts the best match first.
+  const isRanked = !!globalFilter && 'fuzzySearchFeature' in table.options.features
+  // None of these show the rows in the order of `data`.
+  const isSorted = !!sorting?.length || !!grouping?.length || isRanked
 
   return {
     locale,

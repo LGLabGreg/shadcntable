@@ -22,10 +22,13 @@
     "https://shadcntable.com/r/data-table-grouping.json",
     "https://shadcntable.com/r/data-table-pagination.json",
     "https://shadcntable.com/r/data-table-selection.json",
-    "https://shadcntable.com/r/data-table-search.json",
+    "https://shadcntable.com/r/data-table-fuzzy-search.json",
+    "https://shadcntable.com/r/data-table-faceting.json",
+    "https://shadcntable.com/r/data-table-filter-bar.json",
     "https://shadcntable.com/r/data-table-select-filter.json",
     "https://shadcntable.com/r/data-table-number-range-filter.json",
-    "https://shadcntable.com/r/data-table-date-range-filter.json"
+    "https://shadcntable.com/r/data-table-date-range-filter.json",
+    "https://shadcntable.com/r/data-table-boolean-filter.json"
   ],
   "files": [
     {
@@ -36,7 +39,7 @@
     },
     {
       "path": "registry/components/shadcntable/features/full.ts",
-      "content": "import { dataTableFeatures } from '../lib/features'\nimport { columnOrder } from './column-order'\nimport { filtering } from './filtering'\nimport { grouping } from './grouping'\nimport { pagination } from './pagination'\nimport { pinning } from './pinning'\nimport { rowPinning } from './row-pinning'\nimport { search } from './search'\nimport { selection } from './selection'\nimport { sizing } from './sizing'\nimport { sorting } from './sorting'\nimport { visibility } from './visibility'\n\n/** Every feature, for tables that use all of them. */\nexport const fullFeatures = dataTableFeatures(\n  sorting,\n  filtering,\n  search,\n  pagination,\n  selection,\n  visibility,\n  sizing,\n  pinning,\n  columnOrder,\n  rowPinning,\n  grouping,\n)\n\nexport type FullFeatures = typeof fullFeatures\n",
+      "content": "import { dataTableFeatures } from '../lib/features'\nimport { columnOrder } from './column-order'\nimport { faceting } from './faceting'\nimport { filtering } from './filtering'\nimport { fuzzySearch } from './fuzzy-search'\nimport { grouping } from './grouping'\nimport { pagination } from './pagination'\nimport { pinning } from './pinning'\nimport { rowPinning } from './row-pinning'\nimport { selection } from './selection'\nimport { sizing } from './sizing'\nimport { sorting } from './sorting'\nimport { visibility } from './visibility'\n\n/** Every feature, for tables that use all of them. */\nexport const fullFeatures = dataTableFeatures(\n  sorting,\n  filtering,\n  faceting,\n  fuzzySearch,\n  pagination,\n  selection,\n  visibility,\n  sizing,\n  pinning,\n  columnOrder,\n  rowPinning,\n  grouping,\n)\n\nexport type FullFeatures = typeof fullFeatures\n",
       "type": "registry:component",
       "target": "@components/shadcntable/features/full.ts"
     }

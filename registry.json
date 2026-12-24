@@ -563,6 +563,25 @@
       ]
     },
     {
+      "name": "data-table-fuzzy-search",
+      "type": "registry:block",
+      "title": "Data Table Fuzzy Search",
+      "description": "Search that forgives typing mistakes, with the best match first.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table-search.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/fuzzy-search.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/fuzzy-search.ts"
+        }
+      ]
+    },
+    {
       "name": "data-table-filtering",
       "type": "registry:block",
       "title": "Data Table Filtering",
@@ -604,6 +623,55 @@
           "path": "registry/components/shadcntable/lib/filter.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/lib/filter.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/filter-count.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/filter-count.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-faceting",
+      "type": "registry:block",
+      "title": "Data Table Faceting",
+      "description": "How many rows match each filter option, and the lowest and highest number.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table-filtering.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/faceting.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/faceting.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-filter-bar",
+      "type": "registry:block",
+      "title": "Data Table Filter Bar",
+      "description": "The active filters as chips, each with its rule and value, and a menu to add more.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "button",
+        "dropdown-menu",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-filter-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-filter-bar.tsx"
         }
       ]
     },
@@ -681,6 +749,28 @@
       ]
     },
     {
+      "name": "data-table-boolean-filter",
+      "type": "registry:block",
+      "title": "Data Table Yes/No Filter",
+      "description": "A column filter for values that are true or false.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/filters/boolean-filter.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/filters/boolean-filter.tsx"
+        }
+      ]
+    },
+    {
       "name": "data-table-full",
       "type": "registry:block",
       "title": "Data Table Full",
@@ -704,10 +794,13 @@
         "https://shadcntable.com/r/data-table-grouping.json",
         "https://shadcntable.com/r/data-table-pagination.json",
         "https://shadcntable.com/r/data-table-selection.json",
-        "https://shadcntable.com/r/data-table-search.json",
+        "https://shadcntable.com/r/data-table-fuzzy-search.json",
+        "https://shadcntable.com/r/data-table-faceting.json",
+        "https://shadcntable.com/r/data-table-filter-bar.json",
         "https://shadcntable.com/r/data-table-select-filter.json",
         "https://shadcntable.com/r/data-table-number-range-filter.json",
-        "https://shadcntable.com/r/data-table-date-range-filter.json"
+        "https://shadcntable.com/r/data-table-date-range-filter.json",
+        "https://shadcntable.com/r/data-table-boolean-filter.json"
       ],
       "files": [
         {

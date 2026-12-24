@@ -1,11 +1,16 @@
 'use client'
 
-import { filterFn_includesString } from '@tanstack/react-table'
+import { filterFn_equalsString, filterFn_includesString } from '@tanstack/react-table'
 import { useEffect, useRef, useState } from 'react'
 
 import { Input } from '@/components/ui/input'
 
-import { type FilterComponentProps, type FilterText, defineFilter } from '../lib/filter'
+import {
+  type FilterComponentProps,
+  type FilterText,
+  defineFilter,
+  not,
+} from '../lib/filter'
 
 export type TextFilterValue = string
 
@@ -18,6 +23,7 @@ export interface TextFilterOptions {
 export function TextFilter({
   value,
   onChange,
+  columnTitle,
   placeholder,
   debounceMs = 300,
 }: FilterComponentProps<TextFilterValue> & TextFilterOptions) {
@@ -37,21 +43,35 @@ export function TextFilter({
     <Input
       value={draft}
       placeholder={placeholder}
+      aria-label={columnTitle}
       onChange={(event) => {
         const next = event.target.value
         setDraft(next)
         clearTimeout(timeout.current)
         timeout.current = setTimeout(() => onChange(next || undefined), debounceMs)
       }}
+      // Closing the popover removes this input, so what was typed last is applied now.
+      onBlur={() => {
+        clearTimeout(timeout.current)
+        if (draft !== (value ?? '')) onChange(draft || undefined)
+      }}
       className='h-8'
     />
   )
 }
 
-/** Keeps rows whose value contains the typed text, ignoring case. */
+/** Keeps rows whose value contains, doesn't contain or is the typed text, ignoring case. */
 export function textFilter(options?: TextFilterOptions & FilterText) {
   return defineFilter(
-    { variant: 'text', component: TextFilter, filterFn: filterFn_includesString },
+    {
+      variant: 'text',
+      component: TextFilter,
+      rules: {
+        contains: filterFn_includesString,
+        notContains: not(filterFn_includesString),
+        is: filterFn_equalsString,
+      },
+    },
     options,
   )
 }
