@@ -44,6 +44,9 @@ const navigation: NavigationSectionItem[] = [
       { title: 'Column Order', href: '/docs/components/column-order' },
       { title: 'Row Order', href: '/docs/components/row-order' },
       { title: 'Row Pinning', href: '/docs/components/row-pinning' },
+      { title: 'Expanding Rows', href: '/docs/components/expanding-rows' },
+      { title: 'Grouping', href: '/docs/components/grouping' },
+      { title: 'Totals', href: '/docs/components/totals' },
     ],
   },
   {

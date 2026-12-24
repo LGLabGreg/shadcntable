@@ -1,0 +1,79 @@
+---
+title: Grouping
+description: Put rows in groups that open, with totals for each group
+---
+
+## Overview
+
+Rows with the same value go in a group, by one or more columns. Each group shows its value, its number of rows and the totals of its columns. It works in `DataTable` and `DataGrid`.
+
+Open a group, or change the groups from the menu of a column:
+
+<ComponentPreview>
+  <GroupingDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-grouping.json
+```
+
+This also installs [expanding rows](/docs/components/expanding-rows) and [totals](/docs/components/totals). The `grouping` feature includes both.
+
+## Usage
+
+Group from the start with `initialState`, and choose the totals of a column with `aggregationFn`:
+
+```tsx
+import { grouping } from '@/components/shadcntable/features/grouping'
+
+const features = dataTableFeatures(grouping)
+const columnHelper = createDataTableColumnHelper<typeof features, Order>()
+
+const columns = columnHelper.columns([
+  columnHelper.accessor('region', { header: 'Region' }),
+  columnHelper.accessor('status', { header: 'Status' }),
+  columnHelper.accessor('amount', { header: 'Amount', aggregationFn: ['sum', 'mean'] }),
+])
+
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  initialState: { grouping: ['region', 'status'] },
+})
+```
+
+To let people choose, put `DataTableGroupItems` in the menu of a [`DataTableColumnHeader`](/docs/components/data-table#datatablecolumnheader). `DataTableFullHeader` has it.
+
+```tsx
+<DataTableColumnHeader column={column}>
+  <DataTableGroupItems column={column} />
+</DataTableColumnHeader>
+```
+
+Set `enableGrouping: false` on a column to leave it out.
+
+## What a group shows
+
+The grouped column shows the value with its `cell`. The other columns are empty, except those with an `aggregationFn`. To show something else there, set `aggregatedCell`, for example with a format:
+
+```tsx
+columnHelper.accessor('amount', {
+  aggregationFn: 'sum',
+  aggregatedCell: ({ column, row }) => (
+    <DataTableTotals column={column} row={row} format={formatAmount} />
+  ),
+})
+```
+
+## With other features
+
+- **Column order.** Grouped columns come first, in the order you grouped them, and can't be moved by hand. Set `groupedColumnMode: false` to leave them in place.
+- **Row order.** Rows can't be moved while the table is grouped.
+- **Pages.** Open rows count toward the page size. Set `paginateExpandedRows: false` to keep a group's rows on its page.
+- **Selection.** The checkbox of a group selects its rows.
+- **Sorting.** Groups are sorted by their value or by a total, and the rows in them too.
+
+Open groups stay open when the data changes. The id of a group is its column and value, such as `region:Europe`, for `expanded` in `initialState`.

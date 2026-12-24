@@ -84,6 +84,11 @@ export const propsTables = {
         'Makes rows clickable and focusable. Clicks on buttons, links and checkboxes are ignored.',
     },
     {
+      name: 'renderDetail',
+      type: '(row: DataTableRow<TFeatures, TData>) => ReactNode',
+      description: 'The panel below an open row. Needs expanding and getRowCanExpand.',
+    },
+    {
       name: 'skeletonRowCount',
       type: 'number',
       default: '5',
@@ -131,6 +136,11 @@ export const propsTables = {
       name: 'onRowClick',
       type: '(row: DataTableRow<TFeatures, TData>) => void',
       description: 'Runs on a click, and on Enter or Space in a cell without a control.',
+    },
+    {
+      name: 'renderDetail',
+      type: '(row: DataTableRow<TFeatures, TData>) => ReactNode',
+      description: 'The panel below an open row. Needs expanding and getRowCanExpand.',
     },
     {
       name: 'isLoading / isFetching / emptyState / skeletonRowCount',
@@ -230,6 +240,30 @@ export const propsTables = {
       name: 'actions',
       type: 'ReactNode',
       description: 'Shown next to the menu button, such as a filter.',
+    },
+  ],
+  totals: [
+    {
+      name: 'column',
+      type: 'DataTableColumn<TFeatures, TData>',
+      default: 'Required',
+      description: 'The column from the footer context.',
+    },
+    {
+      name: 'rows',
+      type: "'filtered' | 'all'",
+      default: "'filtered'",
+      description: 'Adds up the rows that match the filters, or all of them.',
+    },
+    {
+      name: 'format',
+      type: '(value: number, id: string) => ReactNode',
+      description: 'Formats each total. id is its name, such as sum.',
+    },
+    {
+      name: 'row',
+      type: 'DataTableRow<TFeatures, TData>',
+      description: 'The row of a group, to show its totals in an aggregatedCell.',
     },
   ],
   columnMeta: [

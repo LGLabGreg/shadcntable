@@ -1,0 +1,70 @@
+---
+title: Totals
+description: Sums, averages and other totals in a footer
+---
+
+## Overview
+
+A footer shows the totals of a column, for all rows or only the ones that match the filters. It works in `DataTable` and `DataGrid`.
+
+Search for a region to see the totals change:
+
+<ComponentPreview>
+  <TotalsDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-totals.json
+```
+
+## Usage
+
+Name one or more totals in `aggregationFn`, and put `DataTableTotals` in the `footer` of the column:
+
+```tsx
+import { DataTableTotals } from '@/components/shadcntable/data-table-totals'
+import { totals } from '@/components/shadcntable/features/totals'
+
+const features = dataTableFeatures(totals)
+const columnHelper = createDataTableColumnHelper<typeof features, Order>()
+
+const columns = columnHelper.columns([
+  columnHelper.accessor('customer', { header: 'Customer', footer: 'Total' }),
+  columnHelper.accessor('amount', {
+    header: 'Amount',
+    aggregationFn: ['sum', 'mean'],
+    footer: ({ column }) => <DataTableTotals column={column} />,
+  }),
+])
+```
+
+The totals are `sum`, `mean`, `min`, `max` and `count`. Without an `aggregationFn`, a column has none.
+
+<PropsTable id='totals' />
+
+The footer appears when a column has a `footer`, and can hold any content. It is hidden while the table has no rows. It stays in view in `DataGrid`, and in `DataTable` with [`stickyHeader`](/docs/components/data-table#sticky-header).
+
+## Your own totals
+
+Add a function to the table's features, and use its name. The name is also its label:
+
+```tsx
+import { constructAggregationFn } from '@tanstack/react-table'
+
+const Range = constructAggregationFn({
+  aggregate: ({ rows, getValue }) => {
+    const values = rows.map((row) => Number(getValue(row)))
+    return Math.max(...values) - Math.min(...values)
+  },
+})
+
+const features = dataTableFeatures(totals, { aggregationFns: { Range } })
+```
+
+## Trees and server data
+
+In a [tree](/docs/components/expanding-rows#tree), only the rows at the top level are added up, so nothing counts twice.
+
+The totals come from the rows in the browser. When your server returns one page at a time, put its totals in the `footer` instead.

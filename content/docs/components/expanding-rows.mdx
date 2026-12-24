@@ -1,0 +1,90 @@
+---
+title: Expanding rows
+description: Open a panel below a row, or show nested data as a tree
+---
+
+## Overview
+
+A row can open a panel with more about it, or the rows inside it. Both work in `DataTable` and `DataGrid`.
+
+<ComponentPreview>
+  <DetailDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-expanding.json
+```
+
+## Detail panel
+
+Add `createExpandColumn()` for the button, say which rows open with `getRowCanExpand`, and return the panel from `renderDetail`:
+
+```tsx
+import { createExpandColumn } from '@/components/shadcntable/data-table-expanding'
+import { expanding } from '@/components/shadcntable/features/expanding'
+
+const features = dataTableFeatures(expanding)
+const columnHelper = createDataTableColumnHelper<typeof features, Order>()
+
+const columns = columnHelper.columns([
+  createExpandColumn<typeof features, Order>(),
+  columnHelper.accessor('customer', { header: 'Customer' }),
+])
+
+const canExpand = (row: { original: Order }) => row.original.note !== ''
+
+export function Orders({ data }: { data: Order[] }) {
+  const table = useDataTable({ features, columns, data, getRowCanExpand: canExpand })
+
+  return <DataTable table={table} renderDetail={(row) => row.original.note} />
+}
+```
+
+A panel can have any height. In `DataGrid` it is a row with one cell: move to it with <kbd>↓</kbd>, and press <kbd>Enter</kbd> to reach the buttons and inputs in it.
+
+## Tree
+
+Return the rows inside a row from `getSubRows`, and put `DataTableExpandCell` in the column that shows the levels:
+
+<ComponentPreview>
+  <TreeDemo />
+</ComponentPreview>
+
+```tsx
+columnHelper.accessor('name', {
+  header: 'Name',
+  cell: ({ row, getValue }) => (
+    <DataTableExpandCell row={row}>{getValue()}</DataTableExpandCell>
+  ),
+})
+
+const getFiles = (item: FileItem) => item.files
+
+const table = useDataTable({ features, columns, data, getSubRows: getFiles })
+```
+
+Create `getSubRows` and `getRowCanExpand` outside your component. The table reads all rows again when `getSubRows` changes.
+
+`indent` sets the pixels for each level, 20 by default.
+
+## Open every row
+
+`DataTableExpandAllButton` opens or closes all rows, for a header or toolbar. `createExpandColumn` has it in its header. `DataTableExpandAllItem` does the same in a menu.
+
+To open some from the start, pass `initialState: { expanded: { [rowId]: true } }`, or `expanded: true` for all.
+
+## With other features
+
+- **Pages.** An open row's rows count toward the page size, so a page can end in the middle of a tree. Set `paginateExpandedRows: false` to keep them on the page of their parent.
+- **Filters.** A tree shows a match only when the rows above it match too. Set `filterFromLeafRows: true` to keep the parents of every match.
+- **Sorting.** Rows are sorted inside their parent.
+- **Selection.** Selecting a row selects the rows inside it. Set `enableSubRowSelection: false` to turn that off.
+- **Row order.** Only rows at the top level can move.
+
+`DataTable` renders every open row. For thousands, use pages or `DataGrid`.
+
+## Screen readers
+
+The button says whether its row is open. `DataGrid` also gives the level of each row, its place in it, and how many there are.
