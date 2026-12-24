@@ -39,6 +39,7 @@ import {
   DataTableHideItem,
   DataTableViewOptions,
 } from '@/registry/components/shadcntable/data-table-visibility'
+import { cellSelection } from '@/registry/components/shadcntable/features/cell-selection'
 import { columnOrder } from '@/registry/components/shadcntable/features/column-order'
 import { expanding } from '@/registry/components/shadcntable/features/expanding'
 import { faceting } from '@/registry/components/shadcntable/features/faceting'
@@ -56,10 +57,13 @@ import { search } from '@/registry/components/shadcntable/features/search'
 import { selection } from '@/registry/components/shadcntable/features/selection'
 import { sizing } from '@/registry/components/shadcntable/features/sizing'
 import { sorting } from '@/registry/components/shadcntable/features/sorting'
+import { spanning } from '@/registry/components/shadcntable/features/spanning'
 import { totals } from '@/registry/components/shadcntable/features/totals'
 import { visibility } from '@/registry/components/shadcntable/features/visibility'
 import { selectFilter } from '@/registry/components/shadcntable/filters/select-filter'
 import { textFilter } from '@/registry/components/shadcntable/filters/text-filter'
+import { cellSelectionGrid } from '@/registry/components/shadcntable/grid/cell-selection'
+import { createGridPrimitive } from '@/registry/components/shadcntable/grid/primitive'
 import {
   createDataTableColumnHelper,
   dataTableFeatures,
@@ -371,6 +375,45 @@ describe('filters', () => {
       meta: { facets: { status: { counts: [{ value: 'active', count: '3' }] } } },
     }
     expectTypeOf(wrong).toBeObject()
+  })
+})
+
+describe('cells', () => {
+  it('needs the cell selection feature for the grid that selects cells', () => {
+    const withCells = dataTableFeatures(cellSelection)
+    const base = dataTableFeatures()
+    const show = (
+      selecting: DataTableInstance<typeof withCells, Product>,
+      plain: DataTableInstance<typeof base, Product>,
+    ) => [
+      <DataGrid key='a' table={selecting} grid={cellSelectionGrid} aria-label='A' />,
+      <DataGrid key='b' table={plain} grid={createGridPrimitive()} aria-label='B' />,
+      // @ts-expect-error the table has no `cellSelection`
+      <DataGrid key='c' table={plain} grid={cellSelectionGrid} aria-label='C' />,
+    ]
+    expectTypeOf(show).toBeFunction()
+  })
+
+  it('needs the spanning feature for `spanRows` and `spanColumns`', () => {
+    const withSpans = dataTableFeatures(spanning)
+    const base = dataTableFeatures()
+    createDataTableColumnHelper<typeof withSpans, Product>().accessor('category', {
+      spanRows: true,
+      spanColumns: ({ row }) => (row.original.price > 1 ? 2 : 1),
+    })
+    createDataTableColumnHelper<typeof base, Product>().accessor('category', {
+      // @ts-expect-error the table has no `spanning`
+      spanRows: true,
+    })
+    expectTypeOf(spanning).toHaveProperty('cellSpanningFeature')
+  })
+
+  it('takes `exportValue` in the metadata of any column', () => {
+    const base = dataTableFeatures()
+    const column = createDataTableColumnHelper<typeof base, Product>().accessor('price', {
+      meta: { exportValue: (value: number, row: Product) => `${row.name} ${value}` },
+    })
+    expectTypeOf(column.meta).not.toBeNever()
   })
 })
 

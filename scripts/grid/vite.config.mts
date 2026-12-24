@@ -18,6 +18,7 @@ export default defineConfig({
     rollupOptions: {
       input: [
         'bench.html',
+        'cells.html',
         'columns.html',
         'filters.html',
         'groups.html',

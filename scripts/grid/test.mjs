@@ -7,6 +7,7 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { openBrowser } from './browser.mjs'
+import { createCellTests } from './cell-tests.mjs'
 import { createColumnTests } from './column-tests.mjs'
 import { createFilterTests } from './filter-tests.mjs'
 import { createGroupTests } from './group-tests.mjs'
@@ -99,6 +100,7 @@ const tests = {
   ...createOrderTests({ open, settle, near, checkAxe }),
   ...createFilterTests({ open, settle, checkAxe }),
   ...createGroupTests({ open, settle, near, checkAxe }),
+  ...createCellTests({ open, settle, near, checkAxe }),
 
   async 'keeps the header and the pinned columns in place'() {
     for (const search of ['', 'dir=rtl', 'measure']) {
@@ -557,6 +559,25 @@ async function takeScreenshots(folder) {
     }
     await page.evaluate(() => window.table.setRowSelection({ 'ORD-4': true }))
     await settle(page)
+    await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    await page.close()
+  }
+  for (const [name, search] of Object.entries({
+    'cells-light': 'merge=4&pin',
+    'cells-dark': 'merge=4&pin&dark',
+    'cells-rtl': 'merge=4&pin&dir=rtl',
+    'cells-table': 'table&merge=4',
+    'cells-table-rtl': 'table&merge=4&dark&dir=rtl',
+  })) {
+    const page = await open(search, 'cells')
+    if (!name.startsWith('cells-table')) {
+      const cell = (id, column) =>
+        page.locator(`[data-row-id="${id}"] > [aria-colindex="${column}"]`)
+      await cell('I-1', 3).click()
+      await cell('I-5', 5).click({ modifiers: ['Shift'] })
+      await cell('I-2', 7).click({ modifiers: ['Control'] })
+      await cell('I-4', 8).click({ modifiers: ['Shift'] })
+    }
     await page.screenshot({ path: path.join(folder, `${name}.png`) })
     await page.close()
   }
