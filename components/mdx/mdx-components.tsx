@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { Children, isValidElement } from 'react'
 
+import { GridDemo } from '@/components/grid-demo'
 import { CodeBlock } from '@/components/mdx/code-block'
 import { ComponentPreview } from '@/components/mdx/component-preview'
 import { PropsTable } from '@/components/mdx/props-table'
@@ -213,6 +214,7 @@ export function createMdxComponents() {
     ComponentPreview: (props: React.ComponentProps<typeof ComponentPreview>) => (
       <ComponentPreview {...props} />
     ),
+    GridDemo,
     ServerSideDemo,
     PropsTable,
   }

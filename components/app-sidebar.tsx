@@ -36,7 +36,10 @@ const navigation: NavigationSectionItem[] = [
   },
   {
     title: 'Components',
-    items: [{ title: 'DataTable', href: '/docs/components/data-table' }],
+    items: [
+      { title: 'DataTable', href: '/docs/components/data-table' },
+      { title: 'DataGrid', href: '/docs/components/data-grid' },
+    ],
   },
   {
     title: 'Examples',

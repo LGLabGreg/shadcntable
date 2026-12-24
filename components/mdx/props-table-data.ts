@@ -90,6 +90,53 @@ export const propsTables = {
       description: 'Number of skeleton rows while loading.',
     },
   ],
+  dataGrid: [
+    {
+      name: 'table',
+      type: 'DataTableInstance<TFeatures, TData>',
+      default: 'Required',
+      description: 'The instance returned by useDataTable.',
+    },
+    {
+      name: 'aria-label / aria-labelledby',
+      type: 'string',
+      default: 'One is required',
+      description: 'What a screen reader calls the grid.',
+    },
+    {
+      name: 'virtual',
+      type: 'boolean',
+      default: 'true from 100 rows',
+      description: 'Renders only the rows in view.',
+    },
+    {
+      name: 'rowHeight',
+      type: 'number',
+      default: '40',
+      description: 'Pixels per row. With measureRows, the smallest height.',
+    },
+    {
+      name: 'measureRows',
+      type: 'boolean',
+      default: 'false',
+      description: 'Lets rows grow with their content.',
+    },
+    {
+      name: 'onRowClick',
+      type: '(row: DataTableRow<TFeatures, TData>) => void',
+      description: 'Runs on a click, and on Enter or Space in a cell without a control.',
+    },
+    {
+      name: 'isLoading / isFetching / emptyState / skeletonRowCount',
+      type: 'See DataTable',
+      description: 'The same as on DataTable.',
+    },
+    {
+      name: 'className',
+      type: 'string',
+      description: 'Classes for the frame around the grid, such as its height.',
+    },
+  ],
   toolbar: [
     {
       name: 'table',

@@ -14,6 +14,8 @@ A shadcn registry of data table components, plus the Next.js website that docume
 | `pnpm format`         | Formats with oxfmt (`pnpm format:check` only checks)                |
 | `pnpm registry:build` | Writes `public/r` from `registry.json`. Commit the result.          |
 | `pnpm test:install`   | Installs each item into new apps and builds them. Takes item names. |
+| `pnpm test:grid`      | Checks `DataGrid` in Chromium: layout, scrolling, focus, axe.       |
+| `pnpm bench:grid`     | Measures `DataGrid` with 10,000 rows against its targets.           |
 | `pnpm changeset`      | Describes a change for the changelog                                |
 
 `pnpm dev` and `pnpm build` need `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_BASE_URL`, for example in `.env.local`. The build fails without `NEXT_PUBLIC_APP_URL`.
@@ -24,6 +26,7 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - `components/ui`: shadcn components in the `ui-sdk-vega` style. Regenerate them with the shadcn CLI.
 - `app`, `components`, `content/docs`: the website.
 - `test`: the tests. `test/types.test.tsx` holds the type tests.
+- `scripts/grid`: the browser test and benchmark of `DataGrid`, with their own Vite pages. Both need Playwright on the machine.
 - `scripts/test-install`: the install test and one example page for each item.
 
 ## Project rules
@@ -31,7 +34,7 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - This is a standalone project. Don't base decisions on other projects.
 - TanStack Table v9 handles the data. UI SDK (`@ui-sdk/react` and `@ui-sdk/core`) handles keyboard, cell ranges, editing, drag, virtual rows and the agent layer.
 - UI SDK only. Don't add Radix or Base UI.
-- Keep all grid-level `@ui-sdk` calls in one folder of the registry.
+- Keep all grid-level `@ui-sdk` calls in `registry/components/shadcntable/grid`.
 - Every feature is opt-in and free.
 - No formula engine and no live multiplayer.
 - Everything merges into `feature/v1`. `main` only gets it after Greg's review.
@@ -47,6 +50,17 @@ A shadcn registry of data table components, plus the Next.js website that docume
 6. Add the feature to `features/full.ts` and `data-table-full`, an example to `scripts/test-install/examples`, and type tests for a table without the feature.
 
 A filter is a file in `filters` that returns `defineFilter(...)`. It needs no change anywhere else.
+
+## The grid
+
+- `DataGrid` is one UI SDK primitive, `grid/primitive.ts`. New behavior, such as cell ranges, is a `GridExtension` in its own file, passed to `createGridPrimitive`. `test/grid-extension.test.tsx` has an example.
+- Name cells by row and column id (`GridPlace`). UI SDK's behaviors use positions, and `positionOf` translates. Positions change with a sort.
+- Keep the slot props of a cell the same for its whole life. When one changes, UI SDK checks every cell again. Pass what changes as element props.
+- Don't read a layout size while scrolling. It doubled the script time of each frame.
+- Take columns from the last header row. `getVisibleLeafColumns` isn't in pinned order.
+- A cell must never show old content. Only `valueCell` and cells without a `cell` renderer skip changes in the rest of their row.
+- Tailwind's `outline-none` also hides `focus:outline-2`. Leave it out.
+- Run `pnpm test:grid` and `pnpm bench:grid` after a change to the grid.
 
 ## Website hosting
 
