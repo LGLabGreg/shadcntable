@@ -56,6 +56,7 @@ A filter is a file in `filters` that returns `defineFilter(...)`. It needs no ch
 - `DataGrid` is one UI SDK primitive, `grid/primitive.ts`. New behavior, such as cell ranges, is a `GridExtension` in its own file, passed to `createGridPrimitive`. `test/grid-extension.test.tsx` has an example.
 - Name cells by row and column id (`GridPlace`). UI SDK's behaviors use positions, and `positionOf` translates. Positions change with a sort.
 - Keep the slot props of a cell the same for its whole life. When one changes, UI SDK checks every cell again. Pass what changes as element props.
+- Only rows are virtual, from 100 rows. Rendering only the columns in view was tried: it helped slow computers a little and made scrolling sideways worse.
 - Don't read a layout size while scrolling. It doubled the script time of each frame.
 - Take columns from the last header row. `getVisibleLeafColumns` isn't in pinned order.
 - A cell must never show old content. Only `valueCell` and cells without a `cell` renderer skip changes in the rest of their row.

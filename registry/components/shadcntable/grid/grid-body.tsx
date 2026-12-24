@@ -152,7 +152,8 @@ function VirtualBody({
     overscan: OVERSCAN,
     keptRow() {
       const active = api.getActive()
-      return active ? model.rowIndex(active.rowId) - model.headers.length : -1
+      // The first cell has the Tab stop until the grid is entered.
+      return active ? model.rowIndex(active.rowId) - model.headers.length : 0
     },
     initialCount: Math.ceil(INITIAL_HEIGHT / rowHeight) + OVERSCAN,
   }

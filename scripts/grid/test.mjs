@@ -140,6 +140,9 @@ const tests = {
 
   async 'is one Tab stop, in and out'() {
     const page = await open()
+    // The cell with the Tab stop stays rendered when it scrolls away.
+    await scroller(page).evaluate((element) => (element.scrollTop = 100_000))
+    await page.waitForTimeout(300)
     await page.getByRole('button', { name: 'After' }).focus()
     await page.keyboard.press('Shift+Tab')
     assert.deepEqual(await focused(page), {
@@ -306,6 +309,8 @@ const tests = {
       const boxes = [
         ...document.querySelectorAll('[data-slot=data-grid-body] > [role=row]'),
       ]
+        // The row with the Tab stop is far away.
+        .filter((row) => row.ariaRowIndex !== '3')
         .map((row) => row.getBoundingClientRect())
         .sort((a, b) => a.top - b.top)
       return {
