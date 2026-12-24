@@ -1,6 +1,7 @@
 'use client'
 
 import type { CellContext, RowData, Table } from '@tanstack/react-table'
+import { useRef } from 'react'
 
 import { Checkbox } from '@/components/ui/checkbox'
 
@@ -45,15 +46,23 @@ function SelectAllCheckbox({ table }: { table: SelectionTable }) {
 function SelectRowCheckbox({ row }: { row: SelectionRow }) {
   'use no memo'
   const locale = useLocale(selectionLocale)
+  const shiftKey = useRef(false)
   const hasSelected = row.getIsSomeSelected() || row.getIsAllSubRowsSelected()
 
   return (
     <Checkbox
       checked={isRowSelected(row) || (hasSelected && 'indeterminate')}
       disabled={!row.getCanSelect()}
-      // A row with rows inside takes those along, and is only selected with all of them.
+      // A row with rows inside takes those along, and is only selected with all of
+      // them. With Shift, so do the rows since the last one that changed.
+      onClick={(event) => {
+        shiftKey.current = event.shiftKey
+      }}
       onCheckedChange={(checked) =>
-        row.toggleSelected(checked === true, { deselectParents: true })
+        row.getToggleSelectedHandler({ deselectParents: true })({
+          target: { checked: checked === true },
+          shiftKey: shiftKey.current,
+        })
       }
       aria-label={locale.selectRow}
     />
