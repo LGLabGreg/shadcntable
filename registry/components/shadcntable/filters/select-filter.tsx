@@ -23,7 +23,11 @@ export function SelectFilter({
 }: SelectFilterProps) {
   return (
     <Select
-      value={value === undefined ? '' : String(value)}
+      items={options.map((option) => ({
+        label: option.label,
+        value: String(option.value),
+      }))}
+      value={value === undefined ? null : String(value)}
       onValueChange={(next) =>
         onChange(options.find((option) => String(option.value) === next)?.value)
       }

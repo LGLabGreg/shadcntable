@@ -21,9 +21,14 @@ import { cn } from '@/lib/utils'
 import { useDataTableLocale } from './lib/locale'
 import type { DataTableInstance, DataTableRow } from './lib/types'
 
-// Clicks on these elements inside a row never trigger `onRowClick`.
+// Clicks on these elements inside a row never trigger `onRowClick`. Popups render
+// inside the row they belong to, so a click anywhere in an open menu lands here too.
 const INTERACTIVE_SELECTOR =
-  'a, button, input, select, textarea, label, [role="checkbox"], [role="menuitem"], [role="option"]'
+  'a, button, input, select, textarea, label, dialog, [popover], [role="checkbox"], [role="menuitem"], [role="option"]'
+
+// shadcn's table drops the right padding of a cell that contains a checkbox. Limit that
+// to checkbox columns, so opening a popup with a checkbox doesn't resize the column.
+const CELL_PADDING = '[&:has([role=checkbox])]:pr-2 [&:has(>[role=checkbox])]:pr-0'
 
 export interface DataTableProps<TData extends RowData> extends ComponentProps<'div'> {
   table: DataTableInstance<TData>
@@ -53,7 +58,8 @@ export function DataTable<TData extends RowData>({
   const columnCount = table.getVisibleLeafColumns().length
 
   const handleRowClick = (event: MouseEvent<HTMLElement>, row: DataTableRow<TData>) => {
-    if ((event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)) return
+    const interactive = (event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)
+    if (interactive && event.currentTarget.contains(interactive)) return
     onRowClick?.(row)
   }
 
@@ -79,7 +85,11 @@ export function DataTable<TData extends RowData>({
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>
               {headerGroup.headers.map((header) => (
-                <TableHead key={header.id} colSpan={header.colSpan}>
+                <TableHead
+                  key={header.id}
+                  colSpan={header.colSpan}
+                  className={CELL_PADDING}
+                >
                   {header.isPlaceholder ? null : <table.FlexRender header={header} />}
                 </TableHead>
               ))}
@@ -110,7 +120,7 @@ export function DataTable<TData extends RowData>({
                 }
               >
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
+                  <TableCell key={cell.id} className={CELL_PADDING}>
                     <table.FlexRender cell={cell} />
                   </TableCell>
                 ))}

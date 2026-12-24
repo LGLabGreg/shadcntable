@@ -2,7 +2,15 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, beforeAll, vi } from 'vitest'
 
-// Mock pointer capture APIs for Radix UI components
+// jsdom has no popover, pointer capture or animation APIs. UI SDK's docs suggest these stubs.
+HTMLElement.prototype.showPopover = vi.fn()
+HTMLElement.prototype.hidePopover = vi.fn()
+Element.prototype.getAnimations = vi.fn(() => [])
+document.head.append(
+  Object.assign(document.createElement('style'), {
+    textContent: '[popover] { display: block !important }',
+  }),
+)
 HTMLElement.prototype.hasPointerCapture = vi.fn(() => false)
 HTMLElement.prototype.setPointerCapture = vi.fn()
 HTMLElement.prototype.releasePointerCapture = vi.fn()

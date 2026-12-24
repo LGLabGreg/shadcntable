@@ -122,6 +122,8 @@ describe('multi-select filter', () => {
     await user.click(within(popover).getByRole('option', { name: 'Inactive' }))
     await user.click(within(popover).getByRole('option', { name: 'Pending' }))
     expect(getRenderedNames()).toEqual(['Office Chair', 'Standing Desk'])
+    expect(within(popover).getByRole('option', { name: 'Inactive' })).toBeChecked()
+    expect(within(popover).getByRole('option', { name: 'Active' })).not.toBeChecked()
 
     await user.click(within(popover).getByRole('option', { name: 'Inactive' }))
     expect(getRenderedNames()).toEqual(['Standing Desk'])
@@ -220,6 +222,16 @@ describe('date range filter', () => {
     expect(getRenderedNames()).toEqual(['Standing Desk', 'Monitor'])
   })
 
+  it('offers years far enough back for a date of birth', async () => {
+    const { user } = render(<TestTable columns={columns} data={products} />)
+
+    const popover = await openFilter(user, 'Created')
+    const years = within(within(popover).getByRole('combobox', { name: 'Year' }))
+    const currentYear = new Date().getFullYear()
+    expect(years.getByRole('option', { name: String(currentYear - 80) })).toBeEnabled()
+    expect(years.getByRole('option', { name: String(currentYear + 5) })).toBeEnabled()
+  })
+
   it('accepts timestamps and date strings as cell values', () => {
     type Event = { name: string; at: number | string | null }
     const helper = createDataTableColumnHelper<Event>()
@@ -280,9 +292,15 @@ describe('date range filter', () => {
 
     const popover = await openFilter(user, 'Created')
     // The calendar opens on the month of the current range start.
-    await user.click(within(popover).getByRole('button', { name: /March 12th, 2024/ }))
+    await user.click(within(popover).getByRole('gridcell', { name: /March 12, 2024/ }))
 
     expect(getRenderedNames()).toEqual(['Office Chair'])
+
+    // With both ends set, the next two days picked start a new range.
+    await user.click(within(popover).getByRole('gridcell', { name: /March 20, 2024/ }))
+    await user.click(within(popover).getByRole('gridcell', { name: /April 5, 2024/ }))
+
+    expect(getRenderedNames()).toEqual(['Standing Desk'])
   })
 })
 

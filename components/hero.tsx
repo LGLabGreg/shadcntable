@@ -28,11 +28,20 @@ export function Hero() {
         </p>
       </div>
       <div className='flex gap-4'>
-        <Button size='lg' asChild>
-          <Link href='/docs/getting-started/installation'>Get Started</Link>
+        <Button
+          size='lg'
+          className='px-6'
+          render={<Link href='/docs/getting-started/installation' />}
+        >
+          Get Started
         </Button>
-        <Button variant='outline' size='lg' asChild>
-          <Link href='/docs/components/data-table'>Components</Link>
+        <Button
+          variant='outline'
+          size='lg'
+          className='px-6'
+          render={<Link href='/docs/components/data-table' />}
+        >
+          Components
         </Button>
       </div>
     </section>

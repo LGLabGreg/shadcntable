@@ -91,7 +91,7 @@ export const products: Product[] = [
 
 /** Text of the `name` column for each rendered body row, in order. */
 export function getRenderedNames(): string[] {
-  const body = document.querySelector('tbody')
+  const body = document.querySelector<HTMLElement>('[data-slot="table-body"]')
   if (!body) return []
   return Array.from(body.querySelectorAll('tr'))
     .map((row) => row.querySelector('[data-testid="name"]')?.textContent)

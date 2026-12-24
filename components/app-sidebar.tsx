@@ -72,12 +72,10 @@ export function AppSidebar() {
                           ? pathname === item.href
                           : pathname.startsWith(item.href)
                       }
-                      asChild
+                      render={<Link href={item.href} target={item.target} />}
                     >
-                      <Link href={item.href} target={item.target}>
-                        <span>{item.title}</span>
-                        {item.target === '_blank' && <ExternalLink />}
-                      </Link>
+                      <span>{item.title}</span>
+                      {item.target === '_blank' && <ExternalLink />}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}

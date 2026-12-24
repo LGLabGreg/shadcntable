@@ -40,6 +40,8 @@ interface MenuItem {
   items?: MenuItem[]
 }
 
+const GITHUB_URL = 'https://github.com/LGLabGreg/shadcntable'
+
 const menu: MenuItem[] = [
   {
     title: 'Documentation',
@@ -66,10 +68,13 @@ export const Navbar = ({ className }: { className?: string }) => {
             </div>
           </div>
           <div className='flex items-center gap-2'>
-            <Button variant='ghost' size='icon' asChild>
-              <Link href='#' target='_blank'>
-                <FaGithub className='h-4 w-4' />
-              </Link>
+            <Button
+              variant='ghost'
+              size='icon'
+              aria-label='GitHub'
+              render={<Link href={GITHUB_URL} target='_blank' />}
+            >
+              <FaGithub />
             </Button>
             <ModeToggle />
           </div>
@@ -80,10 +85,10 @@ export const Navbar = ({ className }: { className?: string }) => {
           <div className='flex items-center justify-between'>
             <Logo />
             <Sheet>
-              <SheetTrigger asChild>
-                <Button variant='outline' size='icon'>
-                  <Menu className='size-4' />
-                </Button>
+              <SheetTrigger
+                render={<Button variant='outline' size='icon' aria-label='Open menu' />}
+              >
+                <Menu />
               </SheetTrigger>
               <SheetContent className='overflow-y-auto'>
                 <SheetHeader>
@@ -92,21 +97,20 @@ export const Navbar = ({ className }: { className?: string }) => {
                   </SheetTitle>
                 </SheetHeader>
                 <div className='flex flex-col gap-6 p-4'>
-                  <Accordion
-                    type='single'
-                    collapsible
-                    className='flex w-full flex-col gap-4'
-                  >
+                  <Accordion className='gap-4'>
                     {menu.map((item) => (
                       <MobileMenuItem key={item.title} item={item} />
                     ))}
                   </Accordion>
 
                   <div className='flex gap-2'>
-                    <Button variant='ghost' size='icon' asChild>
-                      <Link href='#' target='_blank'>
-                        <FaGithub className='h-4 w-4' />
-                      </Link>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      aria-label='GitHub'
+                      render={<Link href={GITHUB_URL} target='_blank' />}
+                    >
+                      <FaGithub />
                     </Button>
                     <ModeToggle />
                   </div>
@@ -127,9 +131,11 @@ const MenuItem = ({ item }: { item: MenuItem }) => {
         <NavigationMenuTrigger>{item.title}</NavigationMenuTrigger>
         <NavigationMenuContent className='bg-popover text-popover-foreground'>
           {item.items.map((subItem) => (
-            <NavigationMenuLink asChild key={subItem.title} className='w-80'>
-              <SubMenuLink item={subItem} />
-            </NavigationMenuLink>
+            <NavigationMenuLink
+              key={subItem.title}
+              className='w-80'
+              render={<SubMenuLink item={subItem} />}
+            />
           ))}
         </NavigationMenuContent>
       </NavigationMenuItem>
@@ -171,10 +177,18 @@ const MobileMenuItem = ({ item }: { item: MenuItem }) => {
   )
 }
 
-const SubMenuLink = ({ item }: { item: MenuItem }) => {
+const SubMenuLink = ({
+  item,
+  className,
+  ...props
+}: { item: MenuItem } & React.ComponentProps<'a'>) => {
   return (
     <a
-      className='hover:bg-muted hover:text-accent-foreground flex min-w-80 select-none flex-row gap-4 rounded-md p-3 leading-none no-underline outline-none transition-colors'
+      {...props}
+      className={cn(
+        'hover:bg-muted hover:text-accent-foreground flex min-w-80 select-none flex-row gap-4 rounded-md p-3 leading-none no-underline outline-none transition-colors',
+        className,
+      )}
       href={item.url}
     >
       <div className='text-foreground'>{item.icon}</div>

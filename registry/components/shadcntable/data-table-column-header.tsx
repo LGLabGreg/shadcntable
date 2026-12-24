@@ -19,6 +19,11 @@ import { DataTableColumnFilter } from './data-table-column-filter'
 import { useDataTableLocale } from './lib/locale'
 import type { DataTableColumn } from './lib/types'
 
+// UI SDK popups render inside the header cell, so without this the table's text,
+// caption and row border styles also apply to a filter and to the calendar in it.
+const RESET_TABLE_STYLES =
+  'caption-top font-normal whitespace-normal [&_th]:text-center [&_tr]:border-b-0'
+
 interface DataTableColumnHeaderProps<TData extends RowData, TValue> {
   column: DataTableColumn<TData, TValue>
   /** Defaults to `meta.label`, then the column id. */
@@ -50,17 +55,13 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
     <div className={cn('flex items-center gap-1', className)}>
       {canSort || canHide ? (
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant='ghost'
-              size='sm'
-              className='-ml-3 h-8 data-[state=open]:bg-accent'
-            >
-              {title}
-              {canSort && <SortIcon className='text-muted-foreground' />}
-            </Button>
+          <DropdownMenuTrigger
+            render={<Button variant='ghost' size='sm' className='-ml-2.5' />}
+          >
+            {title}
+            {canSort && <SortIcon className='text-muted-foreground' />}
           </DropdownMenuTrigger>
-          <DropdownMenuContent align='start'>
+          <DropdownMenuContent className='w-auto font-normal'>
             {canSort && (
               <>
                 <DropdownMenuItem onSelect={() => column.toggleSorting(false)}>
@@ -94,18 +95,23 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
 
       {canFilter && (
         <Popover>
-          <PopoverTrigger asChild>
-            <Button
-              variant='ghost'
-              size='icon-sm'
-              aria-label={locale.columnHeader.filterColumn(title)}
-              data-active={column.getIsFiltered() || undefined}
-              className='text-muted-foreground data-active:bg-accent data-active:text-accent-foreground'
-            >
-              <ListFilter />
-            </Button>
+          <PopoverTrigger
+            render={
+              <Button
+                variant='ghost'
+                size='icon-sm'
+                aria-label={locale.columnHeader.filterColumn(title)}
+                data-active={column.getIsFiltered() || undefined}
+                className='text-muted-foreground data-active:bg-accent data-active:text-accent-foreground'
+              />
+            }
+          >
+            <ListFilter />
           </PopoverTrigger>
-          <PopoverContent align='start' className='w-auto min-w-64 space-y-3'>
+          <PopoverContent
+            align='start'
+            className={cn('w-auto min-w-64 gap-3', RESET_TABLE_STYLES)}
+          >
             {(filter.title || filter.description) && (
               <div className='space-y-1'>
                 {filter.title && (

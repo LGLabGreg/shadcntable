@@ -59,6 +59,7 @@ export function DataTablePagination<TData extends RowData>({
         <div className='flex items-center gap-2'>
           <p className='text-sm font-medium'>{locale.pagination.rowsPerPage}</p>
           <Select
+            items={pageSizeOptions.map(String)}
             value={String(pageSize)}
             onValueChange={(value) => table.setPageSize(Number(value))}
           >

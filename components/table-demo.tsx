@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -121,21 +122,21 @@ const columns = columnHelper.columns([
     id: 'actions',
     cell: ({ row }) => (
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant='ghost' size='icon-sm'>
-            <span className='sr-only'>Open menu</span>
-            <MoreHorizontal />
-          </Button>
+        <DropdownMenuTrigger render={<Button variant='ghost' size='icon-sm' />}>
+          <span className='sr-only'>Open menu</span>
+          <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
-          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          <DropdownMenuItem
-            onClick={() => void navigator.clipboard.writeText(row.original.email)}
-          >
-            Copy email
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem>View person</DropdownMenuItem>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+            <DropdownMenuItem
+              onSelect={() => void navigator.clipboard.writeText(row.original.email)}
+            >
+              Copy email
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem>View person</DropdownMenuItem>
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     ),

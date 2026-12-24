@@ -1,7 +1,5 @@
 'use client'
 
-import { Check } from 'lucide-react'
-
 import {
   Command,
   CommandEmpty,
@@ -10,8 +8,6 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
-
-import { cn } from '@/lib/utils'
 
 import { useDataTableLocale } from '../lib/locale'
 import type {
@@ -49,20 +45,11 @@ export function MultiSelectFilter({
             return (
               <CommandItem
                 key={option.value}
-                value={option.label}
+                value={String(option.value)}
                 onSelect={() => toggle(option.value)}
-                aria-selected={isSelected}
+                data-checked={isSelected}
+                aria-checked={isSelected}
               >
-                <div
-                  className={cn(
-                    'flex size-4 items-center justify-center rounded-sm border border-primary',
-                    isSelected
-                      ? 'bg-primary text-primary-foreground'
-                      : 'opacity-50 [&_svg]:invisible',
-                  )}
-                >
-                  <Check className='size-3 text-primary-foreground' />
-                </div>
                 {option.icon && <option.icon className='text-muted-foreground' />}
                 {option.label}
               </CommandItem>

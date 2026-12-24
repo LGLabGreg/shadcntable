@@ -24,7 +24,7 @@ export function NumberRangeFilter({
         inputMode='decimal'
         placeholder={locale.filters.min}
         aria-label={locale.filters.min}
-        value={min ?? ''}
+        value={min === undefined ? '' : String(min)}
         onChange={(event) => update([parse(event.target.value), max])}
         className='h-8'
       />
@@ -34,7 +34,7 @@ export function NumberRangeFilter({
         inputMode='decimal'
         placeholder={locale.filters.max}
         aria-label={locale.filters.max}
-        value={max ?? ''}
+        value={max === undefined ? '' : String(max)}
         onChange={(event) => update([min, parse(event.target.value)])}
         className='h-8'
       />

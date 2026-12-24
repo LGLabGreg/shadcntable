@@ -3,6 +3,8 @@ import { screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+
 import { type Product, TestTable, getRenderedNames, products } from './harness'
 
 import { DataTableColumnHeader } from '@/registry/components/shadcntable/data-table-column-header'
@@ -40,7 +42,9 @@ const manyProducts: Product[] = Array.from({ length: 25 }, (_, index) => ({
 }))
 
 function bodyRows() {
-  return within(document.querySelector('tbody')!).getAllByRole('row')
+  return within(
+    document.querySelector<HTMLElement>('[data-slot="table-body"]')!,
+  ).getAllByRole('row')
 }
 
 describe('DataTable rendering', () => {
@@ -139,6 +143,46 @@ describe('DataTable row clicks', () => {
 
     expect(onRowClick).not.toHaveBeenCalled()
   })
+
+  it('ignores clicks inside a popup opened from a row', async () => {
+    const onRowClick = vi.fn()
+    const { user } = render(
+      <TestTable
+        columns={[
+          {
+            id: 'details',
+            cell: () => (
+              <Popover>
+                <PopoverTrigger>Details</PopoverTrigger>
+                <PopoverContent>In stock</PopoverContent>
+              </Popover>
+            ),
+          },
+        ]}
+        data={products}
+        tableProps={{ onRowClick }}
+      />,
+    )
+
+    await user.click(screen.getAllByRole('button', { name: 'Details' })[0])
+    await user.click(screen.getByText('In stock'))
+    await user.keyboard('{Enter}')
+
+    expect(onRowClick).not.toHaveBeenCalled()
+  })
+
+  it('still reports row clicks when the table itself is inside a popup', async () => {
+    const onRowClick = vi.fn()
+    const { user } = render(
+      <div popover='manual'>
+        <TestTable columns={columns} data={products} tableProps={{ onRowClick }} />
+      </div>,
+    )
+
+    await user.click(screen.getByText('Laptop Pro'))
+
+    expect(onRowClick).toHaveBeenCalledOnce()
+  })
 })
 
 describe('DataTable pagination', () => {
@@ -232,10 +276,7 @@ describe('DataTable row selection', () => {
 
     expect(bodyRows()[0]).toHaveAttribute('data-state', 'selected')
     expect(screen.getByText('1 of 5 row(s) selected.')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Select all' })).toHaveAttribute(
-      'data-state',
-      'indeterminate',
-    )
+    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBePartiallyChecked()
   })
 
   it('selects every row on the page from the header', async () => {
@@ -244,10 +285,7 @@ describe('DataTable row selection', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select all' }))
 
     expect(screen.getByText('5 of 5 row(s) selected.')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Select all' })).toHaveAttribute(
-      'data-state',
-      'checked',
-    )
+    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeChecked()
   })
 
   it('disables rows that cannot be selected', () => {
@@ -324,7 +362,7 @@ describe('DataTable column visibility', () => {
 
     await user.click(screen.getByRole('button', { name: 'View' }))
     const option = screen.getByRole('menuitemcheckbox', { name: 'Category' })
-    expect(option).toHaveAttribute('data-state', 'checked')
+    expect(option).toBeChecked()
 
     await user.click(option)
     expect(screen.queryByRole('button', { name: 'Category' })).not.toBeInTheDocument()
