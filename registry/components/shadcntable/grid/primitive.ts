@@ -265,8 +265,7 @@ function createGridApi(
     const position = active && positionOf(active)
     const span = position && model?.spanAt(position.row, position.col)
     if (span && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-      const forward =
-        (event.key === 'ArrowRight') !== isRTL(event.currentTarget as Element)
+      const forward = (event.key === 'ArrowRight') !== isRTL(event.target as Element)
       override = { col: forward ? span.start + span.span - 1 : span.start }
     }
     if (
