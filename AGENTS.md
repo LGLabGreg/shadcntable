@@ -14,7 +14,7 @@ A shadcn registry of data table components, plus the Next.js website that docume
 | `pnpm format`         | Formats with oxfmt (`pnpm format:check` only checks)                |
 | `pnpm registry:build` | Writes `public/r` from `registry.json`. Commit the result.          |
 | `pnpm test:install`   | Installs each item into new apps and builds them. Takes item names. |
-| `pnpm test:grid`      | Checks `DataGrid` in Chromium: layout, scrolling, focus, axe.       |
+| `pnpm test:grid`      | Checks both tables in Chromium: layout, scrolling, focus, axe.      |
 | `pnpm bench:grid`     | Measures `DataGrid` with 10,000 rows against its targets.           |
 | `pnpm changeset`      | Describes a change for the changelog                                |
 
@@ -26,7 +26,7 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - `components/ui`: shadcn components in the `ui-sdk-vega` style. Regenerate them with the shadcn CLI.
 - `app`, `components`, `content/docs`: the website.
 - `test`: the tests. `test/types.test.tsx` holds the type tests.
-- `scripts/grid`: the browser test and benchmark of `DataGrid`, with their own Vite pages. Both need Playwright on the machine.
+- `scripts/grid`: the browser test of both tables and the benchmark of `DataGrid`, with their own Vite pages. Both need Playwright on the machine.
 - `scripts/test-install`: the install test and one example page for each item.
 
 ## Project rules
@@ -58,6 +58,7 @@ A filter is a file in `filters` that returns `defineFilter(...)`. It needs no ch
 - Keep the slot props of a cell the same for its whole life. When one changes, UI SDK checks every cell again. Pass what changes as element props.
 - Only rows are virtual, from 100 rows. Rendering only the columns in view was tried: it helped slow computers a little and made scrolling sideways worse.
 - Don't read a layout size while scrolling. It doubled the script time of each frame.
+- `lib/columns.ts` has the widths and pinned places for both tables. Cells read them from CSS variables on the root, so a drag redraws no rows.
 - Take columns from the last header row. `getVisibleLeafColumns` isn't in pinned order.
 - A cell must never show old content. Only `valueCell` and cells without a `cell` renderer skip changes in the rest of their row.
 - Tailwind's `outline-none` also hides `focus:outline-2`. Leave it out.

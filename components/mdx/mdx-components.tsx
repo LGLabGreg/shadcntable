@@ -6,7 +6,9 @@ import { CodeBlock } from '@/components/mdx/code-block'
 import { ComponentPreview } from '@/components/mdx/component-preview'
 import { PropsTable } from '@/components/mdx/props-table'
 import { Tip } from '@/components/mdx/tip'
+import { PinningDemo } from '@/components/pinning-demo'
 import { ServerSideDemo } from '@/components/server-side-demo'
+import { SizingDemo } from '@/components/sizing-demo'
 
 import { cn } from '@/lib/utils'
 
@@ -215,7 +217,9 @@ export function createMdxComponents() {
       <ComponentPreview {...props} />
     ),
     GridDemo,
+    PinningDemo,
     ServerSideDemo,
+    SizingDemo,
     PropsTable,
   }
 }

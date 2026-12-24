@@ -42,6 +42,7 @@ const columns = columnHelper.columns([
   columnHelper.accessor('email', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Email' },
+    size: 260,
   }),
 ])
 

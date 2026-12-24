@@ -19,6 +19,8 @@ shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the 
 | `DataTableSortHeader`, `DataTableSortIcon`      | `data-table-sort-header.tsx`      | `data-table-sorting`       |
 | `DataTableSortItems`                            | `data-table-sort-items.tsx`       | `data-table-sorting`       |
 | `DataTableViewOptions`, `DataTableHideItem`     | `data-table-visibility.tsx`       | `data-table-visibility`    |
+| `DataTableResizeHandle`                         | `data-table-sizing.tsx`           | `data-table-sizing`        |
+| `DataTablePinItems`                             | `data-table-pinning.tsx`          | `data-table-pinning`       |
 | `DataTablePagination`                           | `data-table-pagination.tsx`       | `data-table-pagination`    |
 | `createSelectionColumn`                         | `data-table-selection-column.tsx` | `data-table-selection`     |
 | `DataTableSearch`                               | `data-table-search.tsx`           | `data-table-search`        |
@@ -109,7 +111,7 @@ const features = dataTableFeatures(sorting, { sortFns: { byLength } })
 
 ### State
 
-Each piece of state (`sorting`, `columnFilters`, `globalFilter`, `pagination`, `rowSelection`, `columnVisibility`) comes with its feature and has one owner:
+Each piece of state (`sorting`, `columnFilters`, `globalFilter`, `pagination`, `rowSelection`, `columnVisibility`, `columnSizing`, `columnPinning`) comes with its feature and has one owner:
 
 - **The table.** This is the default. Read state from `table.state` and change it with methods such as `table.setSorting` or `column.toggleVisibility`.
 - **The table, with a starting value.** Pass `initialState`, for example `{ pagination: { pageIndex: 0, pageSize: 25 } }`.
@@ -130,6 +132,24 @@ const table = useDataTable({
 ## DataTable
 
 <PropsTable id='dataTable' />
+
+The browser fits the columns to their content. Add the [`sizing`](/docs/components/column-sizing) feature to set their widths, which `fullFeatures` includes.
+
+### Sticky header
+
+`stickyHeader='table'` keeps the header in view while the table scrolls. Give the table a height:
+
+```tsx
+<DataTable table={table} stickyHeader='table' className='max-h-96' />
+```
+
+`stickyHeader='page'` keeps it at the top of the page instead. If a navbar is fixed there, move the header below it:
+
+```tsx
+<DataTable table={table} stickyHeader='page' className='[&_thead]:top-14' />
+```
+
+On the page, the table can't scroll sideways, so columns that don't fit are cut off. The header also stays put only if no element around the table has `overflow: hidden`, `auto` or `scroll`. For a wide table, use `'table'`.
 
 ## DataTableFullToolbar
 
@@ -155,7 +175,7 @@ To build your own toolbar, put `DataTableSearch`, `DataTableFilterReset` and `Da
 
 <PropsTable id='fullHeader' />
 
-The header shows only the controls a column supports. Turn them off per column with `enableSorting: false` or `enableHiding: false`. A column that can't sort, hide or filter renders as plain text.
+The header shows only the controls a column supports. Turn them off per column with `enableSorting`, `enablePinning`, `enableHiding` or `enableResizing` set to `false`. A column that can't sort, pin, hide or filter renders as plain text.
 
 ## DataTableColumnHeader
 
@@ -170,6 +190,7 @@ export function ColumnHeader<TData extends RowData, TValue extends CellData>({
   return (
     <DataTableColumnHeader column={column} icon={<DataTableSortIcon column={column} />}>
       {column.getCanSort() && <DataTableSortItems column={column} />}
+      {column.getCanPin() && <DataTablePinItems column={column} />}
       {column.getCanHide() && <DataTableHideItem column={column} />}
     </DataTableColumnHeader>
   )

@@ -81,6 +81,7 @@ const columns = columnHelper.columns([
       label: 'First name',
       filter: textFilter({ placeholder: 'Filter first names...' }),
     },
+    size: 146,
   }),
   columnHelper.accessor('lastName', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
@@ -88,10 +89,12 @@ const columns = columnHelper.columns([
       label: 'Last name',
       filter: textFilter({ placeholder: 'Filter last names...' }),
     },
+    size: 146,
   }),
   columnHelper.accessor('age', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Age', filter: adultsFilter },
+    size: 104,
   }),
   columnHelper.accessor('dob', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
@@ -100,10 +103,12 @@ const columns = columnHelper.columns([
       label: 'Date of birth',
       filter: dateRangeFilter({ title: 'Date of birth' }),
     },
+    size: 160,
   }),
   columnHelper.accessor('email', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Email', filter: textFilter() },
+    size: 216,
   }),
   columnHelper.accessor('progress', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
@@ -112,6 +117,7 @@ const columns = columnHelper.columns([
       label: 'Progress',
       filter: numberRangeFilter({ title: 'Progress (%)' }),
     },
+    size: 138,
   }),
   columnHelper.accessor('status', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
@@ -127,6 +133,7 @@ const columns = columnHelper.columns([
         ],
       }),
     },
+    size: 122,
   }),
   columnHelper.accessor('salary', {
     header: ({ column }) => <DataTableFullHeader column={column} />,
@@ -135,9 +142,13 @@ const columns = columnHelper.columns([
       label: 'Salary',
       filter: numberRangeFilter({ title: 'Salary' }),
     },
+    size: 118,
   }),
   columnHelper.display({
     id: 'actions',
+    size: 48,
+    maxSize: 48,
+    header: () => <span className='sr-only'>Actions</span>,
     cell: ({ row }) => (
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant='ghost' size='icon-sm' />}>

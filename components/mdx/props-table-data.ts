@@ -89,6 +89,12 @@ export const propsTables = {
       default: '5',
       description: 'Number of skeleton rows while loading.',
     },
+    {
+      name: 'stickyHeader',
+      type: "'table' | 'page'",
+      description:
+        'Keeps the header in view in a table with its own height, or on the page.',
+    },
   ],
   dataGrid: [
     {

@@ -1,0 +1,89 @@
+---
+title: Column sizing
+description: Set column widths, and let people resize columns
+---
+
+## Overview
+
+With the `sizing` feature, columns have the width you set. `DataTableResizeHandle` lets people change it. Both work in `DataTable` and `DataGrid`.
+
+Drag the line at the edge of a header, or double-click it to fit the content:
+
+<ComponentPreview>
+  <SizingDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-sizing.json
+```
+
+`data-table-full` includes it, and `DataTableFullHeader` has the handle.
+
+## Usage
+
+Put the handle in the column's `header`, next to the title:
+
+```tsx
+import { DataTableResizeHandle } from '@/components/shadcntable/data-table-sizing'
+import { sizing } from '@/components/shadcntable/features/sizing'
+
+const features = dataTableFeatures(sizing)
+const columnHelper = createDataTableColumnHelper<typeof features, Order>()
+
+const columns = columnHelper.columns([
+  columnHelper.accessor('customer', {
+    header: ({ column }) => (
+      <>
+        Customer
+        <DataTableResizeHandle column={column} />
+      </>
+    ),
+    meta: { label: 'Customer' },
+    size: 160,
+  }),
+])
+```
+
+A screen reader calls the handle by the column's `meta.label`.
+
+## Widths
+
+`size` is the width in pixels, and is 150 by default. `minSize` and `maxSize` limit how far people can resize the column.
+
+When the table is wider than its columns, they grow to fill it in proportion to their `size`. These keep their width:
+
+- A column whose `maxSize` is its `size`, such as `{ size: 80, maxSize: 80 }`.
+- A pinned column.
+- A column that someone resized, or that has a width in the `columnSizing` state.
+
+Text that doesn't fit is cut off.
+
+## Resizing
+
+| Input                       | What it does             |
+| --------------------------- | ------------------------ |
+| Drag                        | Resizes the column       |
+| Double-click                | Fits the content         |
+| <kbd>←</kbd> / <kbd>→</kbd> | Moves the edge 10 pixels |
+| <kbd>Enter</kbd>            | Fits the content         |
+| <kbd>Escape</kbd>           | Cancels a drag           |
+
+Fitting looks at the rows on the screen. In a `DataGrid` that renders only the rows in view, a longer value further down can still be cut off.
+
+A drag redraws no rows. The new width goes to the `columnSizing` state when the drag ends, so to save it, control that state:
+
+```tsx
+const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({})
+
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  state: { columnSizing },
+  onColumnSizingChange: setColumnSizing,
+})
+```
+
+`table.resetColumnSizing()` goes back to the first widths. Set `enableResizing: false` on a column to take its handle away.

@@ -1,0 +1,66 @@
+---
+title: Column pinning
+description: Keep columns in view on either side while the table scrolls sideways
+---
+
+## Overview
+
+Pinned columns stay in view while the others scroll below them. Pinning works in `DataTable` and `DataGrid`.
+
+Scroll this table sideways, or open a column's menu to pin it:
+
+<ComponentPreview>
+  <PinningDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-pinning.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-column-header.json
+```
+
+`data-table-full` includes both, and `DataTableFullHeader` has the menu items.
+
+## Usage
+
+Pin columns from the start with `initialState`:
+
+```tsx
+import { pinning } from '@/components/shadcntable/features/pinning'
+
+const features = dataTableFeatures(pinning)
+
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  initialState: { columnPinning: { start: ['id'], end: ['total'] } },
+})
+```
+
+To let people pin columns, put `DataTablePinItems` in the header menu:
+
+```tsx
+<DataTableColumnHeader column={column}>
+  {column.getCanPin() && <DataTablePinItems column={column} />}
+</DataTableColumnHeader>
+```
+
+Set `enablePinning: false` on a column to keep it where it is.
+
+Pinning places columns by their width, so the table uses the `size` of each column instead of fitting them to their content. See [widths](/docs/components/column-sizing#widths).
+
+## Grouped headers
+
+You can pin a single column of a group. The group's header then shows on both sides, above the pinned column and above the rest.
+
+## Right to left
+
+`start` is the left side, and the right side in a right-to-left page. The menu says "Pin left" and "Pin right", so change the words there:
+
+```tsx
+pinningLocale.with({ pinStart: 'Pin right', pinEnd: 'Pin left' })
+```
+
+See [localization](/docs/components/data-table#localization).

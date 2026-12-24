@@ -39,6 +39,8 @@ const navigation: NavigationSectionItem[] = [
     items: [
       { title: 'DataTable', href: '/docs/components/data-table' },
       { title: 'DataGrid', href: '/docs/components/data-grid' },
+      { title: 'Column Sizing', href: '/docs/components/column-sizing' },
+      { title: 'Column Pinning', href: '/docs/components/column-pinning' },
     ],
   },
   {
