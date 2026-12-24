@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util'
 
 import { openBrowser } from './browser.mjs'
 import { createColumnTests } from './column-tests.mjs'
+import { createFilterTests } from './filter-tests.mjs'
 import { createGroupTests } from './group-tests.mjs'
 import { createOrderTests } from './order-tests.mjs'
 
@@ -81,21 +82,22 @@ const scroller = (page) => page.locator('[role=grid]')
 const near = (a, b, message) =>
   assert.ok(Math.abs(a - b) <= 1.5, `${message}: ${a} and ${b}`)
 
-async function checkAxe(page, label) {
+async function checkAxe(page, label, exclude = []) {
   await page.addScriptTag({ path: axePath })
-  const violations = await page.evaluate(async () => {
-    const { violations } = await window.axe.run(document)
+  const violations = await page.evaluate(async (exclude) => {
+    const { violations } = await window.axe.run({ include: [document], exclude })
     return violations.map(
       ({ id, nodes }) =>
         `${id}: ${nodes.map(({ html }) => html.slice(0, 200)).join(' ; ')}`,
     )
-  })
+  }, exclude)
   assert.deepEqual(violations, [], label)
 }
 
 const tests = {
   ...createColumnTests({ open, settle, near, checkAxe }),
   ...createOrderTests({ open, settle, near, checkAxe }),
+  ...createFilterTests({ open, settle, checkAxe }),
   ...createGroupTests({ open, settle, near, checkAxe }),
 
   async 'keeps the header and the pinned columns in place'() {
@@ -555,6 +557,17 @@ async function takeScreenshots(folder) {
     }
     await page.evaluate(() => window.table.setRowSelection({ 'ORD-4': true }))
     await settle(page)
+    await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    await page.close()
+  }
+  for (const [name, search] of Object.entries({
+    'filters-light': 'filtered',
+    'filters-dark': 'grid&filtered&dark',
+    'filters-rtl': 'filtered&dir=rtl',
+  })) {
+    const page = await open(search, 'filters')
+    await page.getByRole('button', { name: /^City .*Lisbon/ }).click()
+    await page.waitForTimeout(200)
     await page.screenshot({ path: path.join(folder, `${name}.png`) })
     await page.close()
   }
