@@ -35,6 +35,11 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - Everything merges into `feature/v1`. `main` only gets it after Greg's review.
 - An issue is done only when all of these pass: tests, type check, lint, a clean install into a new app, and a keyboard and screen reader check.
 
+## Website hosting
+
+- Every request and build costs money. Pages are static, and links never prefetch: import `Link` from `@/components/link`.
+- `scripts/vercel-ignore-build.sh` skips a deployment when nothing on the website changed. Push in batches, and check work on a local build.
+
 ## UI SDK pitfalls
 
 - Pin `@ui-sdk/core` and `@ui-sdk/react` to the same exact beta. `shadcn add` can write a caret range, so check `package.json` after you run it.

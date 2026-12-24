@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import { FaArrowRight } from 'react-icons/fa6'
 
+import Link from '@/components/link'
 import { Button } from '@/components/ui/button'
 
 import { Badge } from './ui/badge'

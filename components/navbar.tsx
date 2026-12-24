@@ -1,9 +1,9 @@
 'use client'
 
 import { Menu } from 'lucide-react'
-import Link from 'next/link'
 import { FaGithub } from 'react-icons/fa6'
 
+import Link from '@/components/link'
 import {
   Accordion,
   AccordionContent,

@@ -25,8 +25,25 @@
     "eslint/no-shadow": "off",
     "import/no-unassigned-import": "off",
     "jsx-a11y/prefer-tag-over-role": "off",
-    "jsx-a11y/anchor-has-content": "off"
+    "jsx-a11y/anchor-has-content": "off",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "next/link",
+            "message": "Use the Link in @/components/link, which never prefetches."
+          }
+        ]
+      }
+    ]
   },
+  "overrides": [
+    {
+      "files": ["components/link.tsx"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ],
   "ignorePatterns": [
     ".next/**",
     "out/**",
