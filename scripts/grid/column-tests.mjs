@@ -183,7 +183,7 @@ export function createColumnTests({ open, settle, near, checkAxe }) {
             await page.keyboard.press('F2')
             await page.keyboard.press('Tab')
           } else {
-            await page.getByRole('button', { name: 'City' }).focus()
+            await page.getByRole('button', { name: 'City', exact: true }).focus()
             await page.keyboard.press('Tab')
           }
           const city = handle(page, 'city')
@@ -215,7 +215,7 @@ export function createColumnTests({ open, settle, near, checkAxe }) {
         for (const direction of ['ltr', 'rtl']) {
           const search = `${table}&width=700px&dir=${direction}`
           const page = await openColumns(search)
-          await page.getByRole('button', { name: 'City' }).click()
+          await page.getByRole('button', { name: 'City', exact: true }).click()
           await page.getByRole('menuitem', { name: 'Pin left' }).click()
           await settle(page)
           assert.equal(
@@ -248,7 +248,7 @@ export function createColumnTests({ open, settle, near, checkAxe }) {
               .evaluate((element) => getComputedStyle(element).backgroundColor)
             assert.doesNotMatch(color, /\/ 0|rgba\(.*, 0(\.\d+)?\)|transparent/, order)
           }
-          await page.getByRole('button', { name: 'City' }).click()
+          await page.getByRole('button', { name: 'City', exact: true }).click()
           await page.getByRole('menuitem', { name: 'Unpin' }).click()
           await settle(page)
           assert.equal(await groups.count(), 1, search)
@@ -260,7 +260,7 @@ export function createColumnTests({ open, settle, near, checkAxe }) {
     async 'keeps the header in a table with its own height'() {
       for (const search of ['sticky=table', 'sticky=table&width=700px']) {
         const page = await openColumns(search)
-        const header = page.getByRole('button', { name: 'City' })
+        const header = page.getByRole('button', { name: 'City', exact: true })
         const before = await center(header)
         await page
           .locator('[data-slot=table-container]')
@@ -275,7 +275,7 @@ export function createColumnTests({ open, settle, near, checkAxe }) {
     async 'keeps the header on a page that scrolls'() {
       const page = await openColumns('sticky=page')
       await page.evaluate(() => window.scrollTo(0, 700))
-      const { y } = await center(page.getByRole('button', { name: 'City' }))
+      const { y } = await center(page.getByRole('button', { name: 'City', exact: true }))
       // The second header row, at the top of the page.
       assert.ok(y > 40 && y < 82, `the header is at ${y}`)
       const top = await page.evaluate(
@@ -289,7 +289,7 @@ export function createColumnTests({ open, settle, near, checkAxe }) {
       for (const search of ['', 'grid', 'sticky=table&dark', 'sticky=page&dir=rtl']) {
         const page = await openColumns(`${search}&width=700px`)
         await checkAxe(page, search)
-        await page.getByRole('button', { name: 'City' }).click()
+        await page.getByRole('button', { name: 'City', exact: true }).click()
         await page.waitForTimeout(250)
         await checkAxe(page, `${search} with a menu`)
         assert.deepEqual(page.errors, [], search)

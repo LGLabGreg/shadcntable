@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util'
 
 import { openBrowser } from './browser.mjs'
 import { createColumnTests } from './column-tests.mjs'
+import { createOrderTests } from './order-tests.mjs'
 
 const { values: args } = parseArgs({
   options: { screenshots: { type: 'string' }, tree: { type: 'boolean' } },
@@ -93,6 +94,7 @@ async function checkAxe(page, label) {
 
 const tests = {
   ...createColumnTests({ open, settle, near, checkAxe }),
+  ...createOrderTests({ open, settle, near, checkAxe }),
 
   async 'keeps the header and the pinned columns in place'() {
     for (const search of ['', 'dir=rtl', 'measure']) {
@@ -504,6 +506,29 @@ async function takeScreenshots(folder) {
       .locator('[aria-colindex="2"]')
       .focus()
     await page.locator('[data-slot=data-grid-body] > [role=row]').nth(6).hover()
+    await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    await page.close()
+  }
+  for (const [name, search] of Object.entries({
+    'rows-light': '',
+    'rows-dark': 'dark',
+    'rows-rtl': 'dir=rtl',
+    'rows-grid': 'grid',
+    'rows-grid-dark': 'grid&dark',
+    'rows-grid-rtl': 'grid&dir=rtl',
+  })) {
+    const page = await open(search, 'rows')
+    await page.evaluate(() => {
+      window.table.setRowPinning({ top: ['ORD-9'], bottom: ['ORD-5', 'ORD-6'] })
+      window.table.setRowSelection({ 'ORD-3': true, 'ORD-6': true })
+      document.querySelector('[data-slot=table-container], [role=grid]').scrollTop = 50
+    })
+    await settle(page)
+    const from = await page.getByRole('button', { name: 'Move row' }).nth(3).boundingBox()
+    await page.mouse.move(from.x + 12, from.y + 12)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 12, from.y + 100, { steps: 4 })
+    await settle(page)
     await page.screenshot({ path: path.join(folder, `${name}.png`) })
     await page.close()
   }
