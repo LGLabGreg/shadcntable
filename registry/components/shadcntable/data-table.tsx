@@ -1,7 +1,6 @@
 'use client'
 
 import type { RowData, TableFeatures } from '@tanstack/react-table'
-import { Inbox } from 'lucide-react'
 import {
   type ComponentProps,
   Fragment,
@@ -10,7 +9,6 @@ import {
   type ReactNode,
 } from 'react'
 
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import {
@@ -35,9 +33,15 @@ import {
   getPinnedProps,
 } from './lib/columns'
 import { narrowFeatures } from './lib/features'
-import { tableLocale, useLocale } from './lib/locale'
 import { getRowSections, isDetailOpen, isRowSelected } from './lib/rows'
 import { getSpans } from './lib/spans'
+import {
+  LoadMore,
+  NoRows,
+  RefreshError,
+  type TableStateProps,
+  getRowTotal,
+} from './lib/table-states'
 import type {
   DataTableColumn,
   DataTableInstance,
@@ -64,10 +68,8 @@ function getAriaSort(column: object) {
   return sorted ? ARIA_SORT[sorted] : undefined
 }
 
-export interface DataTableProps<
-  TFeatures extends TableFeatures,
-  TData extends RowData,
-> extends ComponentProps<'div'> {
+export interface DataTableProps<TFeatures extends TableFeatures, TData extends RowData>
+  extends ComponentProps<'div'>, TableStateProps {
   table: DataTableInstance<TFeatures, TData>
   /** Renders skeleton rows instead of data, for the initial load. */
   isLoading?: boolean
@@ -91,6 +93,9 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
   isLoading = false,
   isFetching = false,
   emptyState,
+  error,
+  onRetry,
+  infiniteScroll,
   onRowClick,
   renderDetail,
   skeletonRowCount = 5,
@@ -100,7 +105,6 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
   ...props
 }: DataTableProps<TFeatures, TData>) {
   'use no memo'
-  const locale = useLocale(tableLocale)
   const { top, center, bottom } = getRowSections(table)
   const headerRows = getHeaderRows(table)
   // The last header row has the columns in the order they show in.
@@ -108,6 +112,9 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
   const columnCount = columnIds.length
   const footers = getFooters(table)
   const hasRows = top.length + center.length + bottom.length > 0
+  const rowTotal = isLoading ? undefined : getRowTotal(table, infiniteScroll)
+  // Loading more rows has its own place, below the last one.
+  const isRefreshing = isFetching && !isLoading && !infiniteScroll?.isLoading
   // Without column sizes, the browser fits the columns to their content.
   const layout =
     'columnSizingFeature' in table.options.features ? getColumnLayout(table) : undefined
@@ -128,6 +135,9 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     isSeparate && 'border-b group-last/row:border-b-0',
     layout && 'overflow-hidden text-ellipsis transition-colors',
   )
+
+  // As wide as the table on screen, and in view when the columns scroll sideways.
+  const wideClassName = cn(layout && 'sticky start-0 w-[100cqi]')
 
   const handleRowClick = (
     event: MouseEvent<HTMLElement>,
@@ -208,10 +218,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
                 'overflow-visible p-0 whitespace-normal',
               )}
             >
-              {/* Stays in view when the columns scroll sideways. */}
-              <div className={cn('p-4', layout && 'sticky start-0 w-[100cqi]')}>
-                {renderDetail(row)}
-              </div>
+              <div className={cn('p-4', wideClassName)}>{renderDetail(row)}</div>
             </TableCell>
           </TableRow>
         )}
@@ -221,6 +228,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
 
   return (
     <div
+      data-slot='data-table'
       className={cn(
         'relative overflow-hidden rounded-md border',
         // Sticky cells are solid, so the rest has to match them.
@@ -235,11 +243,19 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
         className,
       )}
       style={{ ...layout?.variables, ...(stickyHeader && scrollPadding), ...style }}
-      aria-busy={isLoading || isFetching}
+      aria-busy={isLoading || isRefreshing}
       {...(layout && { [COLUMN_LAYOUT]: '' })}
       {...props}
     >
+      {!!error && !isLoading && hasRows && !infiniteScroll?.error && (
+        <RefreshError error={error} onRetry={onRetry} />
+      )}
       <Table
+        aria-rowcount={
+          rowTotal === undefined || rowTotal === -1
+            ? rowTotal
+            : headerRows.length + rowTotal
+        }
         className={cn(
           isSeparate && 'border-separate border-spacing-0',
           // As wide as its columns, which are what grows.
@@ -307,21 +323,34 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
             center.map((row, index) => renderRow(row, index, center))
           ) : (
             <TableRow>
-              <TableCell colSpan={columnCount} className='h-24'>
-                {emptyState ?? (
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyMedia variant='icon'>
-                        <Inbox />
-                      </EmptyMedia>
-                      <EmptyTitle>{locale.noResults}</EmptyTitle>
-                    </EmptyHeader>
-                  </Empty>
-                )}
+              <TableCell colSpan={columnCount} className='h-24 p-0 whitespace-normal'>
+                <div className={cn('p-2', wideClassName)}>
+                  <NoRows
+                    table={table}
+                    emptyState={emptyState}
+                    error={error}
+                    onRetry={onRetry}
+                  />
+                </div>
               </TableCell>
             </TableRow>
           )}
         </TableBody>
+        {!isLoading && infiniteScroll && (
+          <TableBody>
+            <TableRow className='hover:bg-transparent'>
+              <TableCell colSpan={columnCount} className='p-0'>
+                <div className={wideClassName}>
+                  <LoadMore
+                    table={table}
+                    infiniteScroll={infiniteScroll}
+                    isPaused={isFetching}
+                  />
+                </div>
+              </TableCell>
+            </TableRow>
+          </TableBody>
+        )}
         {!isLoading && bottom.length > 0 && (
           <TableBody
             className='sticky z-10 bg-background'
@@ -357,7 +386,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
           </TableFooter>
         )}
       </Table>
-      {isFetching && !isLoading && (
+      {isRefreshing && (
         <div className='absolute inset-0 z-30 flex items-center justify-center bg-background/50'>
           <Spinner />
         </div>

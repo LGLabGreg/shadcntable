@@ -54,7 +54,8 @@ export function DataTablePagination<
   const locale = useLocale(paginationLocale)
   const table = narrowFeatures<DataTableInstance<PaginationFeatures, TData>>(tableProp)
   const { pageIndex, pageSize } = table.state.pagination
-  const pageCount = Math.max(table.getPageCount(), 1)
+  const pageCount = table.getPageCount()
+  const isUnknown = pageCount === -1
 
   const showCount =
     showSelectedCount ??
@@ -99,7 +100,9 @@ export function DataTablePagination<
           </Select>
         </div>
         <div className='text-sm font-medium'>
-          {locale.pageOf(pageIndex + 1, pageCount)}
+          {isUnknown
+            ? locale.page(pageIndex + 1)
+            : locale.pageOf(pageIndex + 1, Math.max(pageCount, 1))}
         </div>
         <div className='flex items-center gap-2'>
           <Button
@@ -135,7 +138,8 @@ export function DataTablePagination<
           <Button
             variant='outline'
             size='icon'
-            className='hidden size-8 lg:flex'
+            // Keeps its place, because the end can become known.
+            className={cn('hidden size-8 lg:flex', isUnknown && 'invisible')}
             onClick={() => table.lastPage()}
             disabled={!table.getCanLastPage()}
             aria-label={locale.goToLastPage}

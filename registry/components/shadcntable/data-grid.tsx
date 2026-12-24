@@ -1,10 +1,8 @@
 'use client'
 
 import type { RowData, TableFeatures } from '@tanstack/react-table'
-import { Inbox } from 'lucide-react'
 import type { ReactNode } from 'react'
 
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 
@@ -12,7 +10,13 @@ import { cn } from '@/lib/utils'
 
 import { GridRoot, type GridRootProps } from './grid/grid-root'
 import { type GridPrimitive, createGridPrimitive } from './grid/primitive'
-import { tableLocale, useLocale } from './lib/locale'
+import {
+  LoadMore,
+  NoRows,
+  RefreshError,
+  type TableStateProps,
+  getRowTotal,
+} from './lib/table-states'
 import type { DataTableInstance, DataTableRow } from './lib/types'
 
 export { tableCell, valueCell } from './grid/cell-redraws'
@@ -22,7 +26,10 @@ type AccessibleName =
   | { 'aria-label': string; 'aria-labelledby'?: never }
   | { 'aria-labelledby': string; 'aria-label'?: never }
 
-interface DataGridOptions<TFeatures extends TableFeatures, TData extends RowData> {
+interface DataGridOptions<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+> extends TableStateProps {
   table: DataTableInstance<TFeatures, TData>
   /** Renders skeleton rows instead of data, for the initial load. */
   isLoading?: boolean
@@ -68,6 +75,9 @@ export function DataGrid<TFeatures extends TableFeatures, TData extends RowData>
   isLoading = false,
   isFetching = false,
   emptyState,
+  error,
+  onRetry,
+  infiniteScroll,
   skeletonRowCount = 5,
   // With the rows that are closed, so opening one doesn't switch it on.
   virtual = table.getRowModel().flatRows.length >= VIRTUAL_FROM,
@@ -78,24 +88,23 @@ export function DataGrid<TFeatures extends TableFeatures, TData extends RowData>
   ...props
 }: DataGridProps<TFeatures, TData>) {
   'use no memo'
-  const locale = useLocale(tableLocale)
+  const hasRows = table.getRowModel().rows.length > 0
+  // Loading more rows has its own place, below the last one.
+  const isRefreshing = isFetching && !isLoading && !infiniteScroll?.isLoading
   const root: GridRootProps<TFeatures, TData> = {
     ...props,
     primitive: grid,
     table,
     isLoading,
-    isBusy: isLoading || isFetching,
+    isBusy: isLoading || isRefreshing,
     skeletonRowCount,
     skeleton: <Skeleton className='h-4 w-full' />,
-    emptyState: emptyState ?? (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia variant='icon'>
-            <Inbox />
-          </EmptyMedia>
-          <EmptyTitle>{locale.noResults}</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
+    emptyState: (
+      <NoRows table={table} emptyState={emptyState} error={error} onRetry={onRetry} />
+    ),
+    rowTotal: getRowTotal(table, infiniteScroll),
+    loadMore: infiniteScroll && (
+      <LoadMore table={table} infiniteScroll={infiniteScroll} isPaused={isFetching} />
     ),
     isVirtual: virtual,
     rowHeight,
@@ -111,8 +120,11 @@ export function DataGrid<TFeatures extends TableFeatures, TData extends RowData>
         className,
       )}
     >
+      {!!error && !isLoading && hasRows && !infiniteScroll?.error && (
+        <RefreshError error={error} onRetry={onRetry} />
+      )}
       <GridRoot {...root} />
-      {isFetching && !isLoading && (
+      {isRefreshing && (
         <div className='absolute inset-0 z-30 flex items-center justify-center bg-background/50'>
           <Spinner />
         </div>

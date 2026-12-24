@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 
 import { type FilterComponentProps, type FilterText, defineFilter } from '../lib/filter'
 import { createLocaleSection, useLocale } from '../lib/locale'
+import { useDraft } from './use-draft'
 
 export type NumberRangeFilterValue = [min?: number, max?: number]
 
@@ -24,18 +25,19 @@ export const numberRangeFilterLocale = createLocaleSection('numberRangeFilter', 
 const formatNumber = (value = 0) => value.toLocaleString(pageLocale())
 
 export function NumberRangeFilter({
-  value = [],
+  value,
   onChange,
   columnTitle,
   facets,
 }: FilterComponentProps<NumberRangeFilterValue>) {
   const locale = useLocale(numberRangeFilterLocale)
-  const [min, max] = value
+  const { draft, change, apply } = useDraft(value, onChange)
+  const [min, max] = draft ?? []
   const rangeId = useId()
   const hasRange = facets?.min !== undefined && facets.max !== undefined
 
   const update = (next: NumberRangeFilterValue) =>
-    onChange(next[0] === undefined && next[1] === undefined ? undefined : next)
+    change(next[0] === undefined && next[1] === undefined ? undefined : next)
 
   const parse = (input: string) => (input === '' ? undefined : Number(input))
 
@@ -50,6 +52,7 @@ export function NumberRangeFilter({
           aria-describedby={hasRange ? rangeId : undefined}
           value={min === undefined ? '' : String(min)}
           onChange={(event) => update([parse(event.target.value), max])}
+          onBlur={apply}
           className='h-8'
         />
         <span className='text-muted-foreground'>–</span>
@@ -61,6 +64,7 @@ export function NumberRangeFilter({
           aria-describedby={hasRange ? rangeId : undefined}
           value={max === undefined ? '' : String(max)}
           onChange={(event) => update([min, parse(event.target.value)])}
+          onBlur={apply}
           className='h-8'
         />
       </div>
@@ -92,7 +96,7 @@ export function numberRangeFilter(options?: FilterText) {
       variant: 'numberRange',
       component: NumberRangeFilter,
       summary: NumberRangeFilterSummary,
-      filterFn: filterFn_inNumberRange,
+      rules: { between: filterFn_inNumberRange },
     },
     options,
   )

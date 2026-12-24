@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { type Product, TestTable, getRenderedNames, products } from './harness'
@@ -181,21 +181,25 @@ describe('number range filter', () => {
     const max = within(popover).getByRole('spinbutton', { name: 'Max Price' })
 
     await user.type(min, '400')
-    expect(getRenderedNames()).toEqual(['Laptop Pro', 'Standing Desk', 'Monitor'])
+    await waitFor(() =>
+      expect(getRenderedNames()).toEqual(['Laptop Pro', 'Standing Desk', 'Monitor']),
+    )
 
     await user.type(max, '600')
-    expect(getRenderedNames()).toEqual(['Standing Desk', 'Monitor'])
+    await waitFor(() => expect(getRenderedNames()).toEqual(['Standing Desk', 'Monitor']))
 
     await user.clear(min)
-    expect(getRenderedNames()).toEqual([
-      'Wireless Mouse',
-      'Office Chair',
-      'Standing Desk',
-      'Monitor',
-    ])
+    await waitFor(() =>
+      expect(getRenderedNames()).toEqual([
+        'Wireless Mouse',
+        'Office Chair',
+        'Standing Desk',
+        'Monitor',
+      ]),
+    )
 
     await user.clear(max)
-    expect(getRenderedNames()).toHaveLength(products.length)
+    await waitFor(() => expect(getRenderedNames()).toHaveLength(products.length))
   })
 })
 

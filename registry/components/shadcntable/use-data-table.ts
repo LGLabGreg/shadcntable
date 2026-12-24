@@ -20,7 +20,8 @@ export type UseDataTableOptions<
  * Accepts every TanStack Table option, so any slice of state can be left to
  * the table, seeded with `initialState`, or controlled with `state` and its
  * matching `on[Slice]Change` callback. Pass `manualPagination`,
- * `manualSorting` or `manualFiltering` with `rowCount` for server-side data.
+ * `manualSorting` or `manualFiltering` with `rowCount` for server-side data, or let
+ * `useServerTable` do it.
  *
  * Keep `features`, `data` and `columns` referentially stable between renders.
  */

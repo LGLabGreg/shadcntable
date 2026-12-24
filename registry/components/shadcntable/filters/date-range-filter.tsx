@@ -128,6 +128,18 @@ const after = constructFilterFn({
   autoRemove: isEmpty,
 })
 
+// A server doesn't know the person's time zone, so it gets the exact moments to
+// compare with: from `from` up to `to`, before `to`, or after `from`.
+function toInstants(value: DateRangeFilterValue, rule: string): DateRangeFilterValue {
+  const [first, last] = [getFirstDay(value), getLastDay(value)]
+  if (rule === 'before') return { to: last && startOfDay(last) }
+  if (rule === 'after') return { from: first && endOfDay(first) }
+  return {
+    from: value.from && startOfDay(value.from),
+    to: value.to && endOfDay(value.to),
+  }
+}
+
 function DateRangeFilterSummary({
   value = {},
   rule,
@@ -156,6 +168,7 @@ export function dateRangeFilter(options?: FilterText) {
       component: DateRangeFilter,
       summary: DateRangeFilterSummary,
       rules: { between, before, after },
+      toRequest: toInstants,
     },
     options,
   )

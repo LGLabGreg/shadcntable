@@ -57,7 +57,7 @@ export function booleanFilter(options?: FilterText) {
       variant: 'boolean',
       component: BooleanFilter,
       summary: BooleanFilterSummary,
-      filterFn: filterFn_equals,
+      rules: { is: filterFn_equals },
     },
     options,
   )

@@ -100,7 +100,14 @@ const groupable = dataTableFeatures(grouping)
 type Table<TFeatures extends object> = DataTableInstance<TFeatures, Product>
 type Row<TFeatures extends object> = DataTableRow<TFeatures, Product>
 type NameColumn<TFeatures extends object> = DataTableColumn<TFeatures, Product, string>
+import type {
+  ServerCursorRequest,
+  ServerPageRequest,
+  ServerResponse,
+} from '@/registry/components/shadcntable/lib/server-request'
 import type { UseDataTableOptions } from '@/registry/components/shadcntable/use-data-table'
+import { useDataTable } from '@/registry/components/shadcntable/use-data-table'
+import { useServerTable } from '@/registry/components/shadcntable/use-server-table'
 
 describe('components need their feature', () => {
   it('table components', () => {
@@ -424,5 +431,38 @@ describe('locale sections', () => {
     paginationLocale.with({ next: 'Suivant' })
     // @ts-expect-error `pageOf` is a function
     paginationLocale.with({ pageOf: 'Page' })
+  })
+})
+
+describe('a table with rows from a server', () => {
+  const columns: UseDataTableOptions<typeof sortable, Product>['columns'] = []
+
+  it('works with only the features the table has', () => {
+    expectTypeOf(function useSorted(response: ServerResponse<Product> | undefined) {
+      const { getTableOptions } = useServerTable({ columns })
+      return useDataTable({ features: sortable, columns, ...getTableOptions(response) })
+    }).returns.toEqualTypeOf<Table<typeof sortable>>()
+  })
+
+  it('needs rows of the type of the columns', () => {
+    expectTypeOf(function useWrong(response: ServerResponse<{ other: string }>) {
+      const { getTableOptions } = useServerTable({ columns })
+      // @ts-expect-error the rows are not products
+      return useDataTable({ features: sortable, columns, ...getTableOptions(response) })
+    }).toBeFunction()
+  })
+
+  it('asks by page or by cursor', () => {
+    expectTypeOf(
+      () => useServerTable({ columns }).request,
+    ).returns.toEqualTypeOf<ServerPageRequest>()
+    expectTypeOf(
+      () => useServerTable({ columns, paging: 'cursor' }).request,
+    ).returns.toEqualTypeOf<ServerCursorRequest>()
+    expectTypeOf(() => {
+      const { getTableOptions } = useServerTable({ columns, paging: 'cursor' })
+      // @ts-expect-error needs to know whether the response is of the last request
+      return getTableOptions({ rows: [] })
+    }).toBeFunction()
   })
 })

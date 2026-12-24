@@ -51,6 +51,8 @@ export interface DataTableFilter extends FilterText {
   filterFn?: FilterFunction
   /** The names of its rules. The first is the default. */
   rules?: string[]
+  /** What a server gets, when that isn't the value itself. */
+  toRequest?: (value: unknown, rule: string) => unknown
 }
 
 type InjectedProps = keyof FilterComponentProps<unknown>
@@ -163,6 +165,8 @@ export function defineFilter<TVariant extends string, TProps extends AnyFilterPr
     component: ComponentType<TProps>
     /** Shows the value in the filter bar. It gets `value`, `rule` and the options. */
     summary?: ComponentType<Omit<TProps, Exclude<InjectedProps, 'value' | 'rule'>>>
+    /** What a server gets, when that isn't the value itself. */
+    toRequest?: (value: NonNullable<TProps['value']>, rule: string) => unknown
   } & (
     | { filterFn?: FilterFunction; rules?: undefined }
     | { rules: Record<string, FilterFunction>; filterFn?: undefined }
@@ -178,6 +182,7 @@ export function defineFilter<TVariant extends string, TProps extends AnyFilterPr
     ...definition,
     component,
     summary,
+    toRequest: definition.toRequest as DataTableFilter['toRequest'],
     ...(rules && {
       filterFn: createRulesFilterFn(rules),
       rules: Object.keys(rules),

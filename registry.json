@@ -14,7 +14,7 @@
         "@ui-sdk/react@0.1.0-beta.26",
         "lucide-react"
       ],
-      "registryDependencies": ["empty", "skeleton", "spinner", "table"],
+      "registryDependencies": ["button", "empty", "skeleton", "spinner", "table"],
       "files": [
         {
           "path": "registry/components/shadcntable/data-table.tsx",
@@ -67,6 +67,11 @@
           "target": "@components/shadcntable/lib/spans.ts"
         },
         {
+          "path": "registry/components/shadcntable/lib/table-states.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/table-states.tsx"
+        },
+        {
           "path": "registry/components/shadcntable/lib/types.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/lib/types.ts"
@@ -81,12 +86,10 @@
       "dependencies": [
         "@tanstack/react-table@^9.3.7",
         "@ui-sdk/core@0.1.0-beta.26",
-        "@ui-sdk/react@0.1.0-beta.26",
-        "lucide-react"
+        "@ui-sdk/react@0.1.0-beta.26"
       ],
       "registryDependencies": [
         "https://shadcntable.com/r/data-table.json",
-        "empty",
         "skeleton",
         "spinner"
       ],
@@ -683,6 +686,11 @@
           "target": "@components/shadcntable/filters/text-filter.tsx"
         },
         {
+          "path": "registry/components/shadcntable/filters/use-draft.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/filters/use-draft.ts"
+        },
+        {
           "path": "registry/components/shadcntable/lib/filter.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/lib/filter.ts"
@@ -830,6 +838,33 @@
           "path": "registry/components/shadcntable/filters/boolean-filter.tsx",
           "type": "registry:component",
           "target": "@components/shadcntable/filters/boolean-filter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-server",
+      "type": "registry:block",
+      "title": "Data Table Server",
+      "description": "One typed request with the sort, filters, search and page of a table, for any backend.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-filtering.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/use-server-table.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-server-table.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/server-request.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/server-request.ts"
         }
       ]
     },

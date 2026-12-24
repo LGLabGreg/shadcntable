@@ -41,6 +41,10 @@ export interface GridRootProps<
   skeletonRowCount: number
   skeleton: ReactNode
   emptyState: ReactNode
+  /** The rows on the server, or `-1` when nobody knows, while some aren't loaded. */
+  rowTotal: number | undefined
+  /** Goes below the last row, for a grid that loads more rows. */
+  loadMore: ReactNode
   onRowClick?: (row: DataTableRow<TFeatures, TData>) => void
   renderDetail?: (row: DataTableRow<TFeatures, TData>) => ReactNode
   isVirtual: boolean
@@ -56,6 +60,8 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   skeletonRowCount,
   skeleton,
   emptyState,
+  rowTotal,
+  loadMore,
   onRowClick,
   renderDetail,
   isVirtual,
@@ -64,7 +70,8 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   ...label
 }: GridRootProps<TFeatures, TData>) {
   'use no memo'
-  useGridAnnouncements(table, isLoading)
+  // `loadMore` says how many rows there are.
+  useGridAnnouncements(table, isLoading || !!loadMore)
   const locale = useLocale(gridLocale)
   // A merged cell is as high as its rows, so their height has to be known.
   const measureRows = wantsMeasuredRows && !hasRowSpans(table)
@@ -162,7 +169,12 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
     { tree: isTree },
     {
       ...label,
-      'aria-rowcount': isLoading ? -1 : model.totalRows,
+      'aria-rowcount':
+        isLoading || rowTotal === -1
+          ? -1
+          : rowTotal === undefined
+            ? model.totalRows
+            : headers.length + rowTotal,
       'aria-colcount': columns.length,
       'aria-busy': isBusy,
       'aria-multiselectable':
@@ -170,8 +182,8 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
         (isSelectable ? selection.enableMultiRowSelection !== false : undefined),
       className: cn(
         'relative isolate min-h-0 flex-1 overflow-auto [scroll-padding-inline:var(--columns-pinned-start)_var(--columns-pinned-end)]',
-        // A panel is as wide as the grid.
-        hasDetail && '@container',
+        // A panel or a message is as wide as the grid.
+        (hasDetail || !!loadMore || rowCount === 0) && '@container',
       ),
       ...{ [COLUMN_LAYOUT]: '' },
       style: {
@@ -214,6 +226,13 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
               skeleton={skeleton}
               emptyState={emptyState}
             />
+          )}
+          {!isLoading && loadMore && (
+            <div role='row' className='min-w-(--columns-width)'>
+              <div role='gridcell' aria-colspan={columns.length}>
+                <div className='sticky start-0 w-[100cqi]'>{loadMore}</div>
+              </div>
+            </div>
           )}
         </>
       ),
@@ -272,8 +291,8 @@ function PlainBody({
           ))
         ) : (
           <div role='row'>
-            <div role='gridcell' aria-colspan={columnCount} className='h-24 p-2'>
-              {emptyState}
+            <div role='gridcell' aria-colspan={columnCount} className='min-h-24'>
+              <div className='sticky start-0 w-[100cqi] p-2'>{emptyState}</div>
             </div>
           </div>
         ),

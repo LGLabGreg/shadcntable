@@ -33,4 +33,13 @@ export function useLocale<TStrings extends object>(
 
 export const tableLocale = createLocaleSection('table', {
   noResults: 'No results.',
+  /** In place of the rows, when a search or a filter hides them all. */
+  clearFilters: 'Clear filters',
+  loadFailed: 'Could not load the rows.',
+  retry: 'Try again',
+  loadingMore: 'Loading more rows...',
+  loadMoreFailed: 'Could not load more rows.',
+  /** Heard after more rows load. `total` is there when the server counts them. */
+  rowsLoaded: (count: number, total?: number) =>
+    total === undefined ? `${count} rows loaded` : `${count} of ${total} rows loaded`,
 })
