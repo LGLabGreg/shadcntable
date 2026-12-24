@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/button'
 
 import { cn } from '@/lib/utils'
 
+import { sortingLocale } from './features/sorting'
 import { getColumnTitle, narrowFeatures } from './lib/features'
+import { useLocale } from './lib/locale'
 import type { DataTableColumn, WithFeatures } from './lib/types'
 
 type SortingFeatures = WithFeatures<'rowSortingFeature'>
@@ -21,17 +23,30 @@ interface DataTableSortIconProps<
   column: DataTableColumn<TFeatures, TData, TValue>
 }
 
-/** Shows which way a column is sorted. */
+/** Shows which way a column is sorted, and its place when several are. */
 export function DataTableSortIcon<
   TFeatures extends SortingFeatures,
   TData extends RowData,
   TValue extends CellData,
->({ column }: DataTableSortIconProps<TFeatures, TData, TValue>) {
+>(props: DataTableSortIconProps<TFeatures, TData, TValue>) {
   'use no memo'
-  const sorted = narrowFeatures<SortableColumn>(column).getIsSorted()
+  const column = narrowFeatures<SortableColumn>(props.column)
+  const locale = useLocale(sortingLocale)
+  const sorted = column.getIsSorted()
+  const place = column.getSortIndex() + 1
   const Icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ChevronsUpDown
 
-  return <Icon className='text-muted-foreground' />
+  return (
+    <>
+      <Icon className='text-muted-foreground' />
+      {sorted && column.table.atoms.sorting.get().length > 1 && (
+        <span className='text-xs text-muted-foreground tabular-nums'>
+          <span aria-hidden>{place}</span>
+          <span className='sr-only'>{locale.sortPlace(place)}</span>
+        </span>
+      )}
+    </>
+  )
 }
 
 interface DataTableSortHeaderProps<

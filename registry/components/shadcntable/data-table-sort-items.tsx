@@ -1,7 +1,7 @@
 'use client'
 
 import type { CellData, RowData } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ListPlus, X } from 'lucide-react'
 
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 
@@ -31,17 +31,28 @@ export function DataTableSortItems<
   const locale = useLocale(sortingLocale)
   if (!column.getCanSort()) return null
 
+  const sorted = column.getIsSorted()
+  const sortCount = column.table.atoms.sorting.get().length
+  // The other columns stay sorted when this one is among them.
+  const isOneOfSeveral = !!sorted && sortCount > 1
+
   return (
     <>
-      <DropdownMenuItem onSelect={() => column.toggleSorting(false)}>
+      <DropdownMenuItem onSelect={() => column.toggleSorting(false, isOneOfSeveral)}>
         <ArrowUp />
         {locale.sortAscending}
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => column.toggleSorting(true)}>
+      <DropdownMenuItem onSelect={() => column.toggleSorting(true, isOneOfSeveral)}>
         <ArrowDown />
         {locale.sortDescending}
       </DropdownMenuItem>
-      {column.getIsSorted() && (
+      {!sorted && sortCount > 0 && column.getCanMultiSort() && (
+        <DropdownMenuItem onSelect={() => column.toggleSorting(false, true)}>
+          <ListPlus />
+          {locale.addToSort}
+        </DropdownMenuItem>
+      )}
+      {sorted && (
         <DropdownMenuItem onSelect={() => column.clearSorting()}>
           <X />
           {locale.clearSorting}

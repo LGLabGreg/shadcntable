@@ -24,5 +24,7 @@ export const sorting = {
 export const sortingLocale = createLocaleSection('sorting', {
   sortAscending: 'Sort ascending',
   sortDescending: 'Sort descending',
+  addToSort: 'Add to sort',
   clearSorting: 'Clear sorting',
+  sortPlace: (place: number) => `Sort ${place}`,
 })
