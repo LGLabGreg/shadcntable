@@ -12,6 +12,7 @@ import { createColumnTests } from './column-tests.mjs'
 import { createFilterTests } from './filter-tests.mjs'
 import { createGroupTests } from './group-tests.mjs'
 import { createOrderTests } from './order-tests.mjs'
+import { createServerTests } from './server-tests.mjs'
 
 const { values: args } = parseArgs({
   options: { screenshots: { type: 'string' }, tree: { type: 'boolean' } },
@@ -101,6 +102,7 @@ const tests = {
   ...createFilterTests({ open, settle, checkAxe }),
   ...createGroupTests({ open, settle, near, checkAxe }),
   ...createCellTests({ open, settle, near, checkAxe }),
+  ...createServerTests({ open, settle, near, checkAxe }),
 
   async 'keeps the header and the pinned columns in place'() {
     for (const search of ['', 'dir=rtl', 'measure']) {

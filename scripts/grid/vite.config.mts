@@ -23,6 +23,7 @@ export default defineConfig({
         'filters.html',
         'groups.html',
         'rows.html',
+        'server.html',
         'test.html',
       ].map((page) => path.resolve(import.meta.dirname, 'app', page)),
     },
