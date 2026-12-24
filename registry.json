@@ -8,7 +8,7 @@
       "type": "registry:block",
       "title": "Data Table",
       "description": "A composable data table built on TanStack Table v9: sorting, filtering, global search, pagination, row selection and column visibility, client or server side.",
-      "dependencies": ["@tanstack/react-table@^9.2.4", "date-fns", "lucide-react"],
+      "dependencies": ["@tanstack/react-table@^9.3.7", "date-fns", "lucide-react"],
       "registryDependencies": [
         "button",
         "calendar",
