@@ -14,6 +14,7 @@ import {
 import { createSelectionColumn } from '@/registry/components/shadcntable/data-table-selection-column'
 import { filtering } from '@/registry/components/shadcntable/features/filtering'
 import type { FullFeatures } from '@/registry/components/shadcntable/features/full'
+import { grouping } from '@/registry/components/shadcntable/features/grouping'
 import { pinning } from '@/registry/components/shadcntable/features/pinning'
 import { search } from '@/registry/components/shadcntable/features/search'
 import { selection } from '@/registry/components/shadcntable/features/selection'
@@ -65,6 +66,7 @@ const orders = Array.from({ length: rowCount }, (_, index): Order => ({
 const sum = orders.reduce((total, order) => total + order.total, 0)
 
 const features = dataTableFeatures(
+  grouping,
   sorting,
   filtering,
   search,

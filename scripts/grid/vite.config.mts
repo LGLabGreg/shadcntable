@@ -16,8 +16,8 @@ export default defineConfig({
     outDir: path.resolve(repo, 'node_modules/.cache/grid-pages'),
     emptyOutDir: true,
     rollupOptions: {
-      input: ['bench.html', 'columns.html', 'rows.html', 'test.html'].map((page) =>
-        path.resolve(import.meta.dirname, 'app', page),
+      input: ['bench.html', 'columns.html', 'groups.html', 'rows.html', 'test.html'].map(
+        (page) => path.resolve(import.meta.dirname, 'app', page),
       ),
     },
   },

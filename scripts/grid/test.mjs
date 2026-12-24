@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util'
 
 import { openBrowser } from './browser.mjs'
 import { createColumnTests } from './column-tests.mjs'
+import { createGroupTests } from './group-tests.mjs'
 import { createOrderTests } from './order-tests.mjs'
 
 const { values: args } = parseArgs({
@@ -95,6 +96,7 @@ async function checkAxe(page, label) {
 const tests = {
   ...createColumnTests({ open, settle, near, checkAxe }),
   ...createOrderTests({ open, settle, near, checkAxe }),
+  ...createGroupTests({ open, settle, near, checkAxe }),
 
   async 'keeps the header and the pinned columns in place'() {
     for (const search of ['', 'dir=rtl', 'measure']) {
@@ -528,6 +530,30 @@ async function takeScreenshots(folder) {
     await page.mouse.move(from.x + 12, from.y + 12)
     await page.mouse.down()
     await page.mouse.move(from.x + 12, from.y + 100, { steps: 4 })
+    await settle(page)
+    await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    await page.close()
+  }
+  for (const [name, search] of Object.entries({
+    'groups-light': 'group=region,status',
+    'groups-grid': 'grid&group=region,status',
+    'groups-grid-dark': 'grid&group=region,status&dark',
+    'groups-grid-rtl': 'grid&group=region,status&dir=rtl',
+    'tree-light': 'tree',
+    'tree-grid-dark': 'grid&tree&dark',
+    'tree-grid-rtl': 'grid&tree&dir=rtl',
+    'detail-dark': 'detail&dark',
+    'detail-grid': 'grid&detail',
+    'detail-grid-rtl': 'grid&detail&dir=rtl',
+  })) {
+    const page = await open(search, 'groups')
+    for (const index of [1, 2]) {
+      await page
+        .getByRole('button', { name: /^Expand row/ })
+        .nth(index)
+        .click()
+    }
+    await page.evaluate(() => window.table.setRowSelection({ 'ORD-4': true }))
     await settle(page)
     await page.screenshot({ path: path.join(folder, `${name}.png`) })
     await page.close()
