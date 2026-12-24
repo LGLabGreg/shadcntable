@@ -5,6 +5,10 @@ import type { Product } from './harness'
 
 import { DataGrid } from '@/registry/components/shadcntable/data-grid'
 import { DataTableColumnFilter } from '@/registry/components/shadcntable/data-table-column-filter'
+import {
+  DataTableColumnMoveHandle,
+  DataTableMoveItems,
+} from '@/registry/components/shadcntable/data-table-column-order'
 import { DataTableFilterReset } from '@/registry/components/shadcntable/data-table-filter-reset'
 import {
   DataTableFullHeader,
@@ -12,6 +16,11 @@ import {
 } from '@/registry/components/shadcntable/data-table-full'
 import { DataTablePagination } from '@/registry/components/shadcntable/data-table-pagination'
 import { DataTablePinItems } from '@/registry/components/shadcntable/data-table-pinning'
+import {
+  DataTableRowMoveItems,
+  type createRowOrderColumn,
+} from '@/registry/components/shadcntable/data-table-row-order'
+import { DataTableRowPinItems } from '@/registry/components/shadcntable/data-table-row-pinning'
 import { DataTableSearch } from '@/registry/components/shadcntable/data-table-search'
 import type { createSelectionColumn } from '@/registry/components/shadcntable/data-table-selection-column'
 import { DataTableResizeHandle } from '@/registry/components/shadcntable/data-table-sizing'
@@ -21,6 +30,7 @@ import {
   DataTableHideItem,
   DataTableViewOptions,
 } from '@/registry/components/shadcntable/data-table-visibility'
+import { columnOrder } from '@/registry/components/shadcntable/features/column-order'
 import { filtering } from '@/registry/components/shadcntable/features/filtering'
 import type { fullFeatures } from '@/registry/components/shadcntable/features/full'
 import {
@@ -28,6 +38,7 @@ import {
   paginationLocale,
 } from '@/registry/components/shadcntable/features/pagination'
 import { pinning } from '@/registry/components/shadcntable/features/pinning'
+import { rowPinning } from '@/registry/components/shadcntable/features/row-pinning'
 import { search } from '@/registry/components/shadcntable/features/search'
 import { selection } from '@/registry/components/shadcntable/features/selection'
 import { sizing } from '@/registry/components/shadcntable/features/sizing'
@@ -46,6 +57,7 @@ import {
 import type {
   DataTableColumn,
   DataTableInstance,
+  DataTableRow,
 } from '@/registry/components/shadcntable/lib/types'
 
 // `pnpm typecheck` checks this file. The functions are never called: each
@@ -60,8 +72,11 @@ const selectable = dataTableFeatures(selection)
 const hideable = dataTableFeatures(visibility)
 const resizable = dataTableFeatures(sizing)
 const pinnable = dataTableFeatures(pinning)
+const movable = dataTableFeatures(columnOrder)
+const rowPinnable = dataTableFeatures(rowPinning)
 
 type Table<TFeatures extends object> = DataTableInstance<TFeatures, Product>
+type Row<TFeatures extends object> = DataTableRow<TFeatures, Product>
 type NameColumn<TFeatures extends object> = DataTableColumn<TFeatures, Product, string>
 
 describe('components need their feature', () => {
@@ -112,6 +127,7 @@ describe('components need their feature', () => {
         hideColumn: NameColumn<typeof hideable>,
         sizeColumn: NameColumn<typeof resizable>,
         pinColumn: NameColumn<typeof pinnable>,
+        moveColumn: NameColumn<typeof movable>,
       ) => [
         // @ts-expect-error needs `sorting`
         <DataTableSortHeader key={0} column={column} />,
@@ -135,8 +151,34 @@ describe('components need their feature', () => {
         <DataTablePinItems key={11} column={sizeColumn} />,
         <DataTableResizeHandle key={12} column={sizeColumn} />,
         <DataTablePinItems key={13} column={pinColumn} />,
+        // @ts-expect-error needs `columnOrder`
+        <DataTableColumnMoveHandle key={14} column={column} />,
+        // @ts-expect-error needs `columnOrder`
+        <DataTableMoveItems key={15} column={column} />,
+        <DataTableColumnMoveHandle key={16} column={moveColumn} />,
+        <DataTableMoveItems key={17} column={moveColumn} />,
       ],
     ).toBeFunction()
+  })
+
+  it('row components', () => {
+    expectTypeOf(
+      (
+        row: Row<typeof base>,
+        pinRow: Row<typeof rowPinnable>,
+        save: (data: Product[]) => void,
+        saveOther: (data: string[]) => void,
+      ) => [
+        // @ts-expect-error needs `rowPinning`
+        <DataTableRowPinItems key={0} row={row} />,
+        <DataTableRowPinItems key={1} row={pinRow} />,
+        <DataTableRowMoveItems key={2} row={row} onOrderChange={save} />,
+        // @ts-expect-error gets the data of the table
+        <DataTableRowMoveItems key={3} row={row} onOrderChange={saveOther} />,
+      ],
+    ).toBeFunction()
+    // Moving rows needs no feature.
+    expectTypeOf<typeof createRowOrderColumn<typeof base, Product>>().toBeFunction()
   })
 
   it('the selection column', () => {

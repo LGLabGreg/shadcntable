@@ -5,3 +5,5 @@ export const CELL_FOCUS = 'focus:outline-2 focus:-outline-offset-2 focus:outline
 
 // `h-10` and a border.
 export const HEADER_ROW_HEIGHT = 41
+
+export const PINNED_ROWS = 'sticky z-10 min-w-(--columns-width) bg-background'

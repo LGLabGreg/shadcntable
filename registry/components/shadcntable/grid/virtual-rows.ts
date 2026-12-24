@@ -46,6 +46,7 @@ export function createVirtualRows(
   let scroller: HTMLElement | undefined
   let hasHeight = false
   let updating = false
+  let kept = initial.keptRow()
   let shown: readonly VirtualRow[] | undefined
 
   const virtualizer = createVirtualizer({
@@ -59,14 +60,14 @@ export function createVirtualRows(
       return headerHeight
     },
     keep() {
-      const kept = [options.keptRow()]
+      const rows = [options.keptRow()]
       // On the server, and in tests without a layout, nothing has a height yet.
       // Reading a height makes the browser lay out the page, so stop once there is one.
       hasHeight ||= !!scroller?.clientHeight
       if (!hasHeight) {
-        for (let index = 0; index < options.initialCount; index++) kept.push(index)
+        for (let index = 0; index < options.initialCount; index++) rows.push(index)
       }
-      return kept
+      return rows
     },
   })
   const listeners = new Set<() => void>()
@@ -79,7 +80,10 @@ export function createVirtualRows(
     update(next) {
       const previous = options
       options = next
+      const keptBefore = kept
+      kept = next.keptRow()
       const moved =
+        kept !== keptBefore ||
         next.count !== previous.count ||
         next.rowHeight !== previous.rowHeight ||
         (next.measured && next.getRowId !== previous.getRowId)

@@ -6,8 +6,8 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
-  type RefObject,
   memo,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -30,7 +30,7 @@ import {
 } from './cell-redraws'
 import { type GridModel, placeKey } from './model'
 import type { GridPrimitive } from './primitive'
-import { CELL_FOCUS, HEADER_ROW_HEIGHT, ROW_LAYOUT } from './styles'
+import { CELL_FOCUS, HEADER_ROW_HEIGHT, PINNED_ROWS, ROW_LAYOUT } from './styles'
 import { type VirtualRows, createVirtualRows } from './virtual-rows'
 
 type OptionalRow<TData extends RowData> = Partial<
@@ -61,8 +61,11 @@ interface GridBodyProps<
   api: GridApi
   table: DataTableInstance<TFeatures, TData>
   model: GridModel
+  /** All rows: pinned to the top, not pinned, pinned to the bottom. */
+  rows: DataTableRow<TFeatures, TData>[]
+  topCount: number
+  bottomCount: number
   columns: LayoutColumn[]
-  headerRef: RefObject<HTMLDivElement | null>
   isVirtual: boolean
   onRowClick: ((row: DataTableRow<TFeatures, TData>) => void) | undefined
 }
@@ -73,7 +76,9 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
   ...props
 }: GridBodyProps<TFeatures, TData>) {
   'use no memo'
-  const { primitive, table, model, columns, rowHeight, measureRows } = props
+  const { primitive, table, model, rows, topCount, columns, rowHeight, measureRows } =
+    props
+  const bottomStart = rows.length - props.bottomCount
   const latestOnRowClick = useRef(onRowClick)
   useLayoutEffect(() => {
     latestOnRowClick.current = onRowClick
@@ -87,7 +92,6 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
   const options = isSameOptions(drawnOptions, drawn) ? drawnOptions : drawn
   if (options !== drawnOptions) setDrawnOptions(options)
 
-  const rows = table.getRowModel().rows
   const getRedraw = getColumnRedraws(table)
   const redraws = columns.map(({ id }) => getRedraw(table.getColumn(id)?.columnDef.cell))
   const shared = {
@@ -118,82 +122,131 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
     )
   }
 
-  return isVirtual ? (
-    <VirtualBody {...props} renderRow={renderRow} />
-  ) : (
-    <StaticBody {...props} count={rows.length} renderRow={renderRow} />
+  const renderRows = (from: number, to: number) =>
+    Array.from({ length: to - from }, (_, index) => renderRow(from + index))
+  const Body = isVirtual ? VirtualBody : StaticBody
+
+  return (
+    <>
+      {topCount > 0 && (
+        <div
+          role='rowgroup'
+          className={PINNED_ROWS}
+          style={{ top: model.headers.length * HEADER_ROW_HEIGHT }}
+        >
+          {renderRows(0, topCount)}
+        </div>
+      )}
+      <Body
+        {...props}
+        count={bottomStart - topCount}
+        renderRow={(index, start, measure) => renderRow(topCount + index, start, measure)}
+      />
+      {props.bottomCount > 0 && (
+        <div
+          role='rowgroup'
+          // Its border covers the one of the last row above it.
+          className={cn(PINNED_ROWS, 'bottom-0 -mt-px border-t [&>:last-child]:border-0')}
+        >
+          {renderRows(bottomStart, rows.length)}
+        </div>
+      )}
+    </>
   )
 }
 
-interface VirtualBodyProps extends RowOptions {
+interface BodyProps extends RowOptions {
   primitive: GridPrimitive
   api: GridApi
   model: GridModel
-  headerRef: RefObject<HTMLDivElement | null>
-  renderRow: (index: number, start: number, measure?: VirtualRows['measure']) => ReactNode
+  topCount: number
+  /** How many rows aren't pinned. `renderRow` counts from the first of them. */
+  count: number
+  renderRow: (
+    index: number,
+    start?: number,
+    measure?: VirtualRows['measure'],
+  ) => ReactNode
 }
 
 function VirtualBody({
   primitive,
   api,
   model,
-  headerRef,
+  topCount,
+  count,
   renderRow,
   rowHeight,
   measureRows,
-}: VirtualBodyProps) {
+}: BodyProps) {
   'use no memo'
   const ref = useRef<HTMLDivElement>(null)
+  const firstRow = model.headers.length + topCount
+  const getRowId = useCallback(
+    (index: number) => model.getRowId(topCount + index),
+    [model, topCount],
+  )
   const options = {
-    count: model.rowCount,
-    getRowId: model.getRowId,
+    count,
+    getRowId,
     rowHeight,
     measured: measureRows,
     overscan: OVERSCAN,
     keptRow() {
       const active = api.getActive()
       // The first cell has the Tab stop until the grid is entered.
-      return active ? model.rowIndex(active.rowId) - model.headers.length : 0
+      const index = active ? model.rowIndex(active.rowId) - firstRow : 0
+      return index < count ? index : -1
     },
     initialCount: Math.ceil(INITIAL_HEIGHT / rowHeight) + OVERSCAN,
   }
   const [virtual] = useState(() =>
-    createVirtualRows(options, model.headers.length * HEADER_ROW_HEIGHT),
+    createVirtualRows(
+      options,
+      model.headers.length * HEADER_ROW_HEIGHT + topCount * rowHeight,
+    ),
   )
   virtual.update(options)
+  // A row knows its place among all rows. The virtual list starts after the pinned ones.
+  const measure = useCallback<VirtualRows['measure']>(
+    (index, element) => virtual.measure(index - topCount, element),
+    [virtual, topCount],
+  )
+  const hasTopRows = topCount > 0
   const visible = useSyncExternalStore(virtual.subscribe, virtual.rows, virtual.rows)
 
   useLayoutEffect(() => {
-    const scroller = ref.current?.parentElement
-    const header = headerRef.current
-    if (!scroller || !header) return undefined
-    const measureHeader = () => virtual.setHeaderHeight(header.offsetHeight)
-    measureHeader()
-    const observer = new ResizeObserver(measureHeader)
+    const body = ref.current
+    const scroller = body?.parentElement
+    if (!scroller) return undefined
+    // The header, and the rows pinned to the top.
+    const measureAbove = () => virtual.setHeaderHeight(body.offsetTop)
+    measureAbove()
+    const observer = new ResizeObserver(measureAbove)
+    const [header, topRows] = scroller.children
     observer.observe(header)
+    if (hasTopRows) observer.observe(topRows)
     const disconnect = virtual.connect(scroller)
     return () => {
       observer.disconnect()
       disconnect()
     }
-  }, [virtual, headerRef])
+  }, [virtual, hasTopRows])
 
   useLayoutEffect(() => {
     api.setView({
       scroller: ref.current?.parentElement ?? undefined,
       scrollToRow(index) {
-        virtual.scrollToRow(index)
+        const row = index - topCount
+        // Pinned rows are always in view.
+        if (row < 0 || row >= count) return
+        virtual.scrollToRow(row)
         // Renders the row even if nothing scrolled, so it can take focus.
         virtual.refresh()
       },
-      pageSize: () =>
-        pageSize(
-          ref.current?.parentElement,
-          headerRef.current?.offsetHeight ?? 0,
-          rowHeight,
-        ),
+      pageSize: () => pageSize(ref.current, rowHeight),
     })
-  }, [api, virtual, headerRef, rowHeight])
+  }, [api, virtual, topCount, count, rowHeight])
 
   return usePart(
     primitive,
@@ -204,28 +257,13 @@ function VirtualBody({
       className: 'relative min-w-(--columns-width)',
       style: { height: virtual.size() },
       children: visible.map(({ index, start }) =>
-        renderRow(index, start, measureRows ? virtual.measure : undefined),
+        renderRow(index, start, measureRows ? measure : undefined),
       ),
     },
   )
 }
 
-interface StaticBodyProps extends RowOptions {
-  primitive: GridPrimitive
-  api: GridApi
-  count: number
-  headerRef: RefObject<HTMLDivElement | null>
-  renderRow: (index: number) => ReactNode
-}
-
-function StaticBody({
-  primitive,
-  api,
-  count,
-  headerRef,
-  renderRow,
-  rowHeight,
-}: StaticBodyProps) {
+function StaticBody({ primitive, api, count, renderRow, rowHeight }: BodyProps) {
   'use no memo'
   const ref = useRef<HTMLDivElement>(null)
 
@@ -234,14 +272,9 @@ function StaticBody({
       scroller: ref.current?.parentElement ?? undefined,
       // The browser scrolls to a rendered row when it gets focus.
       scrollToRow: () => {},
-      pageSize: () =>
-        pageSize(
-          ref.current?.parentElement,
-          headerRef.current?.offsetHeight ?? 0,
-          rowHeight,
-        ),
+      pageSize: () => pageSize(ref.current, rowHeight),
     })
-  }, [api, headerRef, rowHeight])
+  }, [api, rowHeight])
 
   return usePart(
     primitive,
@@ -255,14 +288,12 @@ function StaticBody({
   )
 }
 
-function pageSize(
-  scroller: HTMLElement | null | undefined,
-  headerHeight: number,
-  rowHeight: number,
-) {
-  const height = (scroller?.clientHeight ?? 0) - headerHeight
+function pageSize(body: HTMLElement | null, rowHeight: number) {
+  const height = body?.parentElement?.clientHeight ?? 0
+  const above = body?.offsetTop ?? 0
+  const below = body?.nextElementSibling?.clientHeight ?? 0
   // One row stays in view, to keep the place.
-  return Math.max(1, Math.floor(height / rowHeight) - 1)
+  return Math.max(1, Math.floor((height - above - below) / rowHeight) - 1)
 }
 
 interface GridRowProps<TFeatures extends TableFeatures, TData extends RowData>
@@ -332,7 +363,7 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
       ref,
       'aria-rowindex': rowIndex,
       'aria-selected': isSelected,
-      ...{ 'data-state': isSelected ? 'selected' : undefined },
+      ...{ 'data-row-id': row.id, 'data-state': isSelected ? 'selected' : undefined },
       className: cn(
         ROW_LAYOUT,
         'group/row border-b hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted',

@@ -52,6 +52,11 @@
           "target": "@components/shadcntable/lib/locale.ts"
         },
         {
+          "path": "registry/components/shadcntable/lib/rows.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/rows.ts"
+        },
+        {
           "path": "registry/components/shadcntable/lib/types.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/lib/types.ts"
@@ -282,6 +287,112 @@
       ]
     },
     {
+      "name": "data-table-reorder",
+      "type": "registry:block",
+      "title": "Data Table Reorder",
+      "description": "The handle that column order and row order share.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/reorder.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/reorder.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-column-order",
+      "type": "registry:block",
+      "title": "Data Table Column Order",
+      "description": "Columns that move by drag, by keyboard or from the column header menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-reorder.json",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-column-order.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-column-order.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/column-order.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/column-order.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-row-order",
+      "type": "registry:block",
+      "title": "Data Table Row Order",
+      "description": "A handle column that moves rows by drag or keyboard, with items for a row menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-reorder.json",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-row-order.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-row-order.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/row-order.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/row-order.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-row-pinning",
+      "type": "registry:block",
+      "title": "Data Table Row Pinning",
+      "description": "Rows that stay in view at the top or bottom, with items for a row menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-row-pinning.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-row-pinning.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/row-pinning.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/row-pinning.ts"
+        }
+      ]
+    },
+    {
       "name": "data-table-pagination",
       "type": "registry:block",
       "title": "Data Table Pagination",
@@ -492,6 +603,9 @@
         "https://shadcntable.com/r/data-table-visibility.json",
         "https://shadcntable.com/r/data-table-sizing.json",
         "https://shadcntable.com/r/data-table-pinning.json",
+        "https://shadcntable.com/r/data-table-column-order.json",
+        "https://shadcntable.com/r/data-table-row-order.json",
+        "https://shadcntable.com/r/data-table-row-pinning.json",
         "https://shadcntable.com/r/data-table-pagination.json",
         "https://shadcntable.com/r/data-table-selection.json",
         "https://shadcntable.com/r/data-table-search.json",

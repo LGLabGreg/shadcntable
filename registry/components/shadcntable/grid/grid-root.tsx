@@ -2,10 +2,11 @@
 
 import type { RowData, TableFeatures } from '@tanstack/react-table'
 import { usePart, usePrimitive } from '@ui-sdk/react/primitive'
-import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react'
 
 import { COLUMN_LAYOUT, getColumnLayout } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
+import { getRowSections } from '../lib/rows'
 import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
 import { getColumnsKey, getGridHeaders } from './columns'
 import { GridBody, type RowOptions } from './grid-body'
@@ -51,7 +52,6 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   ...label
 }: GridRootProps<TFeatures, TData>) {
   'use no memo'
-  const headerRef = useRef<HTMLDivElement>(null)
   useGridAnnouncements(table, isLoading)
 
   const layout = getColumnLayout(table)
@@ -59,7 +59,11 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   // Rows compare this, so it stays the same until a column moves.
   const columns = useStable(layout.columns, getColumnsKey)
   const headers = getGridHeaders(table)
-  const rows = table.getRowModel().rows
+  const { top, center, bottom } = getRowSections(table)
+  const rows = useMemo(
+    () => (top.length + bottom.length > 0 ? [...top, ...center, ...bottom] : center),
+    [top, center, bottom],
+  )
   const rowCount = isLoading ? 0 : rows.length
 
   const positions = useStable(
@@ -115,7 +119,11 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
       className:
         'relative isolate min-h-0 flex-1 overflow-auto [scroll-padding-inline:var(--columns-pinned-start)_var(--columns-pinned-end)]',
       ...{ [COLUMN_LAYOUT]: '' },
-      style: { ...variables, scrollPaddingTop: headers.length * HEADER_ROW_HEIGHT },
+      style: {
+        ...variables,
+        scrollPaddingTop: headers.length * HEADER_ROW_HEIGHT + top.length * rowHeight,
+        scrollPaddingBottom: bottom.length * rowHeight,
+      },
       children: (
         <>
           <GridHeader
@@ -123,7 +131,6 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
             table={table}
             headers={headers}
             columns={columns}
-            ref={headerRef}
           />
           {rowCount > 0 ? (
             <GridBody
@@ -131,8 +138,10 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
               api={grid.api}
               table={table}
               model={model}
+              rows={rows}
+              topCount={top.length}
+              bottomCount={bottom.length}
               columns={columns}
-              headerRef={headerRef}
               isVirtual={isVirtual}
               rowHeight={rowHeight}
               measureRows={measureRows}

@@ -8,7 +8,7 @@ const FOCUSABLE =
 const POPUP = '[popover], dialog'
 // Controls that use the arrow keys themselves.
 const TAKES_ARROWS =
-  'select, textarea, [contenteditable], input:not([type=checkbox], [type=button], [type=submit], [type=reset]), [aria-expanded=true], [role=combobox], [role=slider], [role=separator], [role=spinbutton], [role=radio], [role=tab], [role=textbox], [role=searchbox]'
+  '[data-slot=data-table-reorder-handle], select, textarea, [contenteditable], input:not([type=checkbox], [type=button], [type=submit], [type=reset]), [aria-expanded=true], [role=combobox], [role=slider], [role=separator], [role=spinbutton], [role=radio], [role=tab], [role=textbox], [role=searchbox]'
 const PRESSABLE =
   'button, summary, input[type=checkbox], input[type=button], input[type=submit], [role=button], [role=checkbox], [role=switch]'
 

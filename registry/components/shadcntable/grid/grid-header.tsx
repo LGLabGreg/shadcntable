@@ -2,7 +2,7 @@
 
 import type { Header, RowData, TableFeatures } from '@tanstack/react-table'
 import { usePart } from '@ui-sdk/react/primitive'
-import type { ComponentProps, ReactNode, Ref } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -28,7 +28,6 @@ interface GridHeaderProps<TFeatures extends TableFeatures, TData extends RowData
   table: DataTableInstance<TFeatures, TData>
   headers: ReturnType<typeof getGridHeaders<TFeatures, TData>>
   columns: LayoutColumn[]
-  ref: Ref<HTMLDivElement>
 }
 
 export function GridHeader<TFeatures extends TableFeatures, TData extends RowData>({
@@ -36,7 +35,6 @@ export function GridHeader<TFeatures extends TableFeatures, TData extends RowDat
   table,
   headers,
   columns,
-  ref,
 }: GridHeaderProps<TFeatures, TData>) {
   'use no memo'
   return usePart(
@@ -44,7 +42,6 @@ export function GridHeader<TFeatures extends TableFeatures, TData extends RowDat
     'header',
     {},
     {
-      ref,
       className: 'sticky top-0 z-20 min-w-(--columns-width) bg-background',
       children: headers.map(({ rowId, cells }, index) => (
         <HeaderRow key={rowId} primitive={primitive} rowId={rowId} index={index}>
@@ -122,6 +119,7 @@ function HeaderCell<TFeatures extends TableFeatures, TData extends RowData>({
         'aria-colspan': span > 1 ? span : undefined,
         'aria-sort': getAriaSort(header.column),
         children: <table.FlexRender header={header} />,
+        ...{ 'data-column-id': header.column.id },
       }}
     />
   )

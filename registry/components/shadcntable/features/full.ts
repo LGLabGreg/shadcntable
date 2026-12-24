@@ -1,7 +1,9 @@
 import { dataTableFeatures } from '../lib/features'
+import { columnOrder } from './column-order'
 import { filtering } from './filtering'
 import { pagination } from './pagination'
 import { pinning } from './pinning'
+import { rowPinning } from './row-pinning'
 import { search } from './search'
 import { selection } from './selection'
 import { sizing } from './sizing'
@@ -18,6 +20,8 @@ export const fullFeatures = dataTableFeatures(
   visibility,
   sizing,
   pinning,
+  columnOrder,
+  rowPinning,
 )
 
 export type FullFeatures = typeof fullFeatures

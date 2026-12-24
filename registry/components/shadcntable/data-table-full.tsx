@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react'
 
 import { DataTableColumnFilter } from './data-table-column-filter'
 import { DataTableColumnHeader } from './data-table-column-header'
+import { DataTableColumnMoveHandle, DataTableMoveItems } from './data-table-column-order'
 import { DataTableFilterReset } from './data-table-filter-reset'
 import { DataTablePinItems } from './data-table-pinning'
 import { DataTableSearch } from './data-table-search'
@@ -37,7 +38,7 @@ function getControls(instance: object) {
   }
 }
 
-/** A column header with sorting, pinning, hiding, resizing and the column's filter. */
+/** A column header with sorting, pinning, moving, hiding, resizing and the column's filter. */
 export function DataTableFullHeader<
   TFeatures extends FullFeatures,
   TData extends RowData,
@@ -59,12 +60,14 @@ export function DataTableFullHeader<
         <>
           <DataTableColumnFilter column={column} title={title} />
           <DataTableResizeHandle column={column} />
+          <DataTableColumnMoveHandle column={column} />
         </>
       }
       className={className}
     >
       {canSort && <DataTableSortItems column={column} />}
       {canPin && <DataTablePinItems column={column} />}
+      {(canSort || canPin || canHide) && <DataTableMoveItems column={column} />}
       {canHide && <DataTableHideItem column={column} />}
     </DataTableColumnHeader>
   )

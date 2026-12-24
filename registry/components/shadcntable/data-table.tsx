@@ -27,6 +27,7 @@ import {
 } from './lib/columns'
 import { narrowFeatures } from './lib/features'
 import { tableLocale, useLocale } from './lib/locale'
+import { getRowSections } from './lib/rows'
 import type {
   DataTableColumn,
   DataTableInstance,
@@ -89,7 +90,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
 }: DataTableProps<TFeatures, TData>) {
   'use no memo'
   const locale = useLocale(tableLocale)
-  const rows = table.getRowModel().rows
+  const { top, center, bottom } = getRowSections(table)
   const headerRows = getHeaderRows(table)
   // The last header row has the columns in the order they show in.
   const columnIds = headerRows.at(-1)?.cells.map(({ header }) => header.column.id) ?? []
@@ -98,7 +99,16 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
   const layout =
     'columnSizingFeature' in table.options.features ? getColumnLayout(table) : undefined
   // Shared borders don't move with a sticky cell, so each cell draws its own.
-  const isSeparate = layout !== undefined || stickyHeader !== undefined
+  const isSeparate =
+    layout !== undefined ||
+    stickyHeader !== undefined ||
+    'rowPinningFeature' in table.options.features
+  // Header cells are `h-10`. A row has any height, so this leaves enough for most.
+  const headerHeight = `${stickyHeader ? headerRows.length * 2.5 : 0}rem`
+  const scrollPadding = {
+    '--rows-pinned-top': `calc(${headerHeight} + ${top.length * 3}rem)`,
+    '--rows-pinned-bottom': `${bottom.length * 3}rem`,
+  }
   const cellClassName = cn(
     CELL_PADDING,
     isSeparate && 'border-b group-last/row:border-b-0',
@@ -125,6 +135,40 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     }
   }
 
+  const renderRow = (row: DataTableRow<TFeatures, TData>, pinned?: 'top' | 'bottom') => (
+    <TableRow
+      key={row.id}
+      data-row-id={row.id}
+      data-state={
+        narrowFeatures<OptionalRow<TData>>(row).getIsSelected?.() ? 'selected' : undefined
+      }
+      className={cn(isSeparate && 'group/row', onRowClick && 'cursor-pointer')}
+      tabIndex={onRowClick ? 0 : undefined}
+      onClick={onRowClick ? (event) => handleRowClick(event, row) : undefined}
+      onKeyDown={onRowClick ? (event) => handleRowKeyDown(event, row) : undefined}
+    >
+      {columnIds.map((id, index) => {
+        const cell = row.getAllCellsByColumnId()[id]
+        const pinnedColumn = layout && getPinnedProps(layout.columns, index)
+        return (
+          <TableCell
+            key={cell.id}
+            className={cn(
+              cellClassName,
+              pinned === 'top' && 'group-last/row:border-b',
+              pinned === 'bottom' && 'group-first/row:border-t',
+              pinnedColumn?.className,
+            )}
+            style={pinnedColumn?.style}
+            aria-colindex={layout && index + 1}
+          >
+            <table.FlexRender cell={cell} />
+          </TableCell>
+        )
+      })}
+    </TableRow>
+  )
+
   return (
     <div
       className={cn(
@@ -134,13 +178,13 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
         layout &&
           '*:data-[slot=table-container]:@container *:data-[slot=table-container]:[scroll-padding-inline:var(--columns-pinned-start)_var(--columns-pinned-end)]',
         stickyHeader === 'table' &&
-          'flex flex-col *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:scroll-pt-10',
+          'flex flex-col *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:scroll-pt-(--rows-pinned-top) *:data-[slot=table-container]:scroll-pb-(--rows-pinned-bottom)',
         // Anything that scrolls or hides would keep the header from the page.
         stickyHeader === 'page' &&
           'overflow-clip *:data-[slot=table-container]:overflow-visible',
         className,
       )}
-      style={{ ...layout?.variables, ...style }}
+      style={{ ...layout?.variables, ...(stickyHeader && scrollPadding), ...style }}
       aria-busy={isLoading || isFetching}
       {...(layout && { [COLUMN_LAYOUT]: '' })}
       {...props}
@@ -177,6 +221,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
                       pinned?.className,
                     )}
                     style={pinned?.style}
+                    data-column-id={isPlaceholder ? undefined : header.column.id}
                     aria-colindex={layout && start + 1}
                     aria-colspan={layout && span > 1 ? span : undefined}
                     aria-sort={getAriaSort(header.column)}
@@ -188,6 +233,11 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
             </TableRow>
           ))}
         </TableHeader>
+        {!isLoading && top.length > 0 && (
+          <TableBody className='sticky z-10 bg-background' style={{ top: headerHeight }}>
+            {top.map((row) => renderRow(row, 'top'))}
+          </TableBody>
+        )}
         <TableBody>
           {isLoading ? (
             Array.from({ length: skeletonRowCount }, (_, rowIndex) => (
@@ -203,38 +253,8 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
                 ))}
               </TableRow>
             ))
-          ) : rows.length > 0 ? (
-            rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-state={
-                  narrowFeatures<OptionalRow<TData>>(row).getIsSelected?.()
-                    ? 'selected'
-                    : undefined
-                }
-                className={cn(isSeparate && 'group/row', onRowClick && 'cursor-pointer')}
-                tabIndex={onRowClick ? 0 : undefined}
-                onClick={onRowClick ? (event) => handleRowClick(event, row) : undefined}
-                onKeyDown={
-                  onRowClick ? (event) => handleRowKeyDown(event, row) : undefined
-                }
-              >
-                {columnIds.map((id, index) => {
-                  const cell = row.getAllCellsByColumnId()[id]
-                  const pinned = layout && getPinnedProps(layout.columns, index)
-                  return (
-                    <TableCell
-                      key={cell.id}
-                      className={cn(cellClassName, pinned?.className)}
-                      style={pinned?.style}
-                      aria-colindex={layout && index + 1}
-                    >
-                      <table.FlexRender cell={cell} />
-                    </TableCell>
-                  )
-                })}
-              </TableRow>
-            ))
+          ) : top.length + center.length + bottom.length > 0 ? (
+            center.map((row) => renderRow(row))
           ) : (
             <TableRow>
               <TableCell colSpan={columnCount} className='h-24'>
@@ -252,6 +272,11 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
             </TableRow>
           )}
         </TableBody>
+        {!isLoading && bottom.length > 0 && (
+          <TableBody className='sticky bottom-0 z-10 bg-background'>
+            {bottom.map((row) => renderRow(row, 'bottom'))}
+          </TableBody>
+        )}
       </Table>
       {isFetching && !isLoading && (
         <div className='absolute inset-0 z-30 flex items-center justify-center bg-background/50'>
