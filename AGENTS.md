@@ -1,0 +1,69 @@
+# shadcntable
+
+A shadcn registry of data table components, plus the Next.js website that documents them. People install the components with the shadcn CLI and own the code.
+
+## Commands
+
+| Command               | What it does                                               |
+| --------------------- | ---------------------------------------------------------- |
+| `pnpm dev`            | Starts the website                                         |
+| `pnpm build`          | Builds the website                                         |
+| `pnpm test`           | Runs the tests (`pnpm test:coverage` adds coverage)        |
+| `pnpm typecheck`      | Generates the Next.js route types and runs `tsc`           |
+| `pnpm lint`           | Runs oxlint (`pnpm lint:fix` fixes)                        |
+| `pnpm format`         | Formats with oxfmt (`pnpm format:check` only checks)       |
+| `pnpm registry:build` | Writes `public/r` from `registry.json`. Commit the result. |
+| `pnpm changeset`      | Describes a change for the changelog                       |
+
+`pnpm dev` and `pnpm build` need `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_BASE_URL`, for example in `.env.local`. The build fails without `NEXT_PUBLIC_APP_URL`.
+
+## Where things are
+
+- `registry/components/shadcntable`: the components people install.
+- `components/ui`: shadcn components in the `ui-sdk-vega` style. Regenerate them with the shadcn CLI.
+- `app`, `components`, `content/docs`: the website.
+- `test`: the tests.
+
+## Project rules
+
+- This is a standalone project. Don't base decisions on other projects.
+- TanStack Table v9 handles the data. UI SDK (`@ui-sdk/react` and `@ui-sdk/core`) handles keyboard, cell ranges, editing, drag, virtual rows and the agent layer.
+- UI SDK only. Don't add Radix or Base UI.
+- Keep all grid-level `@ui-sdk` calls in one folder of the registry.
+- Every feature is opt-in and free.
+- No formula engine and no live multiplayer.
+- Everything merges into `feature/v1`. `main` only gets it after Greg's review.
+- An issue is done only when all of these pass: tests, type check, lint, a clean install into a new app, and a keyboard and screen reader check.
+
+## UI SDK pitfalls
+
+- Pin `@ui-sdk/core` and `@ui-sdk/react` to the same exact beta. `shadcn add` can write a caret range, so check `package.json` after you run it.
+- Keys pressed in a popup bubble to the grid through React's tree. Clicks do too.
+- Popups render in place, not in a portal. A popup in a header cell or row is inside the table's DOM:
+  - It inherits the table's styles, and selectors such as `[&_tr]:border-b` reach the calendar in it.
+  - A row click handler has to ignore events from `[popover]` elements.
+  - A test that queries `tbody` or `tr` can find the calendar's. Scope it to `[data-slot="table-body"]`.
+- `initialFocus` is skipped for popups that are mounted already open.
+- shadcn's UI SDK Slider draws every thumb at the first position.
+- In `Command`, `aria-selected` and `data-highlighted` mark the highlighted option. Use `data-checked` and `aria-checked` for the chosen ones.
+- `Select` uses `null` for no value, and needs `items` to show the label in server-rendered HTML.
+- `Calendar` takes ISO date strings, not `Date` objects. In range mode it reports a value only after the second day.
+- jsdom has no popover API. `vitest.setup.ts` stubs it.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

@@ -5,11 +5,19 @@ description: How to install shadcntable in your project
 
 ## Prerequisites
 
-This project assumes you have shadcn/ui installed in your project. If you haven't, follow the instructions on the shadcn website: <a className='underline' href='https://ui.shadcn.com/docs/installation' target='_blank'>https://ui.shadcn.com/docs/installation</a>
+You need a project with shadcn/ui on its UI SDK base. The components call the UI SDK versions of the shadcn components, so they don't type check on the Radix or Base UI base.
+
+```bash
+pnpm dlx shadcn@latest init --base ui-sdk
+```
+
+For framework setup, see the [shadcn/ui installation guide](https://ui.shadcn.com/docs/installation).
+
+[UI SDK](https://www.npmjs.com/package/@ui-sdk/react) is in beta. The command below installs `@ui-sdk/core` and `@ui-sdk/react` at `0.1.0-beta.26`, the version shadcntable is tested with. Some package managers save it with a caret (`^0.1.0-beta.26`). Remove the caret from both in your `package.json`, so an update can't move one to a different beta.
 
 ## Install shadcntable
 
-The following command will install the shadcntable components and utils in `/components/shadcntable`
+The following command will install the shadcntable components and utils in `/components/shadcntable`:
 
 ```bash
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table.json

@@ -5,7 +5,7 @@ description: Reference for the data table hook, components, column options and f
 
 ## Overview
 
-shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and shadcn/ui. The hook owns the table state. Each component takes the table instance, so you can place, restyle or replace them one by one.
+shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the UI SDK base of [shadcn/ui](https://ui.shadcn.com). The hook owns the table state. Each component takes the table instance, so you can place, restyle or replace them one by one.
 
 | Export                        | File                              | Purpose                                   |
 | ----------------------------- | --------------------------------- | ----------------------------------------- |
@@ -190,7 +190,7 @@ const selectedUsers = table.getSelectedRowModel().rows.map((row) => row.original
 <DataTable table={table} onRowClick={(row) => router.push(`/users/${row.original.id}`)} />
 ```
 
-A clickable row can take keyboard focus and responds to <kbd>Enter</kbd> and <kbd>Space</kbd>. Clicks on buttons, links, checkboxes and menu items inside the row don't count as row clicks.
+A clickable row can take keyboard focus and responds to <kbd>Enter</kbd> and <kbd>Space</kbd>. Clicks on buttons, links, checkboxes, menu items and open popovers inside the row don't count as row clicks.
 
 ## Loading states
 

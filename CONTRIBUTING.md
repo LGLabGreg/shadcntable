@@ -7,7 +7,8 @@ Please take a moment to review this document before submitting your first pull r
 ## About this repository
 
 - We use [pnpm](https://pnpm.io) for development.
-- We use [Turborepo](https://turbo.build/repo) as our build system.
+- The website is a [Next.js](https://nextjs.org) app, and the components ship as a [shadcn registry](https://ui.shadcn.com/docs/registry).
+- [TanStack Table](https://tanstack.com/table) v9 handles the data. UI SDK (`@ui-sdk/react` and `@ui-sdk/core`) handles interaction. We don't use Radix or Base UI.
 - We use [changesets](https://github.com/changesets/changesets) for managing releases.
 
 ## Structure
@@ -17,23 +18,28 @@ This repository is structured as follows:
 ```
 app
 components
+  └── ui
 content
+  └── docs
+public
+  └── r
 registry
-  └── shadcntable
-      ├── config
-      ├── contexts
-      ├── filters
-      ├── hooks
-      ├── types
-      └── utils
+  └── components
+      └── shadcntable
+          ├── filters
+          └── lib
+test
 ```
 
-| Path         | Description                              |
-| ------------ | ---------------------------------------- |
-| `app`        | The Next.js application for the website. |
-| `components` | The React components for the website.    |
-| `content`    | The content for the website.             |
-| `registry`   | The registry for the components.         |
+| Path                              | Description                                                   |
+| --------------------------------- | ------------------------------------------------------------- |
+| `app`                             | The Next.js routes for the website.                           |
+| `components`                      | The React components for the website. `ui` comes from shadcn. |
+| `content/docs`                    | The documentation pages, in MDX.                              |
+| `public/r`                        | The built registry. `pnpm registry:build` writes it.          |
+| `registry/components/shadcntable` | The source of the components that people install.             |
+| `registry.json`                   | The registry items, with their files and dependencies.        |
+| `test`                            | The tests.                                                    |
 
 ## Development
 
@@ -53,7 +59,9 @@ git clone https://github.com/your-username/shadcntable.git
 cd shadcntable
 ```
 
-### Create a new Branch
+### Create a new branch
+
+Branch off `feature/v1` and open your pull request into it. Version 1 is being built there.
 
 ```bash
 git checkout -b my-new-branch
@@ -67,7 +75,18 @@ pnpm install
 
 ### Run
 
-You can use the `pnpm dev` command to start the development process.
+The site needs its own URL. Create a `.env.local` file:
+
+```bash
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
+```
+
+Then start the website:
+
+```bash
+pnpm dev
+```
 
 ## Documentation
 
@@ -75,12 +94,15 @@ Documentation is written using [MDX](https://mdxjs.com). You can find the docume
 
 ## Components
 
-We use a registry system for developing components. You can find the source code for the components under `registry`. The components are organized by styles.
+We use a registry system for developing components. You can find the source code for the components under `registry/components/shadcntable`.
 
 When adding or modifying components, please ensure that:
 
+1. You add or update tests.
 2. You update the documentation.
-3. You run `pnpm registry:build` to update the registry.
+3. You list new files and npm packages in `registry.json`.
+4. You run `pnpm registry:build` and commit the changes in `public/r`. CI fails if they are out of date.
+5. You run `pnpm changeset` to describe the change.
 
 ## Commit Convention
 
@@ -124,4 +146,13 @@ Tests are written using [Vitest](https://vitest.dev). You can run all the tests 
 pnpm test
 ```
 
-Please ensure that the tests are passing when submitting a pull request. If you're adding new features, please include tests.
+CI also runs these checks:
+
+```bash
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm build
+```
+
+Please ensure that they all pass when submitting a pull request. If you're adding new features, please include tests.

@@ -8,6 +8,15 @@ A powerful, accessible, and fully customizable data table component for your Rea
 
 ![hero](public/opengraph-image.png)
 
+## Installation
+
+shadcntable needs shadcn/ui on its UI SDK base:
+
+```bash
+pnpm dlx shadcn@latest init --base ui-sdk
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table.json
+```
+
 ## Documentation
 
 Visit the [documentation](https://shadcntable.com/docs/getting-started/installation) to get started.
