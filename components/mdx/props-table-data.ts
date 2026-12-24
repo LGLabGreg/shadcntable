@@ -298,7 +298,7 @@ export const propsTables = {
       name: 'options',
       type: 'FilterOption[]',
       description:
-        'Choices of selectFilter and multiSelectFilter, where they are required: { label, value, icon? }.',
+        'Choices of selectFilter and multiSelectFilter: { label, value, icon? }. Without them, the choices are the values that the faceting feature counts.',
     },
     {
       name: 'debounceMs',

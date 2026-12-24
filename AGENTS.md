@@ -44,7 +44,7 @@ A shadcn registry of data table components, plus the Next.js website that docume
 
 1. Export a fragment (TanStack features, row models, functions) and a `createLocaleSection` from `features/<name>.ts`. Don't edit the base: `data-table` must not import a feature.
 2. Constrain components with `WithFeatures<'...'>`, and read the instance inside with `narrowFeatures`. Don't cast anywhere else.
-3. A component that reads a table or column needs `'use no memo'`.
+3. A component that reads a table or column needs `'use no memo'`. Its methods use `this`, so don't destructure them.
 4. Import other shadcntable files with relative paths, and shadcn files with `@/components/ui/*` and `@/lib/utils`.
 5. Add an item to `registry.json`. Each file is in one item only, with the `target` `@components/shadcntable/<same path>`. Own `registryDependencies` are full `https://shadcntable.com/r/` URLs.
 6. Add the feature to `features/full.ts` and `data-table-full`, an example to `scripts/test-install/examples`, and type tests for a table without the feature.
@@ -82,6 +82,8 @@ A filter is a file in `filters` that returns `defineFilter(...)`. It needs no ch
   - A row click handler has to ignore events from `[popover]` elements.
   - A test that queries `tbody` or `tr` can find the calendar's. Scope it to `[data-slot="table-body"]`.
 - `initialFocus` is skipped for popups that are mounted already open.
+- A popover opened from code gives focus back to where it was, not to its trigger. Pass `finalFocus`.
+- `CommandEmpty` goes next to `CommandList`, not in it: a listbox can't hold a status message.
 - shadcn's UI SDK Slider draws every thumb at the first position.
 - In `Command`, `aria-selected` and `data-highlighted` mark the highlighted option. Use `data-checked` and `aria-checked` for the chosen ones.
 - `Select` uses `null` for no value, and needs `items` to show the label in server-rendered HTML.

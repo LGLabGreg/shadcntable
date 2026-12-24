@@ -33,6 +33,7 @@ shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the 
 | `DataTableSearch`                                    | `data-table-search.tsx`           | `data-table-search`        |
 | `DataTableColumnFilter`, `DataTableFilterInput`      | `data-table-column-filter.tsx`    | `data-table-filtering`     |
 | `DataTableFilterReset`                               | `data-table-filter-reset.tsx`     | `data-table-filtering`     |
+| `DataTableFilterBar`                                 | `data-table-filter-bar.tsx`       | `data-table-filter-bar`    |
 | `DataTableFullHeader`, `DataTableFullToolbar`        | `data-table-full.tsx`             | `data-table-full`          |
 
 ## Installation
@@ -231,54 +232,13 @@ Set `meta.filter` on a column to add a filter popover to its header. It takes th
 meta: { label: 'Status', filter: selectFilter({ title: 'Status', options }) }
 ```
 
-The filter also brings the function that matches rows. A `filterFn` you set on the column yourself takes precedence.
+See [filters](/docs/components/filters) for all of them and how to make your own, and the [filter bar](/docs/components/filter-bar) for a list of the active ones.
 
-<PropsTable id='filterOptions' />
+## Sorting by several columns
 
-| Function            | File                              | Input                | Filter value                 | Matches when                                          |
-| ------------------- | --------------------------------- | -------------------- | ---------------------------- | ----------------------------------------------------- |
-| `textFilter`        | `filters/text-filter.tsx`         | Debounced text input | `string`                     | The value contains the text, ignoring case            |
-| `selectFilter`      | `filters/select-filter.tsx`       | Single select        | `string \| number`           | The value equals the option                           |
-| `multiSelectFilter` | `filters/multi-select-filter.tsx` | Searchable checklist | `(string \| number)[]`       | The value, or any item of an array value, is selected |
-| `numberRangeFilter` | `filters/number-range-filter.tsx` | Min and max inputs   | `[min?, max?]`               | The value is within the range (inclusive)             |
-| `dateRangeFilter`   | `filters/date-range-filter.tsx`   | Range calendar       | `{ from?: Date, to?: Date }` | The date is within the range, whole days inclusive    |
+Once a column is sorted, the menu of the others has **Add to sort**, which sorts equal rows by that column too. Each sorted header then shows its place. A click with <kbd>Shift</kbd> on a `DataTableSortHeader` does the same.
 
-A missing end of a number or date range leaves that side open.
-
-### Custom filters
-
-`defineFilter` makes a filter from an input and the function that matches rows. `variant` is a name for it that can be saved, for example in a URL:
-
-```tsx
-import {
-  type FilterComponentProps,
-  defineFilter,
-} from '@/components/shadcntable/lib/filter'
-
-function AdultsCheckbox({ value, onChange }: FilterComponentProps<boolean>) {
-  return (
-    <Checkbox
-      aria-label='Adults only'
-      checked={value === true}
-      onCheckedChange={(checked) => onChange(checked === true || undefined)}
-    />
-  )
-}
-
-const adultsFilter = defineFilter({
-  variant: 'adults',
-  component: AdultsCheckbox,
-  filterFn: (row, columnId, adultsOnly: boolean) =>
-    !adultsOnly || row.getValue<number>(columnId) >= 18,
-})
-
-columnHelper.accessor('age', {
-  header: ({ column }) => <DataTableFullHeader column={column} />,
-  meta: { label: 'Age', filter: adultsFilter },
-})
-```
-
-Call `onChange(undefined)` to remove the filter. Other props of the component, and a `title` and `description` for the popover, go in the second argument of `defineFilter`.
+Set `enableMultiSort` to `false` to allow only one column, or `maxMultiSortColCount` to limit how many.
 
 ## Row selection
 

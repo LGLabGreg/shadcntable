@@ -39,6 +39,10 @@ const navigation: NavigationSectionItem[] = [
     items: [
       { title: 'DataTable', href: '/docs/components/data-table' },
       { title: 'DataGrid', href: '/docs/components/data-grid' },
+      { title: 'Filters', href: '/docs/components/filters' },
+      { title: 'Filter Bar', href: '/docs/components/filter-bar' },
+      { title: 'Filter Counts', href: '/docs/components/filter-counts' },
+      { title: 'Fuzzy Search', href: '/docs/components/fuzzy-search' },
       { title: 'Column Sizing', href: '/docs/components/column-sizing' },
       { title: 'Column Pinning', href: '/docs/components/column-pinning' },
       { title: 'Column Order', href: '/docs/components/column-order' },

@@ -142,3 +142,4 @@ function ServerSideTable() {
 - Reset `pageIndex` when the search changes, or the user can end up past the last page of results.
 - `useDeferredValue` keeps typing responsive without a debounce. Swap in a debounce to send fewer requests.
 - Keep the empty fallback (`EMPTY_ROWS`) at module scope. A new `[]` on every render would make the table recompute its rows.
+- Column filters can show counts from your server too. See [filter counts](/docs/components/filter-counts#counts-from-your-server).

@@ -1,0 +1,71 @@
+---
+title: Filter counts
+description: Show how many rows match each filter option, and the lowest and highest number
+---
+
+## Overview
+
+The `faceting` feature gives every filter the number of rows behind each option, and the lowest and highest number of the column. The counts follow the other active filters.
+
+This table shows the paid orders. Open the filter of City, Status or Total:
+
+<ComponentPreview>
+  <FilterCountsDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-faceting.json
+```
+
+## Usage
+
+Add the feature next to `filtering`. The filters need no change:
+
+```tsx
+import { faceting } from '@/components/shadcntable/features/faceting'
+import { filtering } from '@/components/shadcntable/features/filtering'
+
+const features = dataTableFeatures(filtering, faceting)
+```
+
+With it, `selectFilter` and `multiSelectFilter` need no `options`. They list the values in the rows:
+
+```tsx
+meta: { label: 'City', filter: multiSelectFilter() }
+```
+
+Pass `options` to choose the labels, icons and order.
+
+## Counts from your server
+
+A table with `manualFiltering` or `manualPagination` has only some of the rows, so it counts nothing itself. Pass the numbers from your server in the table's `meta`, by column id:
+
+```tsx
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  manualFiltering: true,
+  meta: {
+    facets: {
+      status: {
+        counts: [
+          { value: 'shipped', count: 1204 },
+          { value: 'pending', count: 87 },
+        ],
+      },
+      total: { min: 4, max: 12_900 },
+    },
+  },
+})
+```
+
+Numbers in `facets` replace the table's own for that column.
+
+## In your own filter
+
+A [custom filter](/docs/components/filters#custom-filters) gets them in its `facets` prop: `{ counts?, min?, max? }`.
+
+In nested data, the counts include the parent rows and the rows below them.

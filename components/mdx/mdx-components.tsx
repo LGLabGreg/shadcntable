@@ -1,6 +1,12 @@
 import Image from 'next/image'
 import { Children, isValidElement } from 'react'
 
+import {
+  FilterBarDemo,
+  FilterCountsDemo,
+  FiltersDemo,
+  FuzzySearchDemo,
+} from '@/components/filter-demos'
 import { GridDemo } from '@/components/grid-demo'
 import { DetailDemo, GroupingDemo, TotalsDemo, TreeDemo } from '@/components/group-demos'
 import { CodeBlock } from '@/components/mdx/code-block'
@@ -220,6 +226,10 @@ export function createMdxComponents() {
     ),
     ColumnOrderDemo,
     DetailDemo,
+    FilterBarDemo,
+    FilterCountsDemo,
+    FiltersDemo,
+    FuzzySearchDemo,
     GridDemo,
     GroupingDemo,
     PinningDemo,
