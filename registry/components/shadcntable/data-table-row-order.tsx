@@ -28,7 +28,10 @@ type ColumnFeatures = WithFeatures<
   | 'rowSortingFeature'
 >
 type OptionalState = Partial<
-  DataTableInstance<WithFeatures<'rowSortingFeature'>, RowData>['state']
+  DataTableInstance<
+    WithFeatures<'columnGroupingFeature' | 'rowSortingFeature'>,
+    RowData
+  >['state']
 >
 
 interface RowOrderOptions<TData extends RowData> {
@@ -54,7 +57,9 @@ function useRowOrder<TFeatures extends TableFeatures, TData extends RowData>({
   // Rows inside another row stay there, and pinned rows have an order of their own.
   const getRows = () => getRowSections(table).center.filter(({ depth }) => depth === 0)
   const getIndex = () => getRows().findIndex(({ id }) => id === row.id)
-  const isSorted = !!narrowFeatures<OptionalState>(table.store.get()).sorting?.length
+  const { grouping, sorting } = narrowFeatures<OptionalState>(table.store.get())
+  // Neither shows the rows in the order of `data`.
+  const isSorted = !!sorting?.length || !!grouping?.length
 
   return {
     locale,

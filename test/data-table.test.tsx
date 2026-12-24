@@ -335,13 +335,14 @@ describe('DataTable sorting', () => {
     expect(getRenderedNames()).toEqual(products.map((product) => product.name))
   })
 
-  it('renders a plain title for columns that cannot sort, pin, hide or filter', () => {
+  it('renders a plain title for columns that cannot sort, group, pin, hide or filter', () => {
     const staticColumns = columnHelper.columns([
       columnHelper.accessor('name', {
         header: ({ column }) => <DataTableFullHeader column={column} title='Name' />,
         enableSorting: false,
         enableHiding: false,
         enablePinning: false,
+        enableGrouping: false,
       }),
     ])
     render(<TestTable columns={staticColumns} data={products} />)

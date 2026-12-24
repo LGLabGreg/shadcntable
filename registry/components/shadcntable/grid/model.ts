@@ -1,7 +1,7 @@
 /** A cell named by its row and column, so it stays the same cell after a sort. */
 export interface GridPlace {
   rowId: string
-  /** The first column, for a header above several. */
+  /** The first column, for a cell that covers several. */
   columnId: string
 }
 
@@ -19,6 +19,8 @@ export interface GridModelSource {
   headers: { rowId: string; cells: GridHeader[] }[]
   rowCount: number
   getRowId: (index: number) => string
+  /** Whether one cell fills the row, as in a detail panel. */
+  isDetail: (index: number) => boolean
   columnIds: string[]
   /** Pixels taken by the pinned columns on each side. */
   pinnedStart: number
@@ -33,8 +35,9 @@ export interface GridModelSource {
 export interface GridModel extends GridModelSource {
   rowIndex: (rowId: string) => number
   columnIndex: (columnId: string) => number
-  headerAt: (row: number, column: number) => GridHeader | undefined
-  /** The place at a position, or the header that covers it. */
+  /** The header or detail panel at a position, with the columns it covers. */
+  spanAt: (row: number, column: number) => GridHeader | undefined
+  /** The place at a position, or the cell that covers it. */
   placeAt: (row: number, column: number) => GridPlace | null
   rowIdAt: (row: number) => string | undefined
   totalRows: number
@@ -46,7 +49,8 @@ export const headerRowId = (id: string) => `header:${id}`
 export const placeKey = (rowId: string, columnId: string) => `${rowId}|${columnId}`
 
 export function createGridModel(source: GridModelSource): GridModel {
-  const { headers, rowCount, getRowId, columnIds } = source
+  const { headers, rowCount, getRowId, isDetail, columnIds } = source
+  const detail = { start: 0, span: columnIds.length, isPlaceholder: false }
   // Built on first use, since it reads every row.
   let rowIndexes: Map<string, number> | undefined
 
@@ -66,17 +70,20 @@ export function createGridModel(source: GridModelSource): GridModel {
       return index === undefined ? -1 : headers.length + index
     },
     columnIndex: (columnId) => columnIds.indexOf(columnId),
-    headerAt: (row, column) =>
-      headers[row]?.cells.find(
+    spanAt(row, column) {
+      const index = row - headers.length
+      if (index >= 0) return index < rowCount && isDetail(index) ? detail : undefined
+      return headers[row]?.cells.find(
         ({ start, span }) => column >= start && column < start + span,
-      ),
+      )
+    },
     rowIdAt(row) {
       if (row < 0 || row >= model.totalRows) return undefined
       return headers[row]?.rowId ?? getRowId(row - headers.length)
     },
     placeAt(row, column) {
       const rowId = model.rowIdAt(row)
-      const columnId = columnIds[model.headerAt(row, column)?.start ?? column]
+      const columnId = columnIds[model.spanAt(row, column)?.start ?? column]
       return rowId === undefined || columnId === undefined ? null : { rowId, columnId }
     },
   }

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-grouping",
+  "title": "Data Table Grouping",
+  "description": "Rows in groups that open, with the totals of each group.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "https://shadcntable.com/r/data-table-expanding.json",
+    "https://shadcntable.com/r/data-table-totals.json",
+    "dropdown-menu"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-grouping.tsx",
+      "content": "'use client'\n\nimport {\n  type Cell,\n  type CellData,\n  type RowData,\n  type TableFeatures,\n  flexRender,\n} from '@tanstack/react-table'\nimport { announce } from '@ui-sdk/core'\nimport { Group, Ungroup } from 'lucide-react'\n\nimport { DropdownMenuItem } from '@/components/ui/dropdown-menu'\n\nimport { DataTableExpandAllItem, DataTableExpandCell } from './data-table-expanding'\nimport { getColumnTitle, narrowFeatures } from './lib/features'\nimport { createLocaleSection, useLocale } from './lib/locale'\nimport type { DataTableColumn, DataTableRow, WithFeatures } from './lib/types'\n\ntype GroupingFeatures = WithFeatures<'columnGroupingFeature' | 'rowExpandingFeature'>\n\nexport const groupingLocale = createLocaleSection('grouping', {\n  group: 'Group by this column',\n  ungroup: 'Ungroup',\n  /** Heard after the number of rows next to a group. */\n  rowCount: (count: number) => (count === 1 ? 'row' : 'rows'),\n  /** Heard after a change. `columns` holds the titles of the grouped columns. */\n  grouped: (columns: string[]) => `Grouped by ${columns.join(', then ')}`,\n  ungrouped: 'Grouping cleared',\n})\n\ninterface GroupCellProps {\n  cell: Cell<TableFeatures, RowData>\n}\n\n/** The value and size of a group, with the button that opens it. */\nexport function GroupCell({ cell }: GroupCellProps) {\n  'use no memo'\n  const locale = useLocale(groupingLocale)\n  const row = narrowFeatures<DataTableRow<GroupingFeatures, RowData>>(cell.row)\n  const { length: count } = narrowFeatures<{ leafRows: unknown[] }>(row).leafRows\n\n  return (\n    // Each level has a column of its own, so it isn't indented.\n    <DataTableExpandCell row={row} indent={0}>\n      {flexRender(cell.column.columnDef.cell, cell.getContext())}{' '}\n      <span className='text-muted-foreground tabular-nums'>\n        {count} <span className='sr-only'>{locale.rowCount(count)}</span>\n      </span>\n    </DataTableExpandCell>\n  )\n}\n\ninterface DataTableGroupItemsProps<\n  TFeatures extends GroupingFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n> {\n  column: DataTableColumn<TFeatures, TData, TValue>\n}\n\n/** Group items for the menu of a `DataTableColumnHeader`. */\nexport function DataTableGroupItems<\n  TFeatures extends GroupingFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n>(props: DataTableGroupItemsProps<TFeatures, TData, TValue>) {\n  'use no memo'\n  const column = narrowFeatures<DataTableColumn<GroupingFeatures, RowData>>(props.column)\n  const locale = useLocale(groupingLocale)\n  if (!column.getCanGroup()) return null\n  const isGrouped = column.getIsGrouped()\n\n  const toggle = () => {\n    column.toggleGrouping()\n    const { table } = column\n    const titles = table.atoms.grouping.get().map((id) => {\n      const grouped = table.getColumn(id)\n      return grouped ? getColumnTitle(grouped) : id\n    })\n    announce(titles.length > 0 ? locale.grouped(titles) : locale.ungrouped)\n  }\n\n  return (\n    <>\n      <DropdownMenuItem onSelect={toggle}>\n        {isGrouped ? <Ungroup /> : <Group />}\n        {isGrouped ? locale.ungroup : locale.group}\n      </DropdownMenuItem>\n      {isGrouped && <DataTableExpandAllItem table={column.table} />}\n    </>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-grouping.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/features/grouping.ts",
+      "content": "import {\n  type TableFeature,\n  columnGroupingFeature,\n  createGroupedRowModel,\n} from '@tanstack/react-table'\n\nimport { GroupCell } from '../data-table-grouping'\nimport { narrowFeatures } from '../lib/features'\nimport { expanding } from './expanding'\nimport { totals } from './totals'\n\nexport { groupingLocale } from '../data-table-grouping'\n\nconst groupColumn: object = { groupedCell: GroupCell }\n\n/**\n * The cell with the value of a group. TanStack also closes every row when the\n * data or a filter changes, and starts over on each render if `data` isn't stable.\n */\nconst groupCellFeature: TableFeature = {\n  getDefaultColumnDef: () => narrowFeatures(groupColumn),\n  getDefaultTableOptions: () => ({ autoResetExpanded: false }),\n}\n\n/** Rows in groups that open, by the values of one or more columns. */\nexport const grouping = {\n  ...expanding,\n  ...totals,\n  columnGroupingFeature,\n  groupCellFeature,\n  groupedRowModel: createGroupedRowModel(),\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/grouping.ts"
+    }
+  ],
+  "type": "registry:block"
+}

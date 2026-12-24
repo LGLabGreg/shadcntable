@@ -9,8 +9,9 @@ export interface VirtualRow {
 export interface VirtualRowsOptions {
   count: number
   getRowId: (index: number) => string
-  /** The height of every row, or the expected height when rows are measured. */
+  /** The height of every row, or the expected height of a measured one. */
   rowHeight: number
+  /** Whether any row is measured. */
   measured: boolean
   overscan: number
   /** A row that stays rendered when it scrolls away, or -1. */
@@ -86,6 +87,7 @@ export function createVirtualRows(
         kept !== keptBefore ||
         next.count !== previous.count ||
         next.rowHeight !== previous.rowHeight ||
+        next.measured !== previous.measured ||
         (next.measured && next.getRowId !== previous.getRowId)
       if (!moved) return
       // This runs while the grid renders, which reads the new rows itself.

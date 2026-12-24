@@ -9,11 +9,18 @@ import {
   DataTableColumnMoveHandle,
   DataTableMoveItems,
 } from '@/registry/components/shadcntable/data-table-column-order'
+import {
+  DataTableExpandAllButton,
+  DataTableExpandAllItem,
+  DataTableExpandCell,
+  type createExpandColumn,
+} from '@/registry/components/shadcntable/data-table-expanding'
 import { DataTableFilterReset } from '@/registry/components/shadcntable/data-table-filter-reset'
 import {
   DataTableFullHeader,
   DataTableFullToolbar,
 } from '@/registry/components/shadcntable/data-table-full'
+import { DataTableGroupItems } from '@/registry/components/shadcntable/data-table-grouping'
 import { DataTablePagination } from '@/registry/components/shadcntable/data-table-pagination'
 import { DataTablePinItems } from '@/registry/components/shadcntable/data-table-pinning'
 import {
@@ -26,13 +33,16 @@ import type { createSelectionColumn } from '@/registry/components/shadcntable/da
 import { DataTableResizeHandle } from '@/registry/components/shadcntable/data-table-sizing'
 import { DataTableSortHeader } from '@/registry/components/shadcntable/data-table-sort-header'
 import { DataTableSortItems } from '@/registry/components/shadcntable/data-table-sort-items'
+import { DataTableTotals } from '@/registry/components/shadcntable/data-table-totals'
 import {
   DataTableHideItem,
   DataTableViewOptions,
 } from '@/registry/components/shadcntable/data-table-visibility'
 import { columnOrder } from '@/registry/components/shadcntable/features/column-order'
+import { expanding } from '@/registry/components/shadcntable/features/expanding'
 import { filtering } from '@/registry/components/shadcntable/features/filtering'
 import type { fullFeatures } from '@/registry/components/shadcntable/features/full'
+import { grouping } from '@/registry/components/shadcntable/features/grouping'
 import {
   pagination,
   paginationLocale,
@@ -43,6 +53,7 @@ import { search } from '@/registry/components/shadcntable/features/search'
 import { selection } from '@/registry/components/shadcntable/features/selection'
 import { sizing } from '@/registry/components/shadcntable/features/sizing'
 import { sorting } from '@/registry/components/shadcntable/features/sorting'
+import { totals } from '@/registry/components/shadcntable/features/totals'
 import { visibility } from '@/registry/components/shadcntable/features/visibility'
 import { selectFilter } from '@/registry/components/shadcntable/filters/select-filter'
 import { textFilter } from '@/registry/components/shadcntable/filters/text-filter'
@@ -74,6 +85,9 @@ const resizable = dataTableFeatures(sizing)
 const pinnable = dataTableFeatures(pinning)
 const movable = dataTableFeatures(columnOrder)
 const rowPinnable = dataTableFeatures(rowPinning)
+const expandable = dataTableFeatures(expanding)
+const totalled = dataTableFeatures(totals)
+const groupable = dataTableFeatures(grouping)
 
 type Table<TFeatures extends object> = DataTableInstance<TFeatures, Product>
 type Row<TFeatures extends object> = DataTableRow<TFeatures, Product>
@@ -107,6 +121,7 @@ describe('components need their feature', () => {
         searchTable: Table<typeof searchable>,
         filterTable: Table<typeof filterable>,
         hideTable: Table<typeof hideable>,
+        expandTable: Table<typeof expandable>,
       ) => [
         <DataTablePagination key={0} table={pagedTable} />,
         <DataTableSearch key={1} table={searchTable} />,
@@ -114,6 +129,12 @@ describe('components need their feature', () => {
         <DataTableViewOptions key={3} table={hideTable} />,
         // @ts-expect-error `visibility` is not `pagination`
         <DataTablePagination key={4} table={hideTable} />,
+        // @ts-expect-error needs `expanding`
+        <DataTableExpandAllButton key={5} table={hideTable} />,
+        // @ts-expect-error needs `expanding`
+        <DataTableExpandAllItem key={6} table={hideTable} />,
+        <DataTableExpandAllButton key={7} table={expandTable} />,
+        <DataTableExpandAllItem key={8} table={expandTable} />,
       ],
     ).toBeFunction()
   })
@@ -128,6 +149,8 @@ describe('components need their feature', () => {
         sizeColumn: NameColumn<typeof resizable>,
         pinColumn: NameColumn<typeof pinnable>,
         moveColumn: NameColumn<typeof movable>,
+        totalColumn: NameColumn<typeof totalled>,
+        groupColumn: NameColumn<typeof groupable>,
       ) => [
         // @ts-expect-error needs `sorting`
         <DataTableSortHeader key={0} column={column} />,
@@ -157,6 +180,14 @@ describe('components need their feature', () => {
         <DataTableMoveItems key={15} column={column} />,
         <DataTableColumnMoveHandle key={16} column={moveColumn} />,
         <DataTableMoveItems key={17} column={moveColumn} />,
+        // @ts-expect-error needs `totals`
+        <DataTableTotals key={18} column={column} />,
+        // @ts-expect-error needs `grouping`
+        <DataTableGroupItems key={19} column={totalColumn} />,
+        <DataTableTotals key={20} column={totalColumn} />,
+        // `grouping` includes `totals`.
+        <DataTableTotals key={21} column={groupColumn} />,
+        <DataTableGroupItems key={22} column={groupColumn} />,
       ],
     ).toBeFunction()
   })
@@ -166,6 +197,7 @@ describe('components need their feature', () => {
       (
         row: Row<typeof base>,
         pinRow: Row<typeof rowPinnable>,
+        expandRow: Row<typeof expandable>,
         save: (data: Product[]) => void,
         saveOther: (data: string[]) => void,
       ) => [
@@ -175,10 +207,23 @@ describe('components need their feature', () => {
         <DataTableRowMoveItems key={2} row={row} onOrderChange={save} />,
         // @ts-expect-error gets the data of the table
         <DataTableRowMoveItems key={3} row={row} onOrderChange={saveOther} />,
+        // @ts-expect-error needs `expanding`
+        <DataTableExpandCell key={4} row={row}>
+          Name
+        </DataTableExpandCell>,
+        <DataTableExpandCell key={5} row={expandRow}>
+          Name
+        </DataTableExpandCell>,
       ],
     ).toBeFunction()
     // Moving rows needs no feature.
     expectTypeOf<typeof createRowOrderColumn<typeof base, Product>>().toBeFunction()
+  })
+
+  it('the expand column', () => {
+    expectTypeOf<typeof createExpandColumn<typeof expandable, Product>>().toBeFunction()
+    // @ts-expect-error needs `expanding`
+    expectTypeOf<typeof createExpandColumn<typeof base, Product>>().toBeFunction()
   })
 
   it('the selection column', () => {
@@ -210,6 +255,8 @@ describe('column, row and table APIs', () => {
     plain.accessor('name', { enableSorting: false })
     // @ts-expect-error needs `filtering`
     plain.accessor('name', { meta: { filter: textFilter() } })
+    // @ts-expect-error needs `totals`
+    plain.accessor('name', { aggregationFn: 'count' })
 
     sorted.accessor('name', { enableSorting: false, sortFn: 'text' })
     // @ts-expect-error not one of the table's `sortFns`
@@ -220,6 +267,17 @@ describe('column, row and table APIs', () => {
     ).toBeObject()
     // @ts-expect-error `filter` takes the result of a filter function
     filtered.accessor('name', { meta: { filter: 'text' } })
+  })
+})
+
+describe('totals', () => {
+  it('are one or more of the names in the features', () => {
+    const helper = createDataTableColumnHelper<typeof totalled, Product>()
+
+    expectTypeOf(helper.accessor('name', { aggregationFn: 'count' })).toBeObject()
+    helper.accessor('name', { aggregationFn: ['min', 'max'] })
+    // @ts-expect-error not one of the table's `aggregationFns`
+    helper.accessor('name', { aggregationFn: 'missing' })
   })
 })
 
@@ -261,6 +319,10 @@ describe('DataGrid', () => {
         table={table}
         aria-label='Products'
         onRowClick={({ original }) => expectTypeOf(original).toEqualTypeOf<Product>()}
+        renderDetail={({ original }) => {
+          expectTypeOf(original).toEqualTypeOf<Product>()
+          return original.name
+        }}
       />,
     ).toBeObject()
   })

@@ -37,6 +37,11 @@
           "target": "@components/shadcntable/use-data-table.ts"
         },
         {
+          "path": "registry/components/shadcntable/lib/cell-content.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/cell-content.tsx"
+        },
+        {
           "path": "registry/components/shadcntable/lib/columns.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/lib/columns.ts"
@@ -115,6 +120,11 @@
           "path": "registry/components/shadcntable/grid/grid-root.tsx",
           "type": "registry:component",
           "target": "@components/shadcntable/grid/grid-root.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/items.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/items.ts"
         },
         {
           "path": "registry/components/shadcntable/grid/locale.ts",
@@ -393,6 +403,89 @@
       ]
     },
     {
+      "name": "data-table-expanding",
+      "type": "registry:block",
+      "title": "Data Table Expanding",
+      "description": "Rows that open a detail panel, and nested data as a tree.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-expanding.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-expanding.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/expanding.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/expanding.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-totals",
+      "type": "registry:block",
+      "title": "Data Table Totals",
+      "description": "Sums, averages and other totals of a column, for its footer and for groups.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-totals.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-totals.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/totals.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/totals.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-grouping",
+      "type": "registry:block",
+      "title": "Data Table Grouping",
+      "description": "Rows in groups that open, with the totals of each group.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-expanding.json",
+        "https://shadcntable.com/r/data-table-totals.json",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-grouping.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-grouping.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/grouping.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/grouping.ts"
+        }
+      ]
+    },
+    {
       "name": "data-table-pagination",
       "type": "registry:block",
       "title": "Data Table Pagination",
@@ -606,6 +699,9 @@
         "https://shadcntable.com/r/data-table-column-order.json",
         "https://shadcntable.com/r/data-table-row-order.json",
         "https://shadcntable.com/r/data-table-row-pinning.json",
+        "https://shadcntable.com/r/data-table-expanding.json",
+        "https://shadcntable.com/r/data-table-totals.json",
+        "https://shadcntable.com/r/data-table-grouping.json",
         "https://shadcntable.com/r/data-table-pagination.json",
         "https://shadcntable.com/r/data-table-selection.json",
         "https://shadcntable.com/r/data-table-search.json",

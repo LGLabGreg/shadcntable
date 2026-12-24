@@ -1,6 +1,6 @@
 'use client'
 
-import type { Cell, RowData, TableFeatures } from '@tanstack/react-table'
+import type { Cell, Header, RowData, TableFeatures } from '@tanstack/react-table'
 import { usePart } from '@ui-sdk/react/primitive'
 import {
   type KeyboardEvent,
@@ -9,6 +9,7 @@ import {
   memo,
   useCallback,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -16,8 +17,10 @@ import {
 
 import { cn } from '@/lib/utils'
 
+import { CellContent } from '../lib/cell-content'
 import { type LayoutColumn, getPinnedProps } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
+import { isRowOpen, isRowSelected } from '../lib/rows'
 import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
 import {
   type CellRedraw,
@@ -28,14 +31,13 @@ import {
   isSameOptions,
   isSameRow,
 } from './cell-redraws'
+import type { GridItem, TreePlace } from './items'
 import { type GridModel, placeKey } from './model'
 import type { GridPrimitive } from './primitive'
 import { CELL_FOCUS, HEADER_ROW_HEIGHT, PINNED_ROWS, ROW_LAYOUT } from './styles'
 import { type VirtualRows, createVirtualRows } from './virtual-rows'
 
-type OptionalRow<TData extends RowData> = Partial<
-  DataTableRow<WithFeatures<'rowSelectionFeature'>, TData>
->
+type OptionalRow = Partial<DataTableRow<WithFeatures<'rowExpandingFeature'>, RowData>>
 
 type GridApi = ReturnType<GridPrimitive>['api']
 
@@ -61,24 +63,36 @@ interface GridBodyProps<
   api: GridApi
   table: DataTableInstance<TFeatures, TData>
   model: GridModel
-  /** All rows: pinned to the top, not pinned, pinned to the bottom. */
-  rows: DataTableRow<TFeatures, TData>[]
+  /** Everything below the header: pinned to the top, not pinned, pinned to the bottom. */
+  items: GridItem<TFeatures, TData>[]
+  footers: Header<TFeatures, TData>[]
   topCount: number
   bottomCount: number
   columns: LayoutColumn[]
   isVirtual: boolean
   onRowClick: ((row: DataTableRow<TFeatures, TData>) => void) | undefined
+  renderDetail: ((row: DataTableRow<TFeatures, TData>) => ReactNode) | undefined
 }
 
 export function GridBody<TFeatures extends TableFeatures, TData extends RowData>({
   isVirtual,
   onRowClick,
+  renderDetail,
   ...props
 }: GridBodyProps<TFeatures, TData>) {
   'use no memo'
-  const { primitive, table, model, rows, topCount, columns, rowHeight, measureRows } =
-    props
-  const bottomStart = rows.length - props.bottomCount
+  const {
+    primitive,
+    table,
+    model,
+    items,
+    footers,
+    topCount,
+    columns,
+    rowHeight,
+    measureRows,
+  } = props
+  const bottomStart = items.length - props.bottomCount
   const latestOnRowClick = useRef(onRowClick)
   useLayoutEffect(() => {
     latestOnRowClick.current = onRowClick
@@ -108,16 +122,45 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
     onClick: onRowClick && clickRow,
   }
   const renderRow = (index: number, start?: number, measure?: VirtualRows['measure']) => {
-    const row = rows[index]
+    const { id, kind, row, tree } = items[index]
+    const line = { index, rowIndex: model.headers.length + index + 1, start }
+    if (kind === 'footer' || !row) {
+      return (
+        <FooterRow
+          key={id}
+          {...line}
+          primitive={primitive}
+          table={table}
+          rowId={id}
+          footers={footers}
+          columns={columns}
+          rowHeight={rowHeight}
+        />
+      )
+    }
+    if (kind === 'detail') {
+      return (
+        <DetailRow
+          key={id}
+          {...line}
+          primitive={primitive}
+          rowId={id}
+          columns={columns}
+          tree={tree}
+          measure={measure}
+        >
+          {renderDetail?.(row)}
+        </DetailRow>
+      )
+    }
     return (
       <GridRow
-        key={row.id}
+        key={id}
         {...shared}
+        {...line}
         row={row}
-        index={index}
-        rowIndex={model.headers.length + index + 1}
-        start={start}
-        measure={measure}
+        tree={tree}
+        measure={measureRows ? measure : undefined}
       />
     )
   }
@@ -148,7 +191,7 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
           // Its border covers the one of the last row above it.
           className={cn(PINNED_ROWS, 'bottom-0 -mt-px border-t [&>:last-child]:border-0')}
         >
-          {renderRows(bottomStart, rows.length)}
+          {renderRows(bottomStart, items.length)}
         </div>
       )}
     </>
@@ -182,6 +225,11 @@ function VirtualBody({
   'use no memo'
   const ref = useRef<HTMLDivElement>(null)
   const firstRow = model.headers.length + topCount
+  // Closed panels leave every row as high as the next, so nothing is measured.
+  const hasDetails = useMemo(
+    () => Array.from({ length: count }, (_, i) => topCount + i).some(model.isDetail),
+    [model, topCount, count],
+  )
   const getRowId = useCallback(
     (index: number) => model.getRowId(topCount + index),
     [model, topCount],
@@ -190,7 +238,7 @@ function VirtualBody({
     count,
     getRowId,
     rowHeight,
-    measured: measureRows,
+    measured: measureRows || hasDetails,
     overscan: OVERSCAN,
     keptRow() {
       const active = api.getActive()
@@ -256,9 +304,7 @@ function VirtualBody({
       ref,
       className: 'relative min-w-(--columns-width)',
       style: { height: virtual.size() },
-      children: visible.map(({ index, start }) =>
-        renderRow(index, start, measureRows ? measure : undefined),
-      ),
+      children: visible.map(({ index, start }) => renderRow(index, start, measure)),
     },
   )
 }
@@ -296,18 +342,37 @@ function pageSize(body: HTMLElement | null, rowHeight: number) {
   return Math.max(1, Math.floor((height - above - below) / rowHeight) - 1)
 }
 
-interface GridRowProps<TFeatures extends TableFeatures, TData extends RowData>
-  extends RowSnapshot<TFeatures, TData>, RowOptions {
-  primitive: GridPrimitive
-  table: DataTableInstance<TFeatures, TData>
-  columns: LayoutColumn[]
-  data: object | undefined
-  getRedraw: (render: unknown) => CellRedraw
+/** Where a line of the grid is. */
+interface LineProps {
   index: number
   /** Counts from 1, with the header rows. */
   rowIndex: number
   /** Unset when every row is rendered. */
   start: number | undefined
+}
+
+const treeAttributes = (tree: TreePlace | undefined) => ({
+  'aria-level': tree?.level,
+  'aria-setsize': tree?.setSize,
+  'aria-posinset': tree?.posInSet,
+})
+
+function useMeasure(measure: VirtualRows['measure'] | undefined, index: number) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    return measure && ref.current ? measure(index, ref.current) : undefined
+  }, [measure, index])
+  return ref
+}
+
+interface GridRowProps<TFeatures extends TableFeatures, TData extends RowData>
+  extends RowSnapshot<TFeatures, TData>, RowOptions, LineProps {
+  primitive: GridPrimitive
+  table: DataTableInstance<TFeatures, TData>
+  columns: LayoutColumn[]
+  data: object | undefined
+  getRedraw: (render: unknown) => CellRedraw
+  tree: TreePlace | undefined
   measure: VirtualRows['measure'] | undefined
   onClick: ((row: DataTableRow<TFeatures, TData>) => void) | undefined
 }
@@ -324,20 +389,18 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
   index,
   rowIndex,
   start,
+  tree,
   rowHeight,
   measureRows,
   measure,
   onClick,
 }: GridRowProps<TFeatures, TData>) {
   'use no memo'
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useMeasure(measure, index)
   const cellsById = row.getAllCellsByColumnId()
   const cells = columns.map(({ id }) => cellsById[id])
-  const isSelected = narrowFeatures<OptionalRow<TData>>(row).getIsSelected?.()
-
-  useLayoutEffect(() => {
-    return measure && ref.current ? measure(index, ref.current) : undefined
-  }, [measure, index])
+  const isSelected = isRowSelected(row)
+  const canExpand = tree && narrowFeatures<OptionalRow>(row).getCanExpand?.()
 
   const handleClick = (event: MouseEvent<HTMLElement>) => {
     const interactive = (event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)
@@ -363,6 +426,8 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
       ref,
       'aria-rowindex': rowIndex,
       'aria-selected': isSelected,
+      'aria-expanded': canExpand ? isRowOpen(row) : undefined,
+      ...treeAttributes(tree),
       ...{ 'data-row-id': row.id, 'data-state': isSelected ? 'selected' : undefined },
       className: cn(
         ROW_LAYOUT,
@@ -402,6 +467,9 @@ const GridRow = memo(GridRowInner, (before, after) => {
     before.index === after.index &&
     before.rowIndex === after.rowIndex &&
     before.start === after.start &&
+    before.tree?.setSize === after.tree?.setSize &&
+    before.tree?.posInSet === after.tree?.posInSet &&
+    before.tree?.level === after.tree?.level &&
     before.data === after.data &&
     before.rowHeight === after.rowHeight &&
     before.measureRows === after.measureRows &&
@@ -445,7 +513,7 @@ function GridCellInner<TFeatures extends TableFeatures, TData extends RowData>({
       columnIndex={columnIndex}
       wraps={wraps}
     >
-      <table.FlexRender cell={cell} />
+      <CellContent table={table} cell={cell} />
     </CellElement>
   )
 }
@@ -462,7 +530,7 @@ const GridCell = memo(GridCellInner, (before, after) => {
   ) {
     return false
   }
-  if (after.redraw === 'value') return true
+  if (after.redraw === 'value' && after.kind !== 'group') return true
   if (after.redraw === 'table' && before.data !== after.data) return false
   return isSameRow(before, after)
 }) as typeof GridCellInner
@@ -503,6 +571,130 @@ function CellElement({
       ),
       style: pinned.style,
       children,
+    },
+  )
+}
+
+interface DetailRowProps extends LineProps {
+  primitive: GridPrimitive
+  rowId: string
+  columns: LayoutColumn[]
+  tree: TreePlace | undefined
+  measure: VirtualRows['measure'] | undefined
+  children: ReactNode
+}
+
+/** A panel is a row of one cell, so the arrow keys and screen readers find it. */
+function DetailRow({
+  primitive,
+  rowId,
+  index,
+  rowIndex,
+  start,
+  columns,
+  tree,
+  measure,
+  children,
+}: DetailRowProps) {
+  return usePart(
+    primitive,
+    'row',
+    { id: rowId },
+    {
+      ref: useMeasure(measure, index),
+      'aria-rowindex': rowIndex,
+      ...treeAttributes(tree),
+      ...{ 'data-detail': '' },
+      className: cn(ROW_LAYOUT, 'border-b', start !== undefined && 'absolute inset-x-0'),
+      style: { top: start },
+      children: (
+        // A cell keeps its name for life, so another first column makes a new one.
+        <DetailCell
+          key={columns[0].id}
+          primitive={primitive}
+          rowId={rowId}
+          columnId={columns[0].id}
+          columnCount={columns.length}
+        >
+          {children}
+        </DetailCell>
+      ),
+    },
+  )
+}
+
+interface DetailCellProps {
+  primitive: GridPrimitive
+  rowId: string
+  columnId: string
+  columnCount: number
+  children: ReactNode
+}
+
+function DetailCell({
+  primitive,
+  rowId,
+  columnId,
+  columnCount,
+  children,
+}: DetailCellProps) {
+  return usePart(
+    primitive,
+    'cell',
+    { id: placeKey(rowId, columnId), rowId, columnId },
+    {
+      'aria-colindex': 1,
+      'aria-colspan': columnCount,
+      // Stays in view when the columns scroll sideways.
+      className: cn('sticky start-0 col-span-full w-[100cqi] p-4', CELL_FOCUS),
+      children,
+    },
+  )
+}
+
+interface FooterRowProps<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+> extends LineProps {
+  primitive: GridPrimitive
+  table: DataTableInstance<TFeatures, TData>
+  rowId: string
+  footers: Header<TFeatures, TData>[]
+  columns: LayoutColumn[]
+  rowHeight: number
+}
+
+function FooterRow<TFeatures extends TableFeatures, TData extends RowData>({
+  primitive,
+  table,
+  rowId,
+  rowIndex,
+  footers,
+  columns,
+  rowHeight,
+}: FooterRowProps<TFeatures, TData>) {
+  'use no memo'
+  return usePart(
+    primitive,
+    'row',
+    { id: rowId },
+    {
+      'aria-rowindex': rowIndex,
+      ...{ 'data-footer': '' },
+      className: cn(ROW_LAYOUT, 'font-medium'),
+      style: { height: rowHeight },
+      children: footers.map((footer, index) => (
+        <CellElement
+          key={footer.column.id}
+          primitive={primitive}
+          rowId={rowId}
+          column={columns[index]}
+          columnIndex={index}
+          wraps={false}
+        >
+          <table.FlexRender footer={footer} />
+        </CellElement>
+      )),
     },
   )
 }

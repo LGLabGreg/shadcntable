@@ -394,6 +394,7 @@ describe('filter-only column header', () => {
         enableSorting: false,
         enableHiding: false,
         enablePinning: false,
+        enableGrouping: false,
         meta: {
           filter: textFilter({ description: 'Matches part of the name', debounceMs: 0 }),
         },

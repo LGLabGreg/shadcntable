@@ -1,6 +1,7 @@
 import type { RowData, TableFeatures } from '@tanstack/react-table'
 
 import { narrowFeatures } from '../lib/features'
+import { isGroupRow } from '../lib/rows'
 import type { DataTableInstance, DataTableRow } from '../lib/types'
 
 /**
@@ -121,13 +122,13 @@ const isPlainObject = (value: unknown): value is object =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 interface GroupedCell {
-  getIsAggregated: () => boolean
-  getIsPlaceholder: () => boolean
+  row: object
+  getIsPlaceholder?: () => boolean
 }
 
 /** How grouping draws a cell, which can change while its value stays the same. */
 export function getCellKind(cell: object) {
-  const { getIsAggregated, getIsPlaceholder } = narrowFeatures<Partial<GroupedCell>>(cell)
-  if (getIsAggregated?.call(cell)) return 'aggregated'
+  const { row, getIsPlaceholder } = narrowFeatures<GroupedCell>(cell)
+  if (isGroupRow(row)) return 'group'
   return getIsPlaceholder?.call(cell) ? 'placeholder' : 'plain'
 }

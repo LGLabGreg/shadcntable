@@ -60,6 +60,7 @@ A filter is a file in `filters` that returns `defineFilter(...)`. It needs no ch
 - Don't read a layout size while scrolling. It doubled the script time of each frame.
 - `lib/columns.ts` has the widths and pinned places for both tables. Cells read them from CSS variables on the root, so a drag redraws no rows.
 - Take rows from `getRowSections`, which has the pinned rows apart. Only the ones in the middle are virtual, so their index in the virtual list isn't their index in the grid.
+- `grid/items.ts` turns rows into the grid's rows: open panels and the footer count too, so an item may have no table row to read.
 - `lib/reorder.tsx` moves both columns and rows. It finds them by `data-column-id` and `data-row-id`, and draws only a line during a drag. UI SDK's `createReorder` counts rendered items, so it doesn't fit virtual rows.
 - Take columns from the last header row. `getVisibleLeafColumns` isn't in pinned order.
 - A cell must never show old content. Only `valueCell` and cells without a `cell` renderer skip changes in the rest of their row.
@@ -74,6 +75,7 @@ A filter is a file in `filters` that returns `defineFilter(...)`. It needs no ch
 ## UI SDK pitfalls
 
 - Pin `@ui-sdk/core` and `@ui-sdk/react` to the same exact beta. `shadcn add` can write a caret range, so check `package.json` after you run it.
+- `Button` and grid parts set their own `data-slot` over yours. Mark them with another attribute, such as `data-expand-row`.
 - Keys pressed in a popup bubble to the grid through React's tree. Clicks do too.
 - Popups render in place, not in a portal. A popup in a header cell or row is inside the table's DOM:
   - It inherits the table's styles, and selectors such as `[&_tr]:border-b` reach the calendar in it.

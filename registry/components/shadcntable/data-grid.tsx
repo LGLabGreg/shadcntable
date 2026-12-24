@@ -32,6 +32,8 @@ interface DataGridOptions<TFeatures extends TableFeatures, TData extends RowData
   emptyState?: ReactNode
   /** Runs on a click, and on Enter or Space in a cell without a control. */
   onRowClick?: (row: DataTableRow<TFeatures, TData>) => void
+  /** The panel below an open row. Needs the `expanding` feature and `getRowCanExpand`. */
+  renderDetail?: (row: DataTableRow<TFeatures, TData>) => ReactNode
   skeletonRowCount?: number
   /**
    * Renders only the rows in view. On by default from 100 rows. The grid needs a
@@ -67,7 +69,8 @@ export function DataGrid<TFeatures extends TableFeatures, TData extends RowData>
   isFetching = false,
   emptyState,
   skeletonRowCount = 5,
-  virtual = table.getRowModel().rows.length >= VIRTUAL_FROM,
+  // With the rows that are closed, so opening one doesn't switch it on.
+  virtual = table.getRowModel().flatRows.length >= VIRTUAL_FROM,
   rowHeight = 40,
   measureRows = false,
   grid = plainGrid,

@@ -4,13 +4,16 @@ import type { RowData, TableFeatures } from '@tanstack/react-table'
 import { usePart, usePrimitive } from '@ui-sdk/react/primitive'
 import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react'
 
-import { COLUMN_LAYOUT, getColumnLayout } from '../lib/columns'
+import { cn } from '@/lib/utils'
+
+import { COLUMN_LAYOUT, getColumnLayout, getFooters } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
 import { getRowSections } from '../lib/rows'
 import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
 import { getColumnsKey, getGridHeaders } from './columns'
 import { GridBody, type RowOptions } from './grid-body'
 import { GridHeader } from './grid-header'
+import { FOOTER_ID, type GridItem, getGridItems } from './items'
 import { createGridModel, headerRowId, placeKey } from './model'
 import type { GridPrimitive } from './primitive'
 import { HEADER_ROW_HEIGHT, ROW_LAYOUT } from './styles'
@@ -18,6 +21,9 @@ import { useGridAnnouncements } from './use-grid-announcements'
 
 type OptionalOptions = Partial<
   DataTableInstance<WithFeatures<'rowSelectionFeature'>, RowData>['options']
+>
+type OptionalState = Partial<
+  DataTableInstance<WithFeatures<'rowExpandingFeature'>, RowData>['state']
 >
 
 export interface GridRootProps<
@@ -32,6 +38,7 @@ export interface GridRootProps<
   skeleton: ReactNode
   emptyState: ReactNode
   onRowClick?: (row: DataTableRow<TFeatures, TData>) => void
+  renderDetail?: (row: DataTableRow<TFeatures, TData>) => ReactNode
   isVirtual: boolean
   'aria-label'?: string
   'aria-labelledby'?: string
@@ -46,6 +53,7 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   skeleton,
   emptyState,
   onRowClick,
+  renderDetail,
   isVirtual,
   rowHeight,
   measureRows,
@@ -60,11 +68,29 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   const columns = useStable(layout.columns, getColumnsKey)
   const headers = getGridHeaders(table)
   const { top, center, bottom } = getRowSections(table)
-  const rows = useMemo(
-    () => (top.length + bottom.length > 0 ? [...top, ...center, ...bottom] : center),
-    [top, center, bottom],
-  )
-  const rowCount = isLoading ? 0 : rows.length
+  const footers = getFooters(table)
+  const hasDetail = !!renderDetail
+  const hasFooter = footers.length > 0
+  const { expanded } = narrowFeatures<OptionalState>(table.store.get())
+  const { items, topCount, bottomCount, isTree } = useMemo(() => {
+    // Reads `expanded`, because panels open without a change of the rows.
+    const all = getGridItems([...top, ...center, ...bottom], hasDetail && !!expanded)
+    const isBefore = (rows: typeof top) => {
+      const last = rows.at(-1)
+      return last ? all.findLastIndex(({ row }) => row?.id === last.id) + 1 : 0
+    }
+    const topEnd = isBefore(top)
+    const centerEnd = isBefore(center) || topEnd
+    const footer: GridItem<TFeatures, TData> = { id: FOOTER_ID, kind: 'footer' }
+    if (all.length > 0 && hasFooter) all.push(footer)
+    return {
+      items: all,
+      topCount: topEnd,
+      bottomCount: all.length - centerEnd,
+      isTree: all[0]?.tree !== undefined,
+    }
+  }, [top, center, bottom, expanded, hasDetail, hasFooter])
+  const rowCount = isLoading ? 0 : items.length
 
   const positions = useStable(
     headers.map(({ rowId, cells }) => ({
@@ -82,16 +108,17 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
       createGridModel({
         headers: positions,
         rowCount,
-        getRowId: (index) => rows[index].id,
+        getRowId: (index) => items[index].id,
+        isDetail: (index) => items[index].kind === 'detail',
         columnIds: columns.map(({ id }) => id),
         pinnedStart,
         pinnedEnd,
         isPinned: (column) => !!columns[column]?.pinned,
       }),
-    [positions, rows, rowCount, columns, pinnedStart, pinnedEnd],
+    [positions, items, rowCount, columns, pinnedStart, pinnedEnd],
   )
 
-  const firstBodyRow = rowCount > 0 ? rows[0].id : undefined
+  const firstBodyRow = rowCount > 0 ? items[0].id : undefined
   const entryRow = firstBodyRow ?? headerRowId(table.getHeaderGroups().at(-1)?.id ?? '')
   const grid = usePrimitive(primitive, {
     entry: placeKey(entryRow, columns[0]?.id ?? ''),
@@ -107,7 +134,7 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   return usePart(
     grid,
     'root',
-    {},
+    { tree: isTree },
     {
       ...label,
       'aria-rowcount': isLoading ? -1 : model.totalRows,
@@ -116,13 +143,16 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
       'aria-multiselectable': isSelectable
         ? selection.enableMultiRowSelection !== false
         : undefined,
-      className:
+      className: cn(
         'relative isolate min-h-0 flex-1 overflow-auto [scroll-padding-inline:var(--columns-pinned-start)_var(--columns-pinned-end)]',
+        // A panel is as wide as the grid.
+        hasDetail && '@container',
+      ),
       ...{ [COLUMN_LAYOUT]: '' },
       style: {
         ...variables,
-        scrollPaddingTop: headers.length * HEADER_ROW_HEIGHT + top.length * rowHeight,
-        scrollPaddingBottom: bottom.length * rowHeight,
+        scrollPaddingTop: headers.length * HEADER_ROW_HEIGHT + topCount * rowHeight,
+        scrollPaddingBottom: bottomCount * rowHeight,
       },
       children: (
         <>
@@ -138,14 +168,16 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
               api={grid.api}
               table={table}
               model={model}
-              rows={rows}
-              topCount={top.length}
-              bottomCount={bottom.length}
+              items={items}
+              footers={footers}
+              topCount={topCount}
+              bottomCount={bottomCount}
               columns={columns}
               isVirtual={isVirtual}
               rowHeight={rowHeight}
               measureRows={measureRows}
               onRowClick={onRowClick}
+              renderDetail={renderDetail}
             />
           ) : (
             <PlainBody

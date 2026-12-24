@@ -157,6 +157,17 @@ export function getHeaderRows<TFeatures extends TableFeatures, TData extends Row
   })
 }
 
+/** The columns' `footer`, in the order of the cells. Empty when no column has one. */
+export function getFooters<TFeatures extends TableFeatures, TData extends RowData>(
+  table: DataTableInstance<TFeatures, TData>,
+) {
+  const headers =
+    getHeaderRows(table)
+      .at(-1)
+      ?.cells.map(({ header }) => header) ?? []
+  return headers.some(({ column }) => column.columnDef.footer != null) ? headers : []
+}
+
 /** What keeps a cell in place. A header can cover several columns with `span`. */
 export function getPinnedProps(columns: LayoutColumn[], start: number, span = 1) {
   const first = columns[start]

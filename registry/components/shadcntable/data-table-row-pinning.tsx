@@ -36,7 +36,7 @@ export function DataTableRowPinItems<
     const item = event.target instanceof Element ? event.target : null
     const cell = item?.closest('[data-row-id] > *')
     const index = cell ? [...(cell.parentElement?.children ?? [])].indexOf(cell) : -1
-    const table = item?.closest('table, [role=grid]')
+    const table = item?.closest('table, [role=grid], [role=treegrid]')
 
     flushSync(() => row.pin(position))
     announce(

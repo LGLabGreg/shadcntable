@@ -2,7 +2,13 @@
 
 import type { RowData, TableFeatures } from '@tanstack/react-table'
 import { Inbox } from 'lucide-react'
-import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode } from 'react'
+import {
+  type ComponentProps,
+  Fragment,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react'
 
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -11,6 +17,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -18,16 +25,18 @@ import {
 
 import { cn } from '@/lib/utils'
 
+import { CellContent } from './lib/cell-content'
 import {
   COLUMN_LAYOUT,
   HEADER_CLIP,
   getColumnLayout,
+  getFooters,
   getHeaderRows,
   getPinnedProps,
 } from './lib/columns'
 import { narrowFeatures } from './lib/features'
 import { tableLocale, useLocale } from './lib/locale'
-import { getRowSections } from './lib/rows'
+import { getRowSections, isDetailOpen, isRowSelected } from './lib/rows'
 import type {
   DataTableColumn,
   DataTableInstance,
@@ -45,9 +54,7 @@ const INTERACTIVE_SELECTOR =
 const CELL_PADDING = '[&:has([role=checkbox])]:pr-2 [&:has(>[role=checkbox])]:pr-0'
 
 // Stock TanStack methods that exist only when their feature is turned on.
-type OptionalFeatures = WithFeatures<'rowSelectionFeature' | 'rowSortingFeature'>
-type OptionalRow<TData extends RowData> = Partial<DataTableRow<OptionalFeatures, TData>>
-type OptionalColumn = Partial<DataTableColumn<OptionalFeatures, RowData>>
+type OptionalColumn = Partial<DataTableColumn<WithFeatures<'rowSortingFeature'>, RowData>>
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const
 
@@ -68,9 +75,11 @@ export interface DataTableProps<
   /** Replaces the default "no results" message. */
   emptyState?: ReactNode
   onRowClick?: (row: DataTableRow<TFeatures, TData>) => void
+  /** The panel below an open row. Needs the `expanding` feature and `getRowCanExpand`. */
+  renderDetail?: (row: DataTableRow<TFeatures, TData>) => ReactNode
   skeletonRowCount?: number
   /**
-   * Keeps the header in view: inside the table, for a table with its own height,
+   * Keeps the header and footer in view: inside the table, for a table with its own height,
    * or on the page.
    */
   stickyHeader?: 'table' | 'page'
@@ -82,6 +91,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
   isFetching = false,
   emptyState,
   onRowClick,
+  renderDetail,
   skeletonRowCount = 5,
   stickyHeader,
   className,
@@ -95,6 +105,8 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
   // The last header row has the columns in the order they show in.
   const columnIds = headerRows.at(-1)?.cells.map(({ header }) => header.column.id) ?? []
   const columnCount = columnIds.length
+  const footers = getFooters(table)
+  const hasRows = top.length + center.length + bottom.length > 0
   // Without column sizes, the browser fits the columns to their content.
   const layout =
     'columnSizingFeature' in table.options.features ? getColumnLayout(table) : undefined
@@ -105,9 +117,10 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     'rowPinningFeature' in table.options.features
   // Header cells are `h-10`. A row has any height, so this leaves enough for most.
   const headerHeight = `${stickyHeader ? headerRows.length * 2.5 : 0}rem`
+  const footerHeight = `${stickyHeader && footers.length > 0 ? 2.5 : 0}rem`
   const scrollPadding = {
     '--rows-pinned-top': `calc(${headerHeight} + ${top.length * 3}rem)`,
-    '--rows-pinned-bottom': `${bottom.length * 3}rem`,
+    '--rows-pinned-bottom': `calc(${footerHeight} + ${bottom.length * 3}rem)`,
   }
   const cellClassName = cn(
     CELL_PADDING,
@@ -135,39 +148,59 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     }
   }
 
-  const renderRow = (row: DataTableRow<TFeatures, TData>, pinned?: 'top' | 'bottom') => (
-    <TableRow
-      key={row.id}
-      data-row-id={row.id}
-      data-state={
-        narrowFeatures<OptionalRow<TData>>(row).getIsSelected?.() ? 'selected' : undefined
-      }
-      className={cn(isSeparate && 'group/row', onRowClick && 'cursor-pointer')}
-      tabIndex={onRowClick ? 0 : undefined}
-      onClick={onRowClick ? (event) => handleRowClick(event, row) : undefined}
-      onKeyDown={onRowClick ? (event) => handleRowKeyDown(event, row) : undefined}
-    >
-      {columnIds.map((id, index) => {
-        const cell = row.getAllCellsByColumnId()[id]
-        const pinnedColumn = layout && getPinnedProps(layout.columns, index)
-        return (
-          <TableCell
-            key={cell.id}
-            className={cn(
-              cellClassName,
-              pinned === 'top' && 'group-last/row:border-b',
-              pinned === 'bottom' && 'group-first/row:border-t',
-              pinnedColumn?.className,
-            )}
-            style={pinnedColumn?.style}
-            aria-colindex={layout && index + 1}
+  const renderRow = (row: DataTableRow<TFeatures, TData>, pinned?: 'top' | 'bottom') => {
+    const edgeClassName = cn(
+      pinned === 'top' && 'group-last/row:border-b',
+      pinned === 'bottom' && 'group-first/row:border-t',
+    )
+    return (
+      <Fragment key={row.id}>
+        <TableRow
+          data-row-id={row.id}
+          data-state={isRowSelected(row) ? 'selected' : undefined}
+          className={cn(isSeparate && 'group/row', onRowClick && 'cursor-pointer')}
+          tabIndex={onRowClick ? 0 : undefined}
+          onClick={onRowClick ? (event) => handleRowClick(event, row) : undefined}
+          onKeyDown={onRowClick ? (event) => handleRowKeyDown(event, row) : undefined}
+        >
+          {columnIds.map((id, index) => {
+            const cell = row.getAllCellsByColumnId()[id]
+            const pinnedColumn = layout && getPinnedProps(layout.columns, index)
+            return (
+              <TableCell
+                key={cell.id}
+                className={cn(cellClassName, edgeClassName, pinnedColumn?.className)}
+                style={pinnedColumn?.style}
+                aria-colindex={layout && index + 1}
+              >
+                <CellContent table={table} cell={cell} />
+              </TableCell>
+            )
+          })}
+        </TableRow>
+        {renderDetail && isDetailOpen(row) && (
+          <TableRow
+            data-slot='data-table-detail'
+            className={cn(isSeparate && 'group/row')}
           >
-            <table.FlexRender cell={cell} />
-          </TableCell>
-        )
-      })}
-    </TableRow>
-  )
+            <TableCell
+              colSpan={columnCount}
+              className={cn(
+                cellClassName,
+                edgeClassName,
+                'overflow-visible p-0 whitespace-normal',
+              )}
+            >
+              {/* Stays in view when the columns scroll sideways. */}
+              <div className={cn('p-4', layout && 'sticky start-0 w-[100cqi]')}>
+                {renderDetail(row)}
+              </div>
+            </TableCell>
+          </TableRow>
+        )}
+      </Fragment>
+    )
+  }
 
   return (
     <div
@@ -253,7 +286,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
                 ))}
               </TableRow>
             ))
-          ) : top.length + center.length + bottom.length > 0 ? (
+          ) : hasRows ? (
             center.map((row) => renderRow(row))
           ) : (
             <TableRow>
@@ -273,9 +306,38 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
           )}
         </TableBody>
         {!isLoading && bottom.length > 0 && (
-          <TableBody className='sticky bottom-0 z-10 bg-background'>
+          <TableBody
+            className='sticky z-10 bg-background'
+            style={{ bottom: footerHeight }}
+          >
             {bottom.map((row) => renderRow(row, 'bottom'))}
           </TableBody>
+        )}
+        {!isLoading && hasRows && footers.length > 0 && (
+          <TableFooter
+            className={cn('bg-background', stickyHeader && 'sticky bottom-0 z-20')}
+          >
+            <TableRow className={cn(isSeparate && 'group/row')}>
+              {footers.map((footer, index) => {
+                const pinned = layout && getPinnedProps(layout.columns, index)
+                return (
+                  <TableCell
+                    key={footer.id}
+                    className={cn(
+                      cellClassName,
+                      'h-10',
+                      isSeparate && 'border-t',
+                      pinned?.className,
+                    )}
+                    style={pinned?.style}
+                    aria-colindex={layout && index + 1}
+                  >
+                    <table.FlexRender footer={footer} />
+                  </TableCell>
+                )
+              })}
+            </TableRow>
+          </TableFooter>
         )}
       </Table>
       {isFetching && !isLoading && (

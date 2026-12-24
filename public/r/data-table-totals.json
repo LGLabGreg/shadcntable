@@ -1,0 +1,29 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-totals",
+  "title": "Data Table Totals",
+  "description": "Sums, averages and other totals of a column, for its footer and for groups.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-totals.tsx",
+      "content": "'use client'\n\nimport type { CellData, RowData } from '@tanstack/react-table'\nimport { Fragment, type ReactNode } from 'react'\n\nimport { narrowFeatures } from './lib/features'\nimport { createLocaleSection, useLocale } from './lib/locale'\nimport type {\n  DataTableColumn,\n  DataTableInstance,\n  DataTableRow,\n  WithFeatures,\n} from './lib/types'\n\ntype AggregationFeatures = WithFeatures<'rowAggregationFeature'>\n\nexport const totalsLocale = createLocaleSection('totals', {\n  /** Shown before each total when a column has several. */\n  sum: 'Sum',\n  mean: 'Average',\n  min: 'Min',\n  max: 'Max',\n  count: 'Count',\n})\n\n// Enough for an average. Rounding also hides errors such as 0.1 + 0.2.\nconst defaultFormat = (value: number) =>\n  typeof value === 'number' ? String(Math.round(value * 100) / 100) : String(value)\n\ninterface DataTableTotalsProps<\n  TFeatures extends AggregationFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n> {\n  column: DataTableColumn<TFeatures, TData, TValue>\n  /** A group, to show its totals. Without it, they are of the whole table. */\n  row?: object\n  /** The rows to add up in a footer: those that match the filters, or all of them. */\n  rows?: 'filtered' | 'all'\n  /** `id` is the name of the total, such as `sum`. */\n  format?: (value: number, id: string) => ReactNode\n}\n\n/** The totals of a column, from its `aggregationFn`. */\nexport function DataTableTotals<\n  TFeatures extends AggregationFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n>({\n  column: columnProp,\n  row,\n  rows = 'filtered',\n  format = defaultFormat,\n}: DataTableTotalsProps<TFeatures, TData, TValue>) {\n  'use no memo'\n  const labels: Record<string, string> = useLocale(totalsLocale)\n  const column = narrowFeatures<DataTableColumn<AggregationFeatures, RowData>>(columnProp)\n  const table = narrowFeatures<DataTableInstance<AggregationFeatures, RowData>>(\n    column.table,\n  )\n  const { aggregationFn } = column.columnDef\n  const value: unknown = row\n    ? narrowFeatures<DataTableRow<AggregationFeatures, RowData>>(row).getValue(column.id)\n    : column.getAggregationValue(\n        rows === 'all' ? { rows: table.getCoreRowModel().rows } : undefined,\n      )\n\n  if (Array.isArray(aggregationFn)) {\n    return Object.entries(value ?? {}).map(([id, part], index) => (\n      <Fragment key={id}>\n        {index > 0 && ', '}\n        <span className='text-muted-foreground'>{labels[id] ?? id}</span>{' '}\n        {part == null ? '–' : format(part, id)}\n      </Fragment>\n    ))\n  }\n  if (value == null) return null\n  const id = typeof aggregationFn === 'string' ? aggregationFn : ''\n  return format(value as number, id)\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-totals.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/features/totals.ts",
+      "content": "import {\n  type TableFeature,\n  aggregationFn_count,\n  aggregationFn_max,\n  aggregationFn_mean,\n  aggregationFn_min,\n  aggregationFn_sum,\n  rowAggregationFeature,\n} from '@tanstack/react-table'\n\nimport { DataTableTotals } from '../data-table-totals'\nimport { narrowFeatures } from '../lib/features'\n\nexport { totalsLocale } from '../data-table-totals'\n\nconst totalsColumn: object = { aggregationFn: undefined, aggregatedCell: DataTableTotals }\n\n/**\n * Shows totals only in the columns that ask for them. TanStack would add up\n * every column of numbers, including years and ids.\n */\nconst totalsFeature: TableFeature = {\n  getDefaultColumnDef: () => narrowFeatures(totalsColumn),\n}\n\n/** Totals of a column, set with its `aggregationFn`. */\nexport const totals = {\n  rowAggregationFeature,\n  totalsFeature,\n  aggregationFns: {\n    count: aggregationFn_count,\n    max: aggregationFn_max,\n    mean: aggregationFn_mean,\n    min: aggregationFn_min,\n    sum: aggregationFn_sum,\n  },\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/totals.ts"
+    }
+  ],
+  "type": "registry:block"
+}

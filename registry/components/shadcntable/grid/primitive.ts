@@ -99,7 +99,7 @@ function createGridApi(
   const cells = new Map<string, { element: HTMLElement; place: GridPlace }>()
   let model: GridModel | undefined
   let view: GridView | undefined
-  // The column to return to after passing a header that covers several.
+  // The column to return to after passing a cell that covers several.
   let columnId: string | undefined
   let columnOverride: number | undefined
   let recovering: { element: HTMLElement; stop: () => void } | undefined
@@ -115,10 +115,9 @@ function createGridApi(
     const { active } = store.get()
     const position = active && positionOf(active)
     if (!position || !model) return null
-    const header = model.headerAt(position.row, position.col)
+    const span = model.spanAt(position.row, position.col)
     const column = columnOverride ?? model.columnIndex(columnId ?? '')
-    const covered =
-      header && column >= header.start && column < header.start + header.span
+    const covered = span && column >= span.start && column < span.start + span.span
     return covered ? { row: position.row, col: column } : position
   }
 
@@ -162,7 +161,7 @@ function createGridApi(
       rows: () => model?.totalRows ?? 0,
       cols: () => model?.columnIds.length ?? 0,
       pageSize: () => view?.pageSize() ?? 10,
-      disabled: ({ row, col }) => !!model?.headerAt(row, col)?.isPlaceholder,
+      disabled: ({ row, col }) => !!model?.spanAt(row, col)?.isPlaceholder,
       reveal: (cell) => reveal(cell),
     },
   )
@@ -220,11 +219,11 @@ function createGridApi(
   function navigate(event: KeyboardEvent) {
     const { active } = store.get()
     const position = active && positionOf(active)
-    const header = position && model?.headerAt(position.row, position.col)
-    if (header && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    const span = position && model?.spanAt(position.row, position.col)
+    if (span && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       const forward =
         (event.key === 'ArrowRight') !== isRTL(event.currentTarget as Element)
-      columnOverride = forward ? header.start + header.span - 1 : header.start
+      columnOverride = forward ? span.start + span.span - 1 : span.start
     }
     const handled = focus.keydown(event)
     columnOverride = undefined
@@ -336,8 +335,10 @@ export function createGridPrimitive(...extensions: GridExtension[]) {
     state,
     api: (context) => createGridApi(context, extensions),
     slots: (slot) => ({
-      root: slot({
-        role: 'grid',
+      root: slot<{ tree?: boolean }>({
+        props: { tree: 'boolean' },
+        role: (_state, { props }) => (props.tree ? 'treegrid' : 'grid'),
+        roles: ['grid', 'treegrid'],
         keys: { none: 'The cells handle the keys.' },
         bind: (element) => {
           prepareAnnouncements(element.ownerDocument)

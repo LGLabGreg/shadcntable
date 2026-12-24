@@ -22,13 +22,18 @@ const getPinned = (column: object) =>
     column,
   ).getIsPinned?.() ?? false
 
+type GroupingColumn = DataTableColumn<WithFeatures<'columnGroupingFeature'>, RowData>
+// TanStack puts these first, in the order they were grouped in.
+const isGrouped = (column: object) =>
+  narrowFeatures<Partial<GroupingColumn>>(column).getIsGrouped?.() ?? false
+
 /** The places a column can move to: in its own group, and on its own pinned side. */
 function getPlaces(column: OrderColumn): Places {
   const table = narrowFeatures<OrderTable>(column.table)
   const pinned = getPinned(column)
   const siblings: { id: string; ids: string[] }[] = []
   for (const { column: leaf } of table.getHeaderGroups().at(-1)?.headers ?? []) {
-    if (getPinned(leaf) !== pinned) continue
+    if (getPinned(leaf) !== pinned || isGrouped(leaf)) continue
     // The column or group next to this one that the leaf is part of.
     let sibling: OrderColumn | undefined = leaf
     while (sibling && sibling.parent?.id !== column.parent?.id) sibling = sibling.parent
@@ -95,7 +100,7 @@ export function DataTableColumnMoveHandle<
   const column = narrowFeatures<OrderColumn>(props.column)
   const locale = useLocale(columnOrderLocale)
   const move = useMove(column)
-  if (column.columns.length > 0) return null
+  if (column.columns.length > 0 || isGrouped(column)) return null
 
   return (
     <ReorderHandle

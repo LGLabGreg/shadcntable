@@ -24,9 +24,11 @@ export function useGridAnnouncements<
 >(table: DataTableInstance<TFeatures, TData>, isLoading: boolean) {
   'use no memo'
   const locale = useLocale(gridLocale)
-  const { getRowCount, getAllLeafColumns, atoms } =
-    narrowFeatures<OptionalTable<TData>>(table)
-  const rowCount = getRowCount?.() ?? table.getRowModel().rows.length
+  const { getAllLeafColumns, atoms } = narrowFeatures<OptionalTable<TData>>(table)
+  // Not the rows on the page: opening one says so itself.
+  const rowCount =
+    narrowFeatures<{ rowCount?: number }>(table.options).rowCount ??
+    table.getFilteredRowModel().rows.length
   const sorting = (atoms?.sorting?.get() ?? []).map(({ id, desc }) => {
     const column = getAllLeafColumns?.().find((column) => column.id === id)
     const title = column ? getColumnTitle(column) : id

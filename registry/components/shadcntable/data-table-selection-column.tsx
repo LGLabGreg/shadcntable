@@ -1,12 +1,13 @@
 'use client'
 
-import type { RowData, Table } from '@tanstack/react-table'
+import type { CellContext, RowData, Table } from '@tanstack/react-table'
 
 import { Checkbox } from '@/components/ui/checkbox'
 
 import { selectionLocale } from './features/selection'
 import { narrowFeatures } from './lib/features'
 import { useLocale } from './lib/locale'
+import { isRowSelected } from './lib/rows'
 import type { DataTableColumnDef, DataTableRow, WithFeatures } from './lib/types'
 
 type SelectionFeatures = WithFeatures<'rowSelectionFeature'>
@@ -19,6 +20,7 @@ type ColumnFeatures = WithFeatures<
   | 'columnSizingFeature'
   | 'columnVisibilityFeature'
   | 'globalFilteringFeature'
+  | 'rowAggregationFeature'
   | 'rowSelectionFeature'
   | 'rowSortingFeature'
 >
@@ -43,12 +45,16 @@ function SelectAllCheckbox({ table }: { table: SelectionTable }) {
 function SelectRowCheckbox({ row }: { row: SelectionRow }) {
   'use no memo'
   const locale = useLocale(selectionLocale)
+  const hasSelected = row.getIsSomeSelected() || row.getIsAllSubRowsSelected()
 
   return (
     <Checkbox
-      checked={row.getIsSelected()}
+      checked={isRowSelected(row) || (hasSelected && 'indeterminate')}
       disabled={!row.getCanSelect()}
-      onCheckedChange={(checked) => row.toggleSelected(checked === true)}
+      // A row with rows inside takes those along, and is only selected with all of them.
+      onCheckedChange={(checked) =>
+        row.toggleSelected(checked === true, { deselectParents: true })
+      }
       aria-label={locale.selectRow}
     />
   )
@@ -62,12 +68,17 @@ export function createSelectionColumn<
   TFeatures extends SelectionFeatures,
   TData extends RowData,
 >(): DataTableColumnDef<TFeatures, TData> {
+  const cell = ({ row }: CellContext<ColumnFeatures, TData>) => (
+    <SelectRowCheckbox row={narrowFeatures<SelectionRow>(row)} />
+  )
   const column: DataTableColumnDef<ColumnFeatures, TData> = {
     id: SELECTION_COLUMN_ID,
     header: ({ table }) => (
       <SelectAllCheckbox table={narrowFeatures<SelectionTable>(table)} />
     ),
-    cell: ({ row }) => <SelectRowCheckbox row={narrowFeatures<SelectionRow>(row)} />,
+    cell,
+    // Selects the rows of a group.
+    aggregatedCell: cell,
     size: 40,
     minSize: 40,
     maxSize: 40,
