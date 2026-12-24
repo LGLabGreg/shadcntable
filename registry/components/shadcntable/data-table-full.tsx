@@ -6,7 +6,9 @@ import type { ComponentProps } from 'react'
 import { DataTableColumnFilter } from './data-table-column-filter'
 import { DataTableColumnHeader } from './data-table-column-header'
 import { DataTableFilterReset } from './data-table-filter-reset'
+import { DataTablePinItems } from './data-table-pinning'
 import { DataTableSearch } from './data-table-search'
+import { DataTableResizeHandle } from './data-table-sizing'
 import { DataTableSortIcon } from './data-table-sort-header'
 import { DataTableSortItems } from './data-table-sort-items'
 import { DataTableToolbar } from './data-table-toolbar'
@@ -28,10 +30,14 @@ interface DataTableFullHeaderProps<
 
 function getControls(instance: object) {
   const column = narrowFeatures<DataTableColumn<FullFeatures, RowData>>(instance)
-  return { canSort: column.getCanSort(), canHide: column.getCanHide() }
+  return {
+    canSort: column.getCanSort(),
+    canPin: column.getCanPin(),
+    canHide: column.getCanHide(),
+  }
 }
 
-/** A column header with sorting, hiding and the column's filter. */
+/** A column header with sorting, pinning, hiding, resizing and the column's filter. */
 export function DataTableFullHeader<
   TFeatures extends FullFeatures,
   TData extends RowData,
@@ -42,17 +48,23 @@ export function DataTableFullHeader<
   className,
 }: DataTableFullHeaderProps<TFeatures, TData, TValue>) {
   'use no memo'
-  const { canSort, canHide } = getControls(column)
+  const { canSort, canPin, canHide } = getControls(column)
 
   return (
     <DataTableColumnHeader
       column={column}
       title={title}
       icon={canSort && <DataTableSortIcon column={column} />}
-      actions={<DataTableColumnFilter column={column} title={title} />}
+      actions={
+        <>
+          <DataTableColumnFilter column={column} title={title} />
+          <DataTableResizeHandle column={column} />
+        </>
+      }
       className={className}
     >
       {canSort && <DataTableSortItems column={column} />}
+      {canPin && <DataTablePinItems column={column} />}
       {canHide && <DataTableHideItem column={column} />}
     </DataTableColumnHeader>
   )

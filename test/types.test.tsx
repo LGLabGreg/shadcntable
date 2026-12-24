@@ -11,8 +11,10 @@ import {
   DataTableFullToolbar,
 } from '@/registry/components/shadcntable/data-table-full'
 import { DataTablePagination } from '@/registry/components/shadcntable/data-table-pagination'
+import { DataTablePinItems } from '@/registry/components/shadcntable/data-table-pinning'
 import { DataTableSearch } from '@/registry/components/shadcntable/data-table-search'
 import type { createSelectionColumn } from '@/registry/components/shadcntable/data-table-selection-column'
+import { DataTableResizeHandle } from '@/registry/components/shadcntable/data-table-sizing'
 import { DataTableSortHeader } from '@/registry/components/shadcntable/data-table-sort-header'
 import { DataTableSortItems } from '@/registry/components/shadcntable/data-table-sort-items'
 import {
@@ -25,8 +27,10 @@ import {
   pagination,
   paginationLocale,
 } from '@/registry/components/shadcntable/features/pagination'
+import { pinning } from '@/registry/components/shadcntable/features/pinning'
 import { search } from '@/registry/components/shadcntable/features/search'
 import { selection } from '@/registry/components/shadcntable/features/selection'
+import { sizing } from '@/registry/components/shadcntable/features/sizing'
 import { sorting } from '@/registry/components/shadcntable/features/sorting'
 import { visibility } from '@/registry/components/shadcntable/features/visibility'
 import { selectFilter } from '@/registry/components/shadcntable/filters/select-filter'
@@ -54,6 +58,8 @@ const searchable = dataTableFeatures(search)
 const filterable = dataTableFeatures(filtering)
 const selectable = dataTableFeatures(selection)
 const hideable = dataTableFeatures(visibility)
+const resizable = dataTableFeatures(sizing)
+const pinnable = dataTableFeatures(pinning)
 
 type Table<TFeatures extends object> = DataTableInstance<TFeatures, Product>
 type NameColumn<TFeatures extends object> = DataTableColumn<TFeatures, Product, string>
@@ -104,6 +110,8 @@ describe('components need their feature', () => {
         sortColumn: NameColumn<typeof sortable>,
         filterColumn: NameColumn<typeof filterable>,
         hideColumn: NameColumn<typeof hideable>,
+        sizeColumn: NameColumn<typeof resizable>,
+        pinColumn: NameColumn<typeof pinnable>,
       ) => [
         // @ts-expect-error needs `sorting`
         <DataTableSortHeader key={0} column={column} />,
@@ -119,6 +127,14 @@ describe('components need their feature', () => {
         <DataTableSortItems key={6} column={sortColumn} />,
         <DataTableHideItem key={7} column={hideColumn} />,
         <DataTableColumnFilter key={8} column={filterColumn} />,
+        // @ts-expect-error needs `sizing`
+        <DataTableResizeHandle key={9} column={column} />,
+        // @ts-expect-error `pinning` has widths, but no resizing
+        <DataTableResizeHandle key={10} column={pinColumn} />,
+        // @ts-expect-error needs `pinning`
+        <DataTablePinItems key={11} column={sizeColumn} />,
+        <DataTableResizeHandle key={12} column={sizeColumn} />,
+        <DataTablePinItems key={13} column={pinColumn} />,
       ],
     ).toBeFunction()
   })

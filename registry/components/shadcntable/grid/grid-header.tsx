@@ -6,12 +6,13 @@ import type { ComponentProps, ReactNode, Ref } from 'react'
 
 import { cn } from '@/lib/utils'
 
+import { HEADER_CLIP, type LayoutColumn, getPinnedProps } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
 import type { DataTableColumn, DataTableInstance, WithFeatures } from '../lib/types'
-import type { GridColumn, getGridHeaders } from './columns'
+import type { getGridHeaders } from './columns'
 import { type GridPlace, type GridHeader as HeaderPosition, placeKey } from './model'
 import type { GridPrimitive } from './primitive'
-import { CELL_FOCUS, PINNED_EDGE, ROW_LAYOUT } from './styles'
+import { CELL_FOCUS, ROW_LAYOUT } from './styles'
 
 type SortableColumn = Partial<DataTableColumn<WithFeatures<'rowSortingFeature'>, RowData>>
 
@@ -26,7 +27,7 @@ interface GridHeaderProps<TFeatures extends TableFeatures, TData extends RowData
   primitive: GridPrimitive
   table: DataTableInstance<TFeatures, TData>
   headers: ReturnType<typeof getGridHeaders<TFeatures, TData>>
-  columns: GridColumn[]
+  columns: LayoutColumn[]
   ref: Ref<HTMLDivElement>
 }
 
@@ -44,7 +45,7 @@ export function GridHeader<TFeatures extends TableFeatures, TData extends RowDat
     {},
     {
       ref,
-      className: 'sticky top-0 z-20 min-w-(--grid-width) bg-background',
+      className: 'sticky top-0 z-20 min-w-(--columns-width) bg-background',
       children: headers.map(({ rowId, cells }, index) => (
         <HeaderRow key={rowId} primitive={primitive} rowId={rowId} index={index}>
           {cells.map(({ header, ...position }) => (
@@ -86,7 +87,7 @@ interface HeaderCellProps<TFeatures extends TableFeatures, TData extends RowData
   header: Header<TFeatures, TData>
   rowId: string
   position: HeaderPosition
-  columns: GridColumn[]
+  columns: LayoutColumn[]
 }
 
 function HeaderCell<TFeatures extends TableFeatures, TData extends RowData>({
@@ -98,18 +99,14 @@ function HeaderCell<TFeatures extends TableFeatures, TData extends RowData>({
   columns,
 }: HeaderCellProps<TFeatures, TData>) {
   'use no memo'
-  const first = columns[start]
-  const last = columns[start + span - 1]
-  // A header above several columns sticks by the edge its columns stick by.
-  const pinnedStyle = first.pinned === 'end' ? last.style : first.style
+  const pinned = getPinnedProps(columns, start, span)
   const props = {
     'aria-colindex': start + 1,
-    style: { gridColumn: `span ${span}`, ...pinnedStyle },
+    style: { gridColumn: `span ${span}`, ...pinned.style },
     className: cn(
-      'h-10 min-w-0 content-center px-2 text-start font-medium whitespace-nowrap text-foreground',
-      first.pinned && 'sticky z-1 bg-background',
-      last.pinned === 'start' && last.isPinnedEdge && PINNED_EDGE.start,
-      first.pinned === 'end' && first.isPinnedEdge && PINNED_EDGE.end,
+      'relative h-10 min-w-0 content-center px-2 text-start font-medium whitespace-nowrap text-foreground',
+      HEADER_CLIP,
+      pinned.className,
       CELL_FOCUS,
     ),
   }
@@ -119,7 +116,7 @@ function HeaderCell<TFeatures extends TableFeatures, TData extends RowData>({
   return (
     <HeaderCellPart
       primitive={primitive}
-      place={{ rowId, columnId: first.id }}
+      place={{ rowId, columnId: columns[start].id }}
       props={{
         ...props,
         'aria-colspan': span > 1 ? span : undefined,

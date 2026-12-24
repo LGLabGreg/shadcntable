@@ -7,6 +7,7 @@ import path from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { openBrowser } from './browser.mjs'
+import { createColumnTests } from './column-tests.mjs'
 
 const { values: args } = parseArgs({
   options: { screenshots: { type: 'string' }, tree: { type: 'boolean' } },
@@ -14,10 +15,11 @@ const { values: args } = parseArgs({
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const { browser, url, close } = await openBrowser()
 
-async function open(search = '') {
+async function open(search = '', name = 'test', options = {}) {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
     deviceScaleFactor: 1,
+    ...options,
   })
   const errors = []
   page.on(
@@ -25,8 +27,8 @@ async function open(search = '') {
     (message) => message.type() === 'error' && errors.push(message.text()),
   )
   page.on('pageerror', (error) => errors.push(String(error)))
-  await page.goto(`${url}/test.html?${search}`)
-  await page.locator('[role=gridcell]').first().waitFor()
+  await page.goto(`${url}/${name}.html?${search}`)
+  await page.locator('[role=gridcell], td').first().waitFor()
   // Two frames, for the first measurement and the render after it.
   await settle(page)
   return Object.assign(page, { errors })
@@ -77,7 +79,21 @@ const scroller = (page) => page.locator('[role=grid]')
 const near = (a, b, message) =>
   assert.ok(Math.abs(a - b) <= 1.5, `${message}: ${a} and ${b}`)
 
+async function checkAxe(page, label) {
+  await page.addScriptTag({ path: axePath })
+  const violations = await page.evaluate(async () => {
+    const { violations } = await window.axe.run(document)
+    return violations.map(
+      ({ id, nodes }) =>
+        `${id}: ${nodes.map(({ html }) => html.slice(0, 200)).join(' ; ')}`,
+    )
+  })
+  assert.deepEqual(violations, [], label)
+}
+
 const tests = {
+  ...createColumnTests({ open, settle, near, checkAxe }),
+
   async 'keeps the header and the pinned columns in place'() {
     for (const search of ['', 'dir=rtl', 'measure']) {
       const page = await open(search)
@@ -436,17 +452,7 @@ const tests = {
   async 'has no axe violations'() {
     for (const search of ['', 'dark', 'dir=rtl', 'measure']) {
       const page = await open(search)
-      await page.addScriptTag({ path: axePath })
-      const check = async (label) => {
-        const violations = await page.evaluate(async () => {
-          const { violations } = await window.axe.run(document)
-          return violations.map(
-            ({ id, nodes }) =>
-              `${id}: ${nodes.map(({ html }) => html.slice(0, 200)).join(' ; ')}`,
-          )
-        })
-        assert.deepEqual(violations, [], `${search} ${label}`)
-      }
+      const check = (label) => checkAxe(page, `${search} ${label}`)
       await check('first render')
       await scroller(page).evaluate((element) => (element.scrollTop = 20_000))
       await page.evaluate(() => {
@@ -498,6 +504,24 @@ async function takeScreenshots(folder) {
       .locator('[aria-colindex="2"]')
       .focus()
     await page.locator('[data-slot=data-grid-body] > [role=row]').nth(6).hover()
+    await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    await page.close()
+  }
+  for (const [name, search] of Object.entries({
+    'columns-light': 'sticky=table&width=700px',
+    'columns-dark': 'sticky=table&width=700px&dark',
+    'columns-rtl': 'sticky=table&width=700px&dir=rtl',
+    'columns-grid': 'grid&width=700px',
+  })) {
+    const page = await open(search, 'columns')
+    await page.evaluate(() => window.table.setRowSelection({ 'ORD-4': true }))
+    await page.evaluate((rtl) => {
+      const scroller = document.querySelector('[data-slot=table-container], [role=grid]')
+      scroller.scrollTop = 95
+      scroller.scrollLeft = rtl ? -60 : 60
+    }, name === 'columns-rtl')
+    await page.getByText('ORD-6', { exact: true }).hover()
+    await page.getByRole('separator', { name: 'Resize city' }).focus()
     await page.screenshot({ path: path.join(folder, `${name}.png`) })
     await page.close()
   }

@@ -1,8 +1,4 @@
-import {
-  columnOrderingFeature,
-  columnPinningFeature,
-  columnSizingFeature,
-} from '@tanstack/react-table'
+import { columnOrderingFeature } from '@tanstack/react-table'
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
@@ -18,8 +14,10 @@ import {
 import { createSelectionColumn } from '@/registry/components/shadcntable/data-table-selection-column'
 import { filtering } from '@/registry/components/shadcntable/features/filtering'
 import type { FullFeatures } from '@/registry/components/shadcntable/features/full'
+import { pinning } from '@/registry/components/shadcntable/features/pinning'
 import { search } from '@/registry/components/shadcntable/features/search'
 import { selection } from '@/registry/components/shadcntable/features/selection'
+import { sizing } from '@/registry/components/shadcntable/features/sizing'
 import { sorting } from '@/registry/components/shadcntable/features/sorting'
 import { visibility } from '@/registry/components/shadcntable/features/visibility'
 import { dateRangeFilter } from '@/registry/components/shadcntable/filters/date-range-filter'
@@ -66,11 +64,16 @@ const orders = Array.from({ length: rowCount }, (_, index): Order => ({
 }))
 const sum = orders.reduce((total, order) => total + order.total, 0)
 
-const features = dataTableFeatures(sorting, filtering, search, selection, visibility, {
-  columnOrderingFeature,
-  columnPinningFeature,
-  columnSizingFeature,
-})
+const features = dataTableFeatures(
+  sorting,
+  filtering,
+  search,
+  selection,
+  visibility,
+  sizing,
+  pinning,
+  { columnOrderingFeature },
+)
 type Features = typeof features
 
 const helper = createDataTableColumnHelper<Features, Order>()

@@ -103,7 +103,7 @@ export function DataGrid<TFeatures extends TableFeatures, TData extends RowData>
     <div
       data-slot='data-grid-container'
       className={cn(
-        'relative flex flex-col overflow-hidden rounded-md border text-sm',
+        'relative flex flex-col overflow-hidden rounded-md border bg-background text-sm',
         virtual && 'max-h-160',
         className,
       )}

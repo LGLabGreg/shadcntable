@@ -393,6 +393,7 @@ describe('filter-only column header', () => {
         cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
         enableSorting: false,
         enableHiding: false,
+        enablePinning: false,
         meta: {
           filter: textFilter({ description: 'Matches part of the name', debounceMs: 0 }),
         },

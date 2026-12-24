@@ -16,6 +16,7 @@ import {
 
 import { cn } from '@/lib/utils'
 
+import { type LayoutColumn, getPinnedProps } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
 import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
 import {
@@ -27,14 +28,13 @@ import {
   isSameOptions,
   isSameRow,
 } from './cell-redraws'
-import type { GridColumn } from './columns'
 import { type GridModel, placeKey } from './model'
 import type { GridPrimitive } from './primitive'
-import { CELL_FOCUS, HEADER_ROW_HEIGHT, PINNED_EDGE, ROW_LAYOUT } from './styles'
+import { CELL_FOCUS, HEADER_ROW_HEIGHT, ROW_LAYOUT } from './styles'
 import { type VirtualRows, createVirtualRows } from './virtual-rows'
 
 type OptionalRow<TData extends RowData> = Partial<
-  DataTableRow<WithFeatures<'columnVisibilityFeature' | 'rowSelectionFeature'>, TData>
+  DataTableRow<WithFeatures<'rowSelectionFeature'>, TData>
 >
 
 type GridApi = ReturnType<GridPrimitive>['api']
@@ -61,7 +61,7 @@ interface GridBodyProps<
   api: GridApi
   table: DataTableInstance<TFeatures, TData>
   model: GridModel
-  columns: GridColumn[]
+  columns: LayoutColumn[]
   headerRef: RefObject<HTMLDivElement | null>
   isVirtual: boolean
   onRowClick: ((row: DataTableRow<TFeatures, TData>) => void) | undefined
@@ -201,7 +201,7 @@ function VirtualBody({
     {},
     {
       ref,
-      className: 'relative min-w-(--grid-width)',
+      className: 'relative min-w-(--columns-width)',
       style: { height: virtual.size() },
       children: visible.map(({ index, start }) =>
         renderRow(index, start, measureRows ? virtual.measure : undefined),
@@ -249,7 +249,7 @@ function StaticBody({
     {},
     {
       ref,
-      className: 'min-w-(--grid-width) [&>:last-child]:border-0',
+      className: 'min-w-(--columns-width) [&>:last-child]:border-0',
       children: Array.from({ length: count }, (_, index) => renderRow(index)),
     },
   )
@@ -265,19 +265,11 @@ function pageSize(
   return Math.max(1, Math.floor(height / rowHeight) - 1)
 }
 
-function getCells<TFeatures extends TableFeatures, TData extends RowData>(
-  row: DataTableRow<TFeatures, TData>,
-) {
-  const cells = row.getAllCells()
-  const visible = narrowFeatures<OptionalRow<TData>>(row).getVisibleCells?.()
-  return visible ? narrowFeatures<typeof cells>(visible) : cells
-}
-
 interface GridRowProps<TFeatures extends TableFeatures, TData extends RowData>
   extends RowSnapshot<TFeatures, TData>, RowOptions {
   primitive: GridPrimitive
   table: DataTableInstance<TFeatures, TData>
-  columns: GridColumn[]
+  columns: LayoutColumn[]
   data: object | undefined
   getRedraw: (render: unknown) => CellRedraw
   index: number
@@ -308,6 +300,8 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
 }: GridRowProps<TFeatures, TData>) {
   'use no memo'
   const ref = useRef<HTMLDivElement>(null)
+  const cellsById = row.getAllCellsByColumnId()
+  const cells = columns.map(({ id }) => cellsById[id])
   const isSelected = narrowFeatures<OptionalRow<TData>>(row).getIsSelected?.()
 
   useLayoutEffect(() => {
@@ -348,7 +342,7 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
       style: { top: start, [measureRows ? 'minHeight' : 'height']: rowHeight },
       onClick: onClick && handleClick,
       onKeyDown: onClick && handleKeyDown,
-      children: getCells(row).map((cell, column) => (
+      children: cells.map((cell, column) => (
         <GridCell
           key={cell.column.id}
           primitive={primitive}
@@ -393,7 +387,7 @@ interface GridCellProps<
   primitive: GridPrimitive
   table: DataTableInstance<TFeatures, TData>
   cell: Cell<TFeatures, TData>
-  column: GridColumn
+  column: LayoutColumn
   columnIndex: number
   redraw: CellRedraw
   renderer: unknown
@@ -445,7 +439,7 @@ const GridCell = memo(GridCellInner, (before, after) => {
 interface CellElementProps {
   primitive: GridPrimitive
   rowId: string
-  column: GridColumn
+  column: LayoutColumn
   columnIndex: number
   wraps: boolean
   children: ReactNode
@@ -462,7 +456,8 @@ function CellElement({
   children,
 }: CellElementProps) {
   'use no memo'
-  const { id: columnId, pinned, isPinnedEdge, style } = column
+  const { id: columnId } = column
+  const pinned = getPinnedProps([column], 0)
   return usePart(
     primitive,
     'cell',
@@ -472,12 +467,10 @@ function CellElement({
       className: cn(
         'min-w-0 content-center overflow-hidden px-2',
         wraps ? 'py-2 wrap-break-word' : 'text-ellipsis whitespace-nowrap',
-        pinned &&
-          'sticky z-1 bg-background group-hover/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-has-aria-expanded/row:bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))] group-data-[state=selected]/row:bg-muted',
-        pinned && isPinnedEdge && PINNED_EDGE[pinned],
+        pinned.className,
         CELL_FOCUS,
       ),
-      style,
+      style: pinned.style,
       children,
     },
   )

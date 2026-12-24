@@ -4,9 +4,10 @@ import type { RowData, TableFeatures } from '@tanstack/react-table'
 import { usePart, usePrimitive } from '@ui-sdk/react/primitive'
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
+import { COLUMN_LAYOUT, getColumnLayout } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
 import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
-import { getColumnsKey, getGridColumns, getGridHeaders } from './columns'
+import { getColumnsKey, getGridHeaders } from './columns'
 import { GridBody, type RowOptions } from './grid-body'
 import { GridHeader } from './grid-header'
 import { createGridModel, headerRowId, placeKey } from './model'
@@ -53,7 +54,7 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   const headerRef = useRef<HTMLDivElement>(null)
   useGridAnnouncements(table, isLoading)
 
-  const layout = getGridColumns(table)
+  const layout = getColumnLayout(table)
   const { variables, pinnedStart, pinnedEnd } = layout
   // Rows compare this, so it stays the same until a column moves.
   const columns = useStable(layout.columns, getColumnsKey)
@@ -112,7 +113,8 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
         ? selection.enableMultiRowSelection !== false
         : undefined,
       className:
-        'relative isolate min-h-0 flex-1 overflow-auto [scroll-padding-inline:var(--grid-pinned-start)_var(--grid-pinned-end)]',
+        'relative isolate min-h-0 flex-1 overflow-auto [scroll-padding-inline:var(--columns-pinned-start)_var(--columns-pinned-end)]',
+      ...{ [COLUMN_LAYOUT]: '' },
       style: { ...variables, scrollPaddingTop: headers.length * HEADER_ROW_HEIGHT },
       children: (
         <>
@@ -182,7 +184,7 @@ function PlainBody({
     'body',
     {},
     {
-      className: 'min-w-(--grid-width)',
+      className: 'min-w-(--columns-width)',
       children:
         skeletonRowCount > 0 ? (
           Array.from({ length: skeletonRowCount }, (_, row) => (
