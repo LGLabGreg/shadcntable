@@ -26,6 +26,7 @@ export default defineConfig({
         'rows.html',
         'server.html',
         'test.html',
+        'views.html',
       ].map((page) => path.resolve(import.meta.dirname, 'app', page)),
     },
   },

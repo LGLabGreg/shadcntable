@@ -14,6 +14,7 @@ import { createFilterTests } from './filter-tests.mjs'
 import { createGroupTests } from './group-tests.mjs'
 import { createOrderTests } from './order-tests.mjs'
 import { createServerTests } from './server-tests.mjs'
+import { createViewTests } from './view-tests.mjs'
 
 const { values: args } = parseArgs({
   options: { screenshots: { type: 'string' }, tree: { type: 'boolean' } },
@@ -111,6 +112,7 @@ const tests = {
   ...createCellTests({ open, settle, near, checkAxe }),
   ...createEditTests({ open, settle, near, checkAxe }),
   ...createServerTests({ open, settle, near, checkAxe }),
+  ...createViewTests({ open, settle, checkAxe }),
 
   async 'keeps the header and the pinned columns in place'() {
     for (const search of ['', 'dir=rtl', 'measure']) {
@@ -647,6 +649,32 @@ async function takeScreenshots(folder) {
     await page.getByText('ORD-6', { exact: true }).hover()
     await page.getByRole('separator', { name: 'Resize city' }).focus()
     await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    await page.close()
+  }
+  for (const [name, search] of Object.entries({
+    'views-light': '',
+    'views-dark': 'grid&dark',
+    'views-rtl': 'dir=rtl',
+    'views-phone': '',
+  })) {
+    const phone = { viewport: { width: 390, height: 700 }, hasTouch: true }
+    const page = await open(search, 'views', name === 'views-phone' ? phone : {})
+    const save = (part) =>
+      page.screenshot({ path: path.join(folder, `${name}${part}.png`) })
+    await page.evaluate(() => window.table.setSorting([{ id: 'amount', desc: true }]))
+    await page.getByRole('button', { name: 'Views' }).click()
+    await page.getByRole('textbox', { name: 'Name' }).fill('Largest first')
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(200)
+    await save('')
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => {
+      window.table.setRowSelection({ 'O-94': true, 'O-93': true })
+      window.table.setColumnFilters([{ id: 'region', value: ['North', 'West'] }])
+    })
+    await page.getByRole('button', { name: 'Export' }).click()
+    await page.waitForTimeout(200)
+    await save('-export')
     await page.close()
   }
 }
