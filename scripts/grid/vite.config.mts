@@ -24,6 +24,7 @@ export default defineConfig({
         'filters.html',
         'groups.html',
         'layout.html',
+        'pivot.html',
         'ranges.html',
         'rows.html',
         'server.html',

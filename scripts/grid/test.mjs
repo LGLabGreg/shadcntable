@@ -14,6 +14,7 @@ import { createFilterTests } from './filter-tests.mjs'
 import { createGroupTests } from './group-tests.mjs'
 import { createLayoutTests } from './layout-tests.mjs'
 import { createOrderTests } from './order-tests.mjs'
+import { createPivotTests } from './pivot-tests.mjs'
 import { createRangeTests } from './range-tests.mjs'
 import { createServerTests } from './server-tests.mjs'
 import { createViewTests } from './view-tests.mjs'
@@ -117,6 +118,7 @@ const tests = {
   ...createCellTests({ open, settle, near, checkAxe }),
   ...createEditTests({ open, settle, near, checkAxe }),
   ...createRangeTests({ open, settle, near, checkAxe }),
+  ...createPivotTests({ open, settle, checkAxe }),
   ...createServerTests({ open, settle, near, checkAxe }),
   ...createViewTests({ open, settle, checkAxe }),
   ...createLayoutTests({ open, settle, checkAxe }),
