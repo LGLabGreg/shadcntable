@@ -1,5 +1,6 @@
 import { dataTableFeatures } from '../lib/features'
 import { columnOrder } from './column-order'
+import { density } from './density'
 import { faceting } from './faceting'
 import { filtering } from './filtering'
 import { fuzzySearch } from './fuzzy-search'
@@ -28,6 +29,7 @@ export const fullFeatures = dataTableFeatures(
   rowPinning,
   grouping,
   spanning,
+  density,
 )
 
 export type FullFeatures = typeof fullFeatures

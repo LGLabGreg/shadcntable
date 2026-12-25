@@ -6,6 +6,7 @@ import type { ComponentProps } from 'react'
 import { DataTableColumnFilter } from './data-table-column-filter'
 import { DataTableColumnHeader } from './data-table-column-header'
 import { DataTableColumnMoveHandle, DataTableMoveItems } from './data-table-column-order'
+import { DataTableDensityItems } from './data-table-density'
 import { DataTableFilterReset } from './data-table-filter-reset'
 import { DataTableGroupItems } from './data-table-grouping'
 import { DataTablePinItems } from './data-table-pinning'
@@ -87,7 +88,7 @@ interface DataTableFullToolbarProps<
   table: DataTableInstance<TFeatures, TData>
   /** Shows the search input. Defaults to `true`. */
   showSearch?: boolean
-  /** Shows the column visibility menu. Defaults to `true`. */
+  /** Shows the menu with the columns and the row height. Defaults to `true`. */
   showViewOptions?: boolean
 }
 
@@ -108,7 +109,11 @@ export function DataTableFullToolbar<
       {showSearch && <DataTableSearch table={table} />}
       {children}
       <DataTableFilterReset table={table} />
-      {showViewOptions && <DataTableViewOptions table={table} className='ms-auto' />}
+      {showViewOptions && (
+        <DataTableViewOptions table={table} className='ms-auto'>
+          <DataTableDensityItems table={table} />
+        </DataTableViewOptions>
+      )}
     </DataTableToolbar>
   )
 }

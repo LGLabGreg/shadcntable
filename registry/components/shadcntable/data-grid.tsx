@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 
 import { GridRoot, type GridRootProps } from './grid/grid-root'
 import { type GridPrimitive, createGridPrimitive } from './grid/primitive'
+import { getRowRoom } from './lib/density'
+import { tableLocale, useLocale } from './lib/locale'
 import {
   LoadMore,
   NoRows,
@@ -47,7 +49,10 @@ interface DataGridOptions<
    * limited height for it, and has a `max-height` of its own that you can replace.
    */
   virtual?: boolean
-  /** Pixels per row. With `measureRows`, the smallest height. */
+  /**
+   * Pixels per row. With `measureRows`, the smallest height. The `density` feature
+   * makes rows 8 less or 12 more.
+   */
   rowHeight?: number
   /** Lets rows grow with their content. Slower, since each new row is measured. */
   measureRows?: boolean
@@ -88,6 +93,7 @@ export function DataGrid<TFeatures extends TableFeatures, TData extends RowData>
   ...props
 }: DataGridProps<TFeatures, TData>) {
   'use no memo'
+  const { loading } = useLocale(tableLocale)
   const hasRows = table.getRowModel().rows.length > 0
   // Loading more rows has its own place, below the last one.
   const isRefreshing = isFetching && !isLoading && !infiniteScroll?.isLoading
@@ -107,7 +113,7 @@ export function DataGrid<TFeatures extends TableFeatures, TData extends RowData>
       <LoadMore table={table} infiniteScroll={infiniteScroll} isPaused={isFetching} />
     ),
     isVirtual: virtual,
-    rowHeight,
+    rowHeight: rowHeight + getRowRoom(table).height,
     measureRows,
   }
 
@@ -126,7 +132,7 @@ export function DataGrid<TFeatures extends TableFeatures, TData extends RowData>
       <GridRoot {...root} />
       {isRefreshing && (
         <div className='absolute inset-0 z-30 flex items-center justify-center bg-background/50'>
-          <Spinner />
+          <Spinner aria-label={loading} />
         </div>
       )}
     </div>

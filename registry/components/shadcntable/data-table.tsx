@@ -1,13 +1,7 @@
 'use client'
 
 import type { RowData, TableFeatures } from '@tanstack/react-table'
-import {
-  type ComponentProps,
-  Fragment,
-  type KeyboardEvent,
-  type MouseEvent,
-  type ReactNode,
-} from 'react'
+import { type ComponentProps, Fragment, type ReactNode, useContext } from 'react'
 
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
@@ -32,8 +26,11 @@ import {
   getHeaderRows,
   getPinnedProps,
 } from './lib/columns'
+import { getDensity, getRowRoom } from './lib/density'
 import { narrowFeatures } from './lib/features'
-import { getRowSections, isDetailOpen, isGroupRow, isRowSelected } from './lib/rows'
+import { tableLocale, useLocale } from './lib/locale'
+import { RowMenuContext, getRowProps } from './lib/row-props'
+import { getRowSections, isDetailOpen } from './lib/rows'
 import { getSpans } from './lib/spans'
 import {
   LoadMore,
@@ -48,11 +45,6 @@ import type {
   DataTableRow,
   WithFeatures,
 } from './lib/types'
-
-// Clicks on these elements inside a row never trigger `onRowClick`. Popups render
-// inside the row they belong to, so a click anywhere in an open menu lands here too.
-const INTERACTIVE_SELECTOR =
-  'a, button, input, select, textarea, label, dialog, [popover], [role="checkbox"], [role="menuitem"], [role="option"]'
 
 // shadcn's table drops the right padding of a cell that contains a checkbox. Limit that
 // to checkbox columns, so opening a popup with a checkbox doesn't resize the column.
@@ -105,6 +97,8 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
   ...props
 }: DataTableProps<TFeatures, TData>) {
   'use no memo'
+  const { loading } = useLocale(tableLocale)
+  const hasMenu = useContext(RowMenuContext)
   const { top, center, bottom } = getRowSections(table)
   const headerRows = getHeaderRows(table)
   // The last header row has the columns in the order they show in.
@@ -123,12 +117,14 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     layout !== undefined ||
     stickyHeader !== undefined ||
     'rowPinningFeature' in table.options.features
+  const { padding } = getRowRoom(table)
   // Header cells are `h-10`. A row has any height, so this leaves enough for most.
+  const rowHeight = `(2rem + 2 * ${padding})`
   const headerHeight = `${stickyHeader ? headerRows.length * 2.5 : 0}rem`
   const footerHeight = `${stickyHeader && footers.length > 0 ? 2.5 : 0}rem`
   const scrollPadding = {
-    '--rows-pinned-top': `calc(${headerHeight} + ${top.length * 3}rem)`,
-    '--rows-pinned-bottom': `calc(${footerHeight} + ${bottom.length * 3}rem)`,
+    '--rows-pinned-top': `calc(${headerHeight} + ${top.length} * ${rowHeight})`,
+    '--rows-pinned-bottom': `calc(${footerHeight} + ${bottom.length} * ${rowHeight})`,
   }
   const cellClassName = cn(
     CELL_PADDING,
@@ -136,28 +132,14 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     layout && 'overflow-hidden text-ellipsis transition-colors',
   )
 
+  const rowClassName = cn(
+    cellClassName,
+    // Otherwise the padding is the one of your `TableCell`.
+    getDensity(table) !== 'normal' && 'py-(--row-padding)',
+  )
+
   // As wide as the table on screen, and in view when the columns scroll sideways.
   const wideClassName = cn(layout && 'sticky start-0 w-[100cqi]')
-
-  const handleRowClick = (
-    event: MouseEvent<HTMLElement>,
-    row: DataTableRow<TFeatures, TData>,
-  ) => {
-    const interactive = (event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)
-    if (interactive && event.currentTarget.contains(interactive)) return
-    onRowClick?.(row)
-  }
-
-  const handleRowKeyDown = (
-    event: KeyboardEvent<HTMLElement>,
-    row: DataTableRow<TFeatures, TData>,
-  ) => {
-    if (event.target !== event.currentTarget) return
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      onRowClick?.(row)
-    }
-  }
 
   const renderRow = (
     row: DataTableRow<TFeatures, TData>,
@@ -169,17 +151,12 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
       pinned === 'top' && 'group-last/row:border-b',
       pinned === 'bottom' && 'group-first/row:border-t',
     )
-    // A group isn't a row of the data. Its button opens it.
-    const isClickable = onRowClick && !isGroupRow(row)
+    const rowProps = getRowProps(row, onRowClick, hasMenu)
     return (
       <Fragment key={row.id}>
         <TableRow
-          data-row-id={row.id}
-          data-state={isRowSelected(row) ? 'selected' : undefined}
-          className={cn(isSeparate && 'group/row', isClickable && 'cursor-pointer')}
-          tabIndex={isClickable ? 0 : undefined}
-          onClick={isClickable ? (event) => handleRowClick(event, row) : undefined}
-          onKeyDown={isClickable ? (event) => handleRowKeyDown(event, row) : undefined}
+          {...rowProps}
+          className={cn(isSeparate && 'group/row', rowProps.onClick && 'cursor-pointer')}
         >
           {columnIds.map((id, column) => {
             const cell = row.getAllCellsByColumnId()[id]
@@ -194,13 +171,13 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
                 rowSpan={rowSpan > 1 ? rowSpan : undefined}
                 colSpan={colSpan > 1 ? colSpan : undefined}
                 className={cn(
-                  cellClassName,
+                  rowClassName,
                   edgeClassName,
                   isSeparate && reachesEnd && pinned !== 'top' && 'border-b-0',
                   pinnedColumn?.className,
                 )}
                 style={pinnedColumn?.style}
-                aria-colindex={layout && column + 1}
+                aria-colindex={column + 1}
               >
                 <CellContent table={table} cell={cell} />
               </TableCell>
@@ -244,7 +221,12 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
           'overflow-clip *:data-[slot=table-container]:overflow-visible',
         className,
       )}
-      style={{ ...layout?.variables, ...(stickyHeader && scrollPadding), ...style }}
+      style={{
+        ...layout?.variables,
+        ...{ '--row-padding': padding },
+        ...(stickyHeader && scrollPadding),
+        ...style,
+      }}
       aria-busy={isLoading || isRefreshing}
       {...(layout && { [COLUMN_LAYOUT]: '' })}
       {...props}
@@ -290,7 +272,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
                     )}
                     style={pinned?.style}
                     data-column-id={isPlaceholder ? undefined : header.column.id}
-                    aria-colindex={layout && start + 1}
+                    aria-colindex={start + 1}
                     aria-colspan={layout && span > 1 ? span : undefined}
                     aria-sort={isPlaceholder ? undefined : getAriaSort(header.column)}
                   >
@@ -315,7 +297,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
                 className={cn(isSeparate && 'group/row')}
               >
                 {Array.from({ length: columnCount }, (_, cellIndex) => (
-                  <TableCell key={cellIndex} className={cellClassName}>
+                  <TableCell key={cellIndex} className={rowClassName}>
                     <Skeleton className='h-4 w-full' />
                   </TableCell>
                 ))}
@@ -378,7 +360,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
                       pinned?.className,
                     )}
                     style={pinned?.style}
-                    aria-colindex={layout && index + 1}
+                    aria-colindex={index + 1}
                   >
                     <table.FlexRender footer={footer} />
                   </TableCell>
@@ -390,7 +372,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
       </Table>
       {isRefreshing && (
         <div className='absolute inset-0 z-30 flex items-center justify-center bg-background/50'>
-          <Spinner />
+          <Spinner aria-label={loading} />
         </div>
       )}
     </div>

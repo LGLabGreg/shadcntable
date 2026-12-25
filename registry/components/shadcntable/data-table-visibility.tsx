@@ -2,6 +2,7 @@
 
 import type { CellData, RowData } from '@tanstack/react-table'
 import { EyeOff, Settings2 } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
@@ -29,13 +30,15 @@ interface DataTableViewOptionsProps<
 > {
   table: DataTableInstance<TFeatures, TData>
   className?: string
+  /** More items for the menu, after the columns. */
+  children?: ReactNode
 }
 
 /** A menu to show and hide columns. Lists every column that can hide. */
 export function DataTableViewOptions<
   TFeatures extends VisibilityFeatures,
   TData extends RowData,
->({ table, className }: DataTableViewOptionsProps<TFeatures, TData>) {
+>({ table, className, children }: DataTableViewOptionsProps<TFeatures, TData>) {
   'use no memo'
   const locale = useLocale(visibilityLocale)
   const columns = narrowFeatures<DataTableInstance<VisibilityFeatures, TData>>(table)
@@ -64,6 +67,8 @@ export function DataTableViewOptions<
             </DropdownMenuCheckboxItem>
           ))}
         </DropdownMenuGroup>
+        {children && <DropdownMenuSeparator />}
+        {children}
       </DropdownMenuContent>
     </DropdownMenu>
   )

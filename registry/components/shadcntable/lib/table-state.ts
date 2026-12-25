@@ -1,6 +1,7 @@
 import type { ColumnFiltersState, RowData, SortingState } from '@tanstack/react-table'
 
 import type { FilterColumnMeta } from '../features/filtering'
+import { DENSITIES, type Density } from './density'
 import { narrowFeatures } from './features'
 import { getActiveFilter } from './filter'
 import {
@@ -22,6 +23,7 @@ export interface SavedTableState extends SavedColumns {
   columnFilters?: ColumnFiltersState
   globalFilter?: string
   grouping?: string[]
+  density?: Density
 }
 
 type SavedTable = DataTableInstance<
@@ -32,7 +34,7 @@ type SavedTable = DataTableInstance<
     | 'columnGroupingFeature'
   > & { columnMeta: FilterColumnMeta },
   RowData
->
+> & { setDensity: (density: Density) => void }
 
 /** Items such as `{ id: 'price' }` of the columns that the table has. */
 const parseItems = (json: unknown, ids: string[]) =>
@@ -44,7 +46,7 @@ const parseItems = (json: unknown, ids: string[]) =>
 
 /** The choices in JSON as this table can use them: without columns that don't exist. */
 function parseChoices(table: object, json: object) {
-  const { columnFilters, globalFilter, grouping, sorting } = asRecord(json)
+  const { columnFilters, density, globalFilter, grouping, sorting } = asRecord(json)
   const ids = getColumnIds(table)
   const filters = new Map(
     ids.map((id) => {
@@ -68,6 +70,7 @@ function parseChoices(table: object, json: object) {
     ),
     globalFilter: typeof globalFilter === 'string' ? globalFilter : '',
     grouping: parseIds(grouping, ids),
+    density: DENSITIES.find((name) => name === density) ?? 'normal',
   })
 }
 
@@ -92,10 +95,14 @@ export const readTableState = (table: object): SavedTableState =>
 /** Puts saved state back in the table. Parts that aren't in `json` stay as they are. */
 export function applyTableState(table: object, json: object) {
   const target = narrowFeatures<SavedTable>(table)
-  const { sorting, columnFilters, globalFilter, grouping } = parseChoices(table, json)
+  const { sorting, columnFilters, globalFilter, grouping, density } = parseChoices(
+    table,
+    json,
+  )
   if (sorting) target.setSorting(sorting)
   if (columnFilters) target.setColumnFilters(columnFilters)
   if (globalFilter !== undefined) target.setGlobalFilter(globalFilter)
   if (grouping) target.setGrouping(grouping)
+  if (density) target.setDensity(density)
   applyColumns(table, json)
 }

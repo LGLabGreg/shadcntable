@@ -34,6 +34,8 @@ export interface VirtualRows {
   setHeaderHeight: (height: number) => void
   measure: (index: number, element: HTMLElement) => () => void
   scrollToRow: (index: number) => void
+  /** After another row height: scrolls back to the row that was the first in view. */
+  keepPlace: () => void
   /** Reads `keptRow` again. */
   refresh: () => void
 }
@@ -47,6 +49,7 @@ export function createVirtualRows(
   let scroller: HTMLElement | undefined
   let hasHeight = false
   let updating = false
+  let firstRow: number | undefined
   let kept = initial.keptRow()
   let shown: readonly VirtualRow[] | undefined
 
@@ -80,6 +83,12 @@ export function createVirtualRows(
   return {
     update(next) {
       const previous = options
+      if (next.rowHeight !== previous.rowHeight) {
+        const top = scroller?.scrollTop ?? 0
+        firstRow = virtualizer
+          .items()
+          .find(({ start, size }) => start + size > top)?.index
+      }
       options = next
       const keptBefore = kept
       kept = next.keptRow()
@@ -114,6 +123,11 @@ export function createVirtualRows(
     },
     measure: (index, element) => virtualizer.measure(index, element),
     scrollToRow: (index) => virtualizer.scrollToIndex(index, { behavior: 'instant' }),
+    keepPlace() {
+      if (firstRow === undefined) return
+      virtualizer.scrollToIndex(firstRow, { align: 'start', behavior: 'instant' })
+      firstRow = undefined
+    },
     refresh() {
       if (virtualizer.items() !== shown) notify()
     },

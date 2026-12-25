@@ -7,6 +7,7 @@ import { type ReactNode, useLayoutEffect, useMemo, useState } from 'react'
 import { cn } from '@/lib/utils'
 
 import { COLUMN_LAYOUT, getColumnLayout, getFooters } from '../lib/columns'
+import { getRowRoom } from '../lib/density'
 import { narrowFeatures } from '../lib/features'
 import { useLocale } from '../lib/locale'
 import { getRowSections } from '../lib/rows'
@@ -200,7 +201,7 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
       ...{ [COLUMN_LAYOUT]: '' },
       style: {
         ...variables,
-        ...{ '--rows-top': `${rowsTop}px` },
+        ...{ '--rows-top': `${rowsTop}px`, '--row-padding': getRowRoom(table).padding },
         scrollPaddingTop: rowsTop,
         scrollPaddingBottom: bottomCount * rowHeight,
       },

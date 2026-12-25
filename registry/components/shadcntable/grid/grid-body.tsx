@@ -342,6 +342,9 @@ function VirtualBody({
     }
   }, [virtual, hasTopRows])
 
+  // Runs after the effect above, so the row is where it is now.
+  useLayoutEffect(() => virtual.keepPlace())
+
   useLayoutEffect(() => {
     api.setView({
       scroller: ref.current?.parentElement ?? undefined,
@@ -696,7 +699,7 @@ function CellElement({
         height
           ? 'relative z-1 overflow-clip bg-background'
           : 'content-center overflow-hidden',
-        wraps ? 'py-2 wrap-break-word' : 'text-ellipsis whitespace-nowrap',
+        wraps ? 'py-(--row-padding) wrap-break-word' : 'text-ellipsis whitespace-nowrap',
         getSelectionClassName(mark),
         pinned.className,
         CELL_FOCUS,
