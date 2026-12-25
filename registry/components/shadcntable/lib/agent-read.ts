@@ -22,6 +22,11 @@ export interface AgentReadRequest {
   totals: string[]
   /** Counts the rows for each value of this column. */
   by?: string
+  /**
+   * The search of the table now. The request of `useServerTable` has it 300 ms later,
+   * and an agent can ask right after it searched.
+   */
+  search: string
 }
 
 type Totals = Record<string, object>

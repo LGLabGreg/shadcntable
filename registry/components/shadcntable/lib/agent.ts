@@ -45,8 +45,8 @@ export interface AgentOptions {
   hiddenColumns?: string[]
   /**
    * Answers a question about the rows from your server. Without it, an agent only
-   * knows about the rows in the table. The filters and the search are the ones of
-   * the table.
+   * knows about the rows in the table. The filters are the ones of the table, such as
+   * in the request of `useServerTable`. Take the search from the question.
    */
   onRead?: (request: AgentReadRequest) => Promise<AgentReadResult>
   /**
@@ -347,6 +347,7 @@ export function createTableAgent(store: AgentStore) {
       typeof value === 'number' && value >= 0 ? Math.min(Math.floor(value), most) : usual
     const wanted = totals === undefined ? [] : findColumns(totals, 'totals')
     if (wanted.length > MAX_TOTALS) fail(`Ask for at most ${MAX_TOTALS} totals.`)
+    const { globalFilter }: Partial<ViewState> = getState(getSource().table)
     return {
       rows: rows === 'selected' ? 'selected' : 'matching',
       columns: (columns === undefined
@@ -358,6 +359,7 @@ export function createTableAgent(store: AgentStore) {
       count: number(count, wanted.length > 0 || by !== undefined ? 0 : 5, MAX_ROWS),
       totals: wanted.map(({ id }) => id),
       ...(by !== undefined && { by: findColumn(by).id }),
+      search: typeof globalFilter === 'string' ? globalFilter.trim() : '',
     }
   }
 

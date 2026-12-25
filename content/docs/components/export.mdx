@@ -48,14 +48,14 @@ People choose between the rows they selected, the rows that the filters keep, an
 - **Values.** The raw value, not what the `cell` renderer shows. Set [`exportValue`](/docs/components/cell-selection#what-is-copied) to export something else. A column without a value, such as one with buttons, needs it to be in the file.
 - **Order.** The same as in the table. "All rows" are in the order of your data while a filter is on.
 - **Groups and trees.** A group has no row of its own. Its rows are in the file, also when it is closed. All rows of a tree are there.
-- **Totals.** The footer isn't in the file, so that a sum in the spreadsheet doesn't count it twice. To add a last line anyway, give the columns a `meta.exportFooter` that returns the value. [Pivot tables](/docs/components/pivot-tables) have it.
+- **Totals.** The footer isn't in the file, so that a sum in the spreadsheet doesn't count it twice. To add a last line anyway, give the columns a `meta.exportFooter` that returns the value. It isn't added to a selection. [Pivot tables](/docs/components/pivot-tables) have it.
 - **Edited cells.** The value that shows, also while it is saving.
 
-Excel files have real numbers and dates. Dates are in the time zone of the person who exports.
+Excel files have real numbers and dates. Dates are in the time zone of the person who exports. Excel can't store dates before March 1900, so those are text.
 
 ## Formulas
 
-Text such as `=1+1` can run as a formula when a spreadsheet opens a CSV file. Text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front, also after spaces. Numbers such as `-5` and `+44` stay as they are. In an Excel file, text is always text.
+Text such as `=1+1` can run as a formula when a spreadsheet opens a CSV file. Text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front, also after spaces. Numbers such as `-5` and `+44` stay as they are. The same goes for text after a `;`, a tab or a line break inside a value, where a spreadsheet with another separator starts a new cell. In an Excel file, text is always text.
 
 ## Rows from a server
 
@@ -85,7 +85,7 @@ async function fetchRows(rows: ExportRows): Promise<User[]> {
 return <DataTableExport table={table} fileName='users' fetchRows={fetchRows} />
 ```
 
-It returns the rows in the order of the file, in the same form as the rows of the table. Selected rows are only asked for when some of them are on another page, which needs `getRowId`. When it rejects, people see a message and can try again.
+It returns the rows in the order of the file, in the same form as the rows of the table. Selected rows are only asked for when some of them are on another page, which needs `getRowId`. A `meta.exportFooter` still adds the last line, so return the total of the server there, and not of the page. When it rejects, people see a message and can try again.
 
 Without `fetchRows`, the menu offers "Rows on this page".
 

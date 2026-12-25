@@ -245,6 +245,22 @@ describe('date range filter', () => {
     })
   })
 
+  it('puts a range that is the wrong way around in order', () => {
+    const value = { from: new Date(2024, 2, 10), to: new Date(2024, 1, 20) }
+    render(
+      <TestTable
+        columns={columns}
+        data={products}
+        initialState={{ columnFilters: [{ id: 'createdAt', value }] }}
+      />,
+    )
+    expect(getRenderedNames()).toEqual(['Wireless Mouse', 'Office Chair'])
+    expect(dateRangeFilter().toRequest?.(value, 'between')).toEqual({
+      from: new Date(2024, 1, 20),
+      to: new Date(2024, 2, 10, 23, 59, 59, 999),
+    })
+  })
+
   it('includes whole days at both ends of the range', () => {
     render(
       <TestTable

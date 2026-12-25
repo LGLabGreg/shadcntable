@@ -99,15 +99,22 @@ function toTimestamp(value: unknown): number {
   return (DAY.test(value) ? parseISO(value) : new Date(value)).getTime()
 }
 
+// Someone can write a link or call an agent with the days the wrong way around.
+const sortRange = ({ from, to }: DateRangeFilterValue): DateRangeFilterValue =>
+  from && to && from > to ? { from: to, to: from } : { from, to }
+
 const isEmpty = (value: DateRangeFilterValue | undefined) => !value?.from && !value?.to
 
 const between = constructFilterFn({
   filter: (dataValue: number, [from, to]: [number, number]) =>
     !Number.isNaN(dataValue) && dataValue >= from && dataValue <= to,
-  resolveFilterValue: (value: DateRangeFilterValue): [number, number] => [
-    value.from ? startOfDay(value.from).getTime() : -Infinity,
-    value.to ? endOfDay(value.to).getTime() : Infinity,
-  ],
+  resolveFilterValue: (value: DateRangeFilterValue): [number, number] => {
+    const { from, to } = sortRange(value)
+    return [
+      from ? startOfDay(from).getTime() : -Infinity,
+      to ? endOfDay(to).getTime() : Infinity,
+    ]
+  },
   resolveDataValue: toTimestamp,
   autoRemove: isEmpty,
 })
@@ -134,10 +141,8 @@ function toInstants(value: DateRangeFilterValue, rule: string): DateRangeFilterV
   const [first, last] = [getFirstDay(value), getLastDay(value)]
   if (rule === 'before') return { to: last && startOfDay(last) }
   if (rule === 'after') return { from: first && endOfDay(first) }
-  return {
-    from: value.from && startOfDay(value.from),
-    to: value.to && endOfDay(value.to),
-  }
+  const { from, to } = sortRange(value)
+  return { from: from && startOfDay(from), to: to && endOfDay(to) }
 }
 
 function parseRange(json: unknown): DateRangeFilterValue | undefined {
@@ -146,7 +151,7 @@ function parseRange(json: unknown): DateRangeFilterValue | undefined {
     const date = new Date(toTimestamp(Reflect.get(json, end)))
     return isValid(date) ? date : undefined
   })
-  return from || to ? { from, to } : undefined
+  return from || to ? sortRange({ from, to }) : undefined
 }
 
 function DateRangeFilterSummary({

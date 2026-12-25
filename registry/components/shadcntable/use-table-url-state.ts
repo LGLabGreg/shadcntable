@@ -20,11 +20,16 @@ import { getColumnFilters } from './lib/filter'
 import { parseColumnFilters, toJson } from './lib/saved-filters'
 
 const DEFAULT_PAGE_SIZE = 10
+// Anyone can write a link. A page of a million rows would stop the browser or the server.
+const MAX_PAGE_SIZE = 1000
 
 export interface TableUrlOptions {
   /** The table's columns. A link's filters and sorting for other columns are ignored. */
   columns: readonly object[]
-  /** What the table starts with. It isn't in the URL. */
+  /**
+   * What the table starts with. It isn't in the URL. A link can't ask for more than
+   * 1,000 rows on a page, or your `pageSize` when that is more.
+   */
   initialState?: {
     sorting?: SortingState
     columnFilters?: ColumnFiltersState
@@ -91,6 +96,7 @@ interface UrlQuery {
 const readState = (
   { sort, filters, q, page, size }: UrlQuery,
   columns: ReturnType<typeof getColumnFilters>,
+  maxSize: number,
 ): TableUrlState['state'] => ({
   sorting: sort.filter(({ id }) => columns.has(id)),
   columnFilters: parseColumnFilters(
@@ -98,7 +104,10 @@ const readState = (
     columns,
   ),
   globalFilter: q,
-  pagination: { pageIndex: Math.max(page, 1) - 1, pageSize: Math.max(size, 1) },
+  pagination: {
+    pageIndex: Math.max(page, 1) - 1,
+    pageSize: Math.min(Math.max(size, 1), maxSize),
+  },
 })
 
 /**
@@ -139,7 +148,11 @@ export function useTableUrlState({
   )
 
   const filters = useMemo(() => getColumnFilters(columns), [columns])
-  const state = useMemo(() => readState(query, filters), [query, filters])
+  const maxSize = Math.max(MAX_PAGE_SIZE, pageSize ?? 0)
+  const state = useMemo(
+    () => readState(query, filters, maxSize),
+    [query, filters, maxSize],
+  )
 
   // A change can come right after another one, so each starts from the latest values.
   // Other rows start at the first page.
@@ -147,24 +160,28 @@ export function useTableUrlState({
     state,
     onSortingChange: (updater) =>
       void setQuery((last) => ({
-        sort: functionalUpdate(updater, readState(last, filters).sorting),
+        sort: functionalUpdate(updater, readState(last, filters, maxSize).sorting),
         page: 1,
       })),
     onColumnFiltersChange: (updater) =>
       void setQuery((last) => ({
         filters: filtersToJson(
-          functionalUpdate(updater, readState(last, filters).columnFilters),
+          functionalUpdate(updater, readState(last, filters, maxSize).columnFilters),
         ),
         page: 1,
       })),
     onGlobalFilterChange: (updater) =>
       void setQuery((last) => ({
-        q: functionalUpdate(updater, readState(last, filters).globalFilter) ?? '',
+        q:
+          functionalUpdate(updater, readState(last, filters, maxSize).globalFilter) ?? '',
         page: 1,
       })),
     onPaginationChange: (updater) =>
       void setQuery((last) => {
-        const next = functionalUpdate(updater, readState(last, filters).pagination)
+        const next = functionalUpdate(
+          updater,
+          readState(last, filters, maxSize).pagination,
+        )
         return { page: next.pageIndex + 1, size: next.pageSize }
       }),
     autoResetPageIndex: false,

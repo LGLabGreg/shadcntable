@@ -213,7 +213,7 @@ export function createPivotModel(
             rows &&
             AGGREGATIONS[value.fn].aggregate({
               rows,
-              getValue: (row) => row.getValue(value.field),
+              getValue: (row) => readValue(row, value.field),
             })
           totals.set(id, total)
         }

@@ -4,11 +4,14 @@ import type { ExportFormat } from './export'
 const DAY = 'yyyy-mm-dd'
 const DAY_AND_TIME = 'yyyy-mm-dd hh:mm:ss'
 
+// Excel has no dates before 1900, and counts a February 29 in that year that never was.
+const FIRST_DATE = new Date(1900, 2, 1)
+
 /** A cell with its real type, so Excel can sort and add it up. */
 function toCell(value: unknown) {
   if (typeof value === 'boolean') return value
   if (typeof value === 'number' && Number.isFinite(value)) return value
-  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+  if (value instanceof Date && value >= FIRST_DATE) {
     const day = [value.getFullYear(), value.getMonth(), value.getDate()] as const
     const time = [
       value.getHours(),

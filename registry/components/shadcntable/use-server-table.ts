@@ -22,6 +22,19 @@ const SEARCH_DELAY = 300
 const DEFAULT_PAGE_SIZE = 10
 const NO_ROWS: never[] = []
 
+/** The request that was open when an answer first came, by the rows in it. */
+const answers = new WeakMap<unknown[], { rowCount?: number; request: string }>()
+
+function isAnswerTo(request: string, rows: unknown[], rowCount: number | undefined) {
+  let answer = answers.get(rows)
+  // Empty rows can be the same array with another count.
+  if (!answer || answer.rowCount !== rowCount) {
+    answer = { rowCount, request }
+    answers.set(rows, answer)
+  }
+  return answer.request === request
+}
+
 interface ServerTableOptions {
   /** The table's columns. Their filters tell what each filter in the request means. */
   columns: readonly object[]
@@ -206,9 +219,13 @@ export function useServerTable({
         (paging === 'cursor' ? next == null : rows.length < pageSize)
       const isCounted = paging === 'page' && rowCount !== undefined
       const lastIndex = isCounted ? Math.max(Math.ceil(rowCount / pageSize) - 1, 0) : 0
+      // The rows of the request before may still show, and their count says nothing
+      // about this page.
+      const isAnswer =
+        !!response && !isPrevious && isAnswerTo(JSON.stringify(request), rows, rowCount)
       // The last rows of the page were deleted. The same rows again come from a
       // cache, and staying on the page is what gets new ones.
-      if (isCounted && !isPrevious && pageIndex > lastIndex && rows !== page.pastEnd)
+      if (isCounted && isAnswer && pageIndex > lastIndex && rows !== page.pastEnd)
         setPage({ ...page, index: lastIndex, pastEnd: rows })
 
       return {

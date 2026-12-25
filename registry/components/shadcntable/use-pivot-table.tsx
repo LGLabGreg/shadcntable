@@ -102,6 +102,9 @@ export function usePivotTable<
   )
 }
 
+// No column of the table and no group has an id like this.
+const TOTAL_ID = '>total'
+
 // A result without row fields has one row.
 const getRowId = ({ id }: PivotRow) => id || 'total'
 const getSubRows = ({ subRows }: PivotRow) => subRows
@@ -243,7 +246,7 @@ function createPivotColumns<TFeatures extends ResultFeatures>(
         ? []
         : [
             ...columns.map((column) => toColumn(column, 0, [])),
-            createValueGroup(locale.total, [locale.total], 'total'),
+            createValueGroup(locale.total, [locale.total], TOTAL_ID),
           ]
 
   return narrowFeatures<Array<DataTableColumnDef<TFeatures, PivotRow>>>([

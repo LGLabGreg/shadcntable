@@ -90,10 +90,33 @@ describe('getExportSheet', () => {
     const { rows } = await getExportSheet(table)
     expect(rows).toHaveLength(6)
     expect(rows.at(-1)).toEqual([undefined, 2695])
+    URL.createObjectURL = () => 'blob:x'
+    expect(await exportTable(table, { fileName: 'products' })).toBe(5)
     act(() => table.getRow('1').toggleSelected())
     expect((await getExportSheet(table, { rows: 'selected' })).rows).toEqual([
       ['Laptop Pro', 1299],
     ])
+  })
+
+  it('has the last line below the rows of the server too', async () => {
+    const withTotals = helper.columns([
+      helper.accessor('price', { header: 'Price', meta: { exportFooter: () => 2695 } }),
+    ])
+    render(
+      <ExportGrid
+        columns={withTotals}
+        data={products.slice(0, 2)}
+        manualPagination
+        rowCount={5}
+      />,
+    )
+    const fetchRows = async () => products
+    const sheet = await getExportSheet(table, { fetchRows })
+    expect(getColumn(sheet)).toEqual([1299, 49, 299, 599, 449, 2695])
+    expect(sheet.rowCount).toBe(5)
+    act(() => table.setRowSelection({ '1': true, '5': true }))
+    const selected = await getExportSheet(table, { rows: 'selected', fetchRows })
+    expect(selected.rows).toHaveLength(5)
   })
 
   it('has raw values, and the names of the columns', async () => {
@@ -258,8 +281,15 @@ describe('CSV', () => {
     ['-1+1', "'-1+1"],
     ['@SUM(A1)', "'@SUM(A1)"],
     ['  =1+1', "'  =1+1"],
-    ['\n=1', '"\'\n=1"'],
-    ['\t=1', '"\'\t=1"'],
+    ['\n=1', '"\'\n\'=1"'],
+    ['\t=1', '"\'\t\'=1"'],
+    // Excel with `;` splits these inside the quotes.
+    ['x;=1+1', '"x;\'=1+1"'],
+    ['x\t@SUM(A1)', '"x\t\'@SUM(A1)"'],
+    ['x\r\n-1+1', '"x\r\n\'-1+1"'],
+    ['x; "=1+1"', '"x;\' ""=1+1"""'],
+    ['x;-5;y=1', '"x;-5;y=1"'],
+    ['x,=1', '"x,=1"'],
     ['\tx', '"\'\tx"'],
     ['\rx', '"\'\rx"'],
     ['＝1+1', "'＝1+1"],
@@ -270,6 +300,11 @@ describe('CSV', () => {
 
   it('protects titles too, and takes another separator', () => {
     expect(toCsv({ titles: ['=a', 'b'], rows: [[1.5, 2]] }, ';')).toBe("'=a;b\r\n1.5;2")
+  })
+
+  it('quotes a value with its own separator, and protects from the others', () => {
+    const rows = [['a|b', 'c'], ['x,=1']]
+    expect(toCsv({ titles: ['=|'], rows }, '|')).toBe(`"'=|"\r\n"a|b"|c\r\n"x,'=1"`)
   })
 
   it('starts with a mark that tells Excel it is UTF-8', async () => {
@@ -317,6 +352,13 @@ describe('Excel', () => {
     ])
     expect(data[2].slice(0, 7)).toEqual([null, null, null, 'NaN', null, 0, '1'])
   })
+})
+
+it('writes dates that Excel does not have as text', async () => {
+  const dates = [new Date(1850, 5, 1), new Date(1900, 1, 28), new Date(1900, 2, 1)]
+  const blob = await excelFormat.write({ titles: ['a', 'b', 'c'], rows: [dates] })
+  const [{ data }] = await readExcelFile(await blob.arrayBuffer())
+  expect(data[1]).toEqual(['1850-06-01', '1900-02-28', new Date('1900-03-01T00:00Z')])
 })
 
 describe('DataTableExport', () => {

@@ -29,6 +29,20 @@ return (
 | `onRead`        | Answers its questions from your server, for a table with one page of rows                 |
 | `turn`          | A value that changes with each message, so that undo takes back only the last turn        |
 
+With server data, spread the question after the `request` of `useServerTable`. The question has the newest `search`, and `request` gets it 300 ms later:
+
+```tsx
+onRead={async (question) => {
+  const response = await fetch('/api/invoices/summary', {
+    method: 'POST',
+    body: JSON.stringify({ ...request, ...question }),
+  })
+  return response.json()
+}}
+```
+
+The question has `rows` (`'matching'` or `'selected'`), `columns`, `from`, `count`, `totals`, `by` and `search`. Return `{ matching, rows, totals, groups }`, with only what was asked for.
+
 An action also needs its feature: no `sorting`, no sort. `hiddenColumns` limits the agent, not the person: the data is still in the browser.
 
 To edit, set up a grid as in `editing.md`, and pass `editing={agentEditing}`. The agent's values go through the same editors, schemas and `onCellsChange`. Leave it off when cells hold text from strangers.

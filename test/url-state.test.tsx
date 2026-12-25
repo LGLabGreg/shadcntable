@@ -210,19 +210,55 @@ describe('useTableUrlState', () => {
     expect(getRenderedNames()).toEqual(['Standing Desk'])
   })
 
-  it('goes from a page past the end to the last one', async () => {
-    openLink('?size=2&page=9')
-    const Table = () => (
-      <TestTable columns={columns} data={products} {...useTableUrlState({ columns })} />
+  it('opens at most 1,000 rows on a page, or as many as the table starts with', () => {
+    openLink('?size=100000000')
+    expect(renderUrl().result.current.state.pagination.pageSize).toBe(1000)
+    const { result } = renderUrl({ initialState: { pageSize: 5000 } })
+    expect(result.current.state.pagination.pageSize).toBe(5000)
+  })
+
+  it('puts a range that is the wrong way around in order', () => {
+    openLink('?filters={"createdAt":{"from":"2024-03-01","to":"2024-01-15"}}')
+    expect(renderUrl().result.current.state.columnFilters).toEqual([
+      {
+        id: 'createdAt',
+        value: { from: new Date(2024, 0, 15), to: new Date(2024, 2, 1) },
+      },
+    ])
+  })
+
+  describe('when the page is gone', () => {
+    const Table = ({ data }: { data: Product[] }) => (
+      <TestTable columns={columns} data={data} {...useTableUrlState({ columns })} />
     )
-    render(
+    const wrap = (data: Product[]) => (
       <NuqsAdapter>
-        <Table />
-      </NuqsAdapter>,
+        <Table data={data} />
+      </NuqsAdapter>
     )
-    expect(getRenderedNames()).toEqual([])
-    await userEvent.click(screen.getByRole('button', { name: 'Go to previous page' }))
-    expect(getRenderedNames()).toEqual(['Monitor'])
+    const renderTable = (data: Product[]) => render(wrap(data))
+
+    it('goes to the last one', async () => {
+      openLink('?size=2&page=9')
+      renderTable(products)
+      expect(getRenderedNames()).toEqual(['Monitor'])
+      await waitFor(() => expect(getLink()).toBe('?size=2&page=3'))
+    })
+
+    it('goes to the last one after its last row is deleted', () => {
+      openLink('?size=2&page=3')
+      const { rerender } = renderTable(products)
+      expect(getRenderedNames()).toEqual(['Monitor'])
+      rerender(wrap(products.slice(0, 4)))
+      expect(getRenderedNames()).toEqual(['Office Chair', 'Standing Desk'])
+    })
+
+    it('keeps the page of the link while the rows load', () => {
+      openLink('?size=2&page=2')
+      const { rerender } = renderTable([])
+      rerender(wrap(products))
+      expect(getRenderedNames()).toEqual(['Office Chair', 'Standing Desk'])
+    })
   })
 })
 
@@ -273,6 +309,26 @@ describe('useTableUrlState with useServerTable', () => {
         .getTableOptions({ rows: products, rowCount: 25 }, false)
         .onPaginationChange((old) => ({ ...old, pageIndex: old.pageIndex - 1 })),
     )
+    expect(result.current.request).toMatchObject({ page: 2 })
+  })
+
+  it('opens a page of the link while the rows of another filter still show', () => {
+    openLink('?filters={"name":"a"}')
+    let response = { rows: products.slice(0, 1), rowCount: 1 }
+    const { result } = renderHook(
+      () => {
+        const server = useServerTable({ columns, ...useTableUrlState({ columns }) })
+        return { ...server, options: server.getTableOptions(response) }
+      },
+      { wrapper: NuqsAdapter },
+    )
+    act(() => {
+      openLink('?page=3')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    expect(result.current.request).toMatchObject({ filters: [], page: 3 })
+    response = { rows: [], rowCount: 15 }
+    act(() => void result.current.getTableOptions(response))
     expect(result.current.request).toMatchObject({ page: 2 })
   })
 

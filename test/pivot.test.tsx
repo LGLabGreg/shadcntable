@@ -201,6 +201,13 @@ describe('createPivotModel', () => {
     expect(get(0, 'min')).toBeUndefined()
   })
 
+  it('leaves empty text and invalid numbers out of an average', () => {
+    const rows = toRows([{ amount: 10 }, { amount: '' }, { amount: Number.NaN }])
+    const { total } = createPivotModel(rows, { rows: [], columns: [], values: [] }, 100)
+    expect(total.getTotal({ field: 'amount', fn: 'mean' })).toBe(10)
+    expect(total.getTotal(sum)).toBe(10)
+  })
+
   it('sorts numbers and dates by value', () => {
     const get = (values: unknown[]) =>
       createPivotModel(
@@ -331,6 +338,39 @@ describe('usePivotTable', () => {
     expect(result.getColumn('quarter:Q1>amount:count')?.columnDef.meta?.label).toBe(
       'Q1 / Count of Amount',
     )
+  })
+
+  it('has a column of totals next to a field with the id total', () => {
+    const totalHelper = createDataTableColumnHelper<SourceFeatures, { total: string }>()
+    const totalColumns = totalHelper.columns([
+      totalHelper.accessor('total', { header: 'Size' }),
+      totalHelper.accessor((row) => row.total.length, { id: 'amount' }),
+      totalHelper.accessor(() => 'Q1', { id: 'quarter' }),
+    ])
+    const data = [{ total: 'Small' }, { total: 'Big' }]
+    const values: PivotValue[] = [sum, { field: 'amount', fn: 'count' }]
+    const initial = { rows: ['total'], columns: ['quarter'], values }
+    function Sizes() {
+      'use no memo'
+      const table = useDataTable({
+        features: sourceFeatures,
+        columns: totalColumns,
+        data,
+        initialState: { pivot: initial },
+      })
+      return <DataTable table={usePivotTable(table, { features: resultFeatures })} />
+    }
+    render(<Sizes />)
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
+      'Q1',
+      'Total',
+      'Size',
+      'Sum of amount',
+      'Count of amount',
+      'Sum of amount',
+      'Count of amount',
+    ])
+    expect(screen.getAllByText('Big')).toHaveLength(1)
   })
 
   it('has one row of totals without row fields', () => {

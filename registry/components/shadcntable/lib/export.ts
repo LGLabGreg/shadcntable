@@ -84,7 +84,8 @@ const flatten = (rows: ExportRow[]): ExportRow[] =>
 
 /**
  * What to put in a file: the columns that show and the rows, sorted as in the table.
- * With a filter, `all` has the rows in the order of your data.
+ * With a filter, `all` has the rows in the order of your data. `rowCount` leaves out
+ * the last line of `exportFooter`.
  */
 export async function getExportSheet<
   TFeatures extends TableFeatures,
@@ -92,9 +93,21 @@ export async function getExportSheet<
 >(
   table: DataTableInstance<TFeatures, TData>,
   { rows: wanted = 'filtered', fetchRows }: Omit<ExportOptions<TData>, 'fileName'> = {},
-): Promise<ExportSheet> {
+): Promise<ExportSheet & { rowCount: number }> {
   const columns = getExportColumns(table.getHeaderGroups().at(-1)?.headers ?? [])
-  const titles = columns.map(getTitle)
+  const toSheet = (rows: unknown[][]) => {
+    // The totals of all rows would be wrong below a selection.
+    const hasFooter =
+      wanted !== 'selected' &&
+      columns.some(({ columnDef }) => columnDef.meta?.exportFooter)
+    return {
+      titles: columns.map(getTitle),
+      rows: hasFooter
+        ? [...rows, columns.map(({ columnDef }) => columnDef.meta?.exportFooter?.())]
+        : rows,
+      rowCount: rows.length,
+    }
+  }
 
   const { rowsById } = table.getCoreRowModel()
   const selectedIds = Object.entries(getState(table).rowSelection ?? {})
@@ -105,14 +118,13 @@ export async function getExportSheet<
     (wanted === 'selected' && selectedIds.every((id) => rowsById[id]))
   if (fetchRows && !isLoaded) {
     const data = await fetchRows(wanted)
-    return {
-      titles,
-      rows: data.map((row, index) =>
+    return toSheet(
+      data.map((row, index) =>
         columns.map((column) =>
           getExportValue(column, column.accessorFn?.(row, index), row),
         ),
       ),
-    }
+    )
   }
 
   const model =
@@ -128,20 +140,27 @@ export async function getExportSheet<
         getExportValue(column, cells[column.id].getValue(), row.original),
       )
     })
-  // The totals of all rows would be wrong below a selection.
-  if (
-    wanted !== 'selected' &&
-    columns.some(({ columnDef }) => columnDef.meta?.exportFooter)
-  )
-    rows.push(columns.map(({ columnDef }) => columnDef.meta?.exportFooter?.()))
-  return { titles, rows }
+  return toSheet(rows)
 }
 
-function toCsvField(value: unknown) {
+// What starts a new cell in some spreadsheet. An Excel that expects `;` reads the
+// quotes of a file with `,` as text, and splits at a `;` or a line break inside them.
+const CELL_ENDS = /([,;\t\r\n])/
+
+function toCsvField(value: unknown, separator: string) {
   const text = toText(value)
   // Spreadsheets show the quote in front, and don't run what is after it.
-  const safe = isFormula(text) ? `'${text}` : text
-  return /[",;\t\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
+  let safe = isFormula(text) ? `'` : ''
+  let start = ''
+  for (const part of text.split(CELL_ENDS)) {
+    // The file's own separator never splits a value, because its quotes work then.
+    const isNewCell = start !== '' && start !== separator
+    safe += isNewCell && isFormula(part.replaceAll('"', '')) ? `'${part}` : part
+    start = CELL_ENDS.test(part) ? part : ''
+  }
+  return safe.includes(separator) || /[",;\t\r\n]/.test(safe)
+    ? `"${safe.replaceAll('"', '""')}"`
+    : safe
 }
 
 /**
@@ -149,7 +168,9 @@ function toCsvField(value: unknown) {
  * the fields.
  */
 export const toCsv = ({ titles, rows }: ExportSheet, separator = ',') =>
-  [titles, ...rows].map((row) => row.map(toCsvField).join(separator)).join('\r\n')
+  [titles, ...rows]
+    .map((row) => row.map((value) => toCsvField(value, separator)).join(separator))
+    .join('\r\n')
 
 export const csvFormat: ExportFormat = {
   name: 'CSV',
@@ -178,5 +199,5 @@ export async function exportTable<TFeatures extends TableFeatures, TData extends
   link.click()
   // Safari reads the file after the click.
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  return sheet.rows.length
+  return sheet.rowCount
 }

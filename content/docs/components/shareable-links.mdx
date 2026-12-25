@@ -59,7 +59,7 @@ const table = useDataTable({ features: fullFeatures, columns, data, ...url })
 
 Keep `columns` outside your component.
 
-A new filter, sort or search goes back to the first page. The page stays the same when your data or the groups change.
+A new filter, sort or search goes back to the first page. The page stays the same when your data or the groups change. When there are fewer pages than that, the table goes to the last one.
 
 ## With a server
 
@@ -91,7 +91,7 @@ useTableUrlState({
 
 Two tables on one page need a different `prefix`, such as `prefix: 'users-'` for `users-sort`.
 
-Anyone can edit a link. A column that doesn't exist and a value that its filter can't read are ignored.
+Anyone can edit a link. A column that doesn't exist and a value that its filter can't read are ignored. A page has at most 1,000 rows, or your `pageSize` when that is more.
 
 ## Dates and custom filters
 

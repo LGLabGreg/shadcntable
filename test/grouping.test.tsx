@@ -262,6 +262,18 @@ describe.each([
     expect(texts(grid)).toHaveLength(5)
   })
 
+  it('goes to the last page when the open one is gone', () => {
+    const pagination = { pageIndex: 0, pageSize: 2 }
+    render(<Table grid={grid} initialState={{ ...byCategory, pagination }} />)
+    act(() => table.toggleAllRowsExpanded(true))
+    act(() => table.lastPage())
+    expect(table.state.pagination.pageIndex).toBe(3)
+    act(() => table.resetExpanded(true))
+    expect(table.state.pagination.pageIndex).toBe(0)
+    // Two groups and the footer.
+    expect(texts(grid)).toHaveLength(3)
+  })
+
   it('does not move rows by hand while they are grouped', () => {
     const order = createRowOrderColumn<FullFeatures, Item>({ onOrderChange: () => {} })
     render(<Table grid={grid} columns={[order, ...columns]} initialState={byCategory} />)

@@ -699,6 +699,42 @@ describe('reading', () => {
     expect(failed.error).not.toContain(String(SECRET))
   })
 
+  it('asks the server with the search and filters of the step before', async () => {
+    const asked = vi.fn<(request: object) => void>()
+    function ServerPage() {
+      'use no memo'
+      const { request, getTableOptions } = useServerTable({ columns })
+      const instance = useDataTable<Features, Invoice>({
+        features,
+        columns,
+        ...getTableOptions({ rows: invoices, rowCount: 4 }),
+      })
+      return (
+        <DataTableAgent
+          table={instance}
+          aria-label='Invoices'
+          hiddenColumns={['margin']}
+          onRead={async (question) => {
+            asked({ ...request, ...question })
+            return { matching: 1 }
+          }}
+        >
+          <DataTable table={instance} />
+        </DataTableAgent>
+      )
+    }
+    render(<ServerPage />)
+    await call('search', 'acme')
+    await call('filter', 'status', 'open')
+    await call('read', { count: 1 })
+    expect(asked).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        search: 'acme',
+        filters: [{ id: 'status', rule: 'is', value: 'open' }],
+      }),
+    )
+  })
+
   it('works with state that the app holds, and says that a server has more', async () => {
     function ServerPage() {
       'use no memo'
