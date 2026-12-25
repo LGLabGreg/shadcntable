@@ -75,6 +75,7 @@ export interface DataTableEditor {
 /** The messages of the editors. A message that isn't here shows as it is. */
 export const editorErrorsLocale = createLocaleSection('editorErrors', {
   notANumber: 'Enter a number.',
+  checkFailed: 'Could not check this value.',
 })
 
 type EditorProps<TProps> = Omit<TProps, keyof CellEditorProps<unknown>>

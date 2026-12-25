@@ -304,6 +304,7 @@ function createGridApi(
       origin = {}
       setActive(place)
     },
+    hasSource: () => !!source,
     setSource(next: GridSource) {
       source = next
     },

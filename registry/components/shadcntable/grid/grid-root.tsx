@@ -164,9 +164,13 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   useLayoutEffect(() => {
     grid.api.sync(model)
   }, [grid.api, model])
+  // Cells read the table for their attributes while they render, so it is there
+  // before the first effect.
+  const source = useMemo(() => ({ table, locale }), [table, locale])
+  if (!grid.api.hasSource()) grid.api.setSource(source)
   useLayoutEffect(() => {
-    grid.api.setSource({ table, locale })
-  })
+    grid.api.setSource(source)
+  }, [grid.api, source])
 
   const rowsTop = headers.length * HEADER_ROW_HEIGHT + topCount * rowHeight
   const isSelectable = 'rowSelectionFeature' in table.options.features

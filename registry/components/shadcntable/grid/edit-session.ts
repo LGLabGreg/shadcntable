@@ -167,9 +167,15 @@ export function createEditSession(core: GridCore) {
       close(edit, findTarget(place, move))
       return
     }
-    const result = checkDraft(editor, draft, cell.getValue())
-    if ('then' in result) void result.then(finish)
-    else finish(result)
+    // A schema that throws has no message of its own.
+    const failed: ParsedDraft = { error: 'checkFailed' }
+    try {
+      const result = checkDraft(editor, draft, cell.getValue())
+      if ('then' in result) void result.then(finish, () => finish(failed))
+      else finish(result)
+    } catch {
+      finish(failed)
+    }
   }
 
   /** Closes an editor for another one. Not when its value is wrong: that comes first. */

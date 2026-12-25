@@ -72,8 +72,10 @@ const required: StandardSchema = {
   '~standard': {
     version: 1,
     vendor: 'test',
-    validate: (value) =>
-      value === '' ? { issues: [{ message: 'Enter a name.' }] } : { value },
+    validate(value) {
+      if (value === 'throw') throw new Error('broken')
+      return value === '' ? { issues: [{ message: 'Enter a name.' }] } : { value }
+    },
   },
 }
 
@@ -258,6 +260,9 @@ describe('opening and closing', () => {
       await user.dblClick(getCell(row, column))
     }
     expect(screen.queryByRole('textbox')).toBeNull()
+    expect(getCell('a', 'id')).toHaveAttribute('aria-readonly', 'true')
+    expect(getCell('c', 'points')).toHaveAttribute('aria-readonly', 'true')
+    expect(getCell('a', 'points')).not.toHaveAttribute('aria-readonly')
   })
 
   it('is read-only without `onCellsChange`', async () => {
@@ -312,6 +317,15 @@ describe('wrong values', () => {
     await user.keyboard('z')
     expect(field()).toHaveValue('4x')
     expect(field()).toHaveFocus()
+  })
+
+  it('says so when the schema throws, and keeps the editor open', async () => {
+    const { user } = render(<Page />)
+    focusCell('a', 'name')
+    await user.keyboard('throw{Enter}')
+    expect(field()).toHaveValue('throw')
+    expect(message()).toHaveTextContent('Could not check this value.')
+    expect(onCellsChange).not.toHaveBeenCalled()
   })
 
   it('waits for a schema that is async', async () => {

@@ -67,6 +67,12 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
   }
 
   return {
+    // Checked again when the cell gets focus, which is when it is read out.
+    attrs(_state, place) {
+      const cell = findCell(narrowFeatures<EditedCell['table']>(core.table()), place)
+      return cell && !canEditCell(cell) ? { 'aria-readonly': 'true' } : {}
+    },
+
     renderCell(instance) {
       const cell = narrowFeatures<EditedCell>(instance)
       const editor = getEditor(cell)
