@@ -32,6 +32,7 @@ const navigation: NavigationSectionItem[] = [
     items: [
       { title: 'Installation', href: '/docs/getting-started/installation' },
       { title: 'Quick Start', href: '/docs/getting-started/quick-start' },
+      { title: 'Coding Agents', href: '/docs/getting-started/coding-agents' },
     ],
   },
   {

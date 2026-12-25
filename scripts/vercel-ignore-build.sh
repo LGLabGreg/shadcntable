@@ -23,6 +23,7 @@ git diff --quiet "$previous" HEAD -- . \
   ':(exclude).husky' \
   ':(exclude)scripts/grid' \
   ':(exclude)scripts/test-install' \
+  ':(exclude)skills' \
   ':(exclude)test' \
   ':(exclude)vitest.*' \
   ':(exclude).oxlintrc.json' \

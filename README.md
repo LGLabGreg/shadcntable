@@ -19,6 +19,14 @@ pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
 
 That installs every `DataTable` feature. The grid, cell selection, editing, server data, links, views, column memory and export are separate. To install only the ones you need, start with `data-table.json` and see the [installation guide](https://shadcntable.com/docs/getting-started/installation).
 
+## Coding agents
+
+The [skill](skills/shadcntable) teaches a coding agent to install and use shadcntable:
+
+```bash
+npx skills add LGLabGreg/shadcntable
+```
+
 ## Documentation
 
 Visit the [documentation](https://shadcntable.com/docs/getting-started/installation) to get started.

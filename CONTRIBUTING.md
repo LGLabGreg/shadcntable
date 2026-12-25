@@ -33,6 +33,8 @@ registry
 scripts
   ├── grid
   └── test-install
+skills
+  └── shadcntable
 test
 ```
 
@@ -47,6 +49,7 @@ test
 | `registry.json`                        | The registry items, with their files and dependencies.        |
 | `scripts/grid`                         | Tests both tables in a browser, and measures `DataGrid`.      |
 | `scripts/test-install`                 | Installs every item into new apps and builds them.            |
+| `skills/shadcntable`                   | The skill for coding agents. Update it when an API changes.   |
 | `test`                                 | The tests.                                                    |
 
 ## Development

@@ -25,6 +25,8 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - `registry/components/shadcntable`: the components people install.
 - `components/ui`: shadcn components in the `ui-sdk-vega` style. Regenerate them with the shadcn CLI.
 - `app`, `components`, `content/docs`: the website.
+- `skills/shadcntable`: the skill that people give their coding agent. A new item goes in its `references/items.md`.
+- `scripts/docs-markdown.mjs`: writes the docs as `.md` files and `llms.txt` before each build.
 - `test`: the tests. `test/types.test.tsx` holds the type tests.
 - `scripts/grid`: the browser test of both tables and the benchmark of `DataGrid`, with their own Vite pages. Both need Playwright on the machine.
 - `scripts/test-install`: the install test and one example page for each item.
