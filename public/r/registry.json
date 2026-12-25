@@ -809,6 +809,53 @@
       ]
     },
     {
+      "name": "data-table-pivot",
+      "type": "registry:block",
+      "title": "Data Table Pivot",
+      "description": "A pivot table of your rows, with a panel to choose its rows, columns and values.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-expanding.json",
+        "https://shadcntable.com/r/data-table-totals.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-pivot.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-pivot.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/use-pivot-table.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-pivot-table.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/pivot.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/pivot.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/pivot.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/pivot.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/field-lists.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/field-lists.ts"
+        }
+      ]
+    },
+    {
       "name": "data-table-totals",
       "type": "registry:block",
       "title": "Data Table Totals",
