@@ -64,7 +64,7 @@ function ActionButton({ onClick, children }: ActionButtonProps) {
       className='pointer-coarse:h-10'
       onClick={(event) => {
         const around = (event.target as HTMLElement).closest<HTMLElement>(
-          '[data-slot=data-table-load-more], [data-slot=data-table], [data-slot=data-grid-container]',
+          '[data-slot=data-table-load-more], [data-slot=data-table], [data-slot=data-grid-container], [data-slot=data-table-cards]',
         )
         if (around) {
           around.tabIndex = -1

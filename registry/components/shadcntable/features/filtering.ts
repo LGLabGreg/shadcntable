@@ -12,7 +12,7 @@ import {
 } from '@tanstack/react-table'
 
 import type { DataTableFilter } from '../lib/filter'
-import { createLocaleSection } from '../lib/locale'
+import { createLocaleSection, inEnglish } from '../lib/locale'
 
 export interface FilterColumnMeta {
   /** Adds a filter to the column, e.g. `textFilter()`. */
@@ -63,4 +63,14 @@ export const filterBarLocale = createLocaleSection('filterBar', {
   removeFilter: (title: string) => `Remove ${title} filter`,
   filterRemoved: (title: string) => `${title} filter removed`,
   allCleared: 'All filters removed',
+})
+
+export const filterDrawerLocale = createLocaleSection('filterDrawer', {
+  /** The button that closes the drawer. `count` is missing when the server filters and doesn't count. */
+  showRows: (count: number | undefined) =>
+    count === undefined
+      ? 'Show rows'
+      : count === 1
+        ? 'Show 1 row'
+        : `Show ${inEnglish(count)} rows`,
 })

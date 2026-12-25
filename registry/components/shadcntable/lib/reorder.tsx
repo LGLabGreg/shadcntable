@@ -20,7 +20,8 @@ import { createPortal, flushSync } from 'react-dom'
 
 import { cn } from '@/lib/utils'
 
-const SCROLLER = '[data-slot=table-container], [role=grid], [role=treegrid]'
+const SCROLLER =
+  '[data-slot=table-container], [data-slot=data-table-card-list], [role=grid], [role=treegrid]'
 const CELL = 'td, th, [role=gridcell], [role=columnheader]'
 
 export interface Places {

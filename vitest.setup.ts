@@ -6,6 +6,13 @@ import { afterEach, beforeAll, vi } from 'vitest'
 HTMLElement.prototype.showPopover = vi.fn()
 HTMLElement.prototype.hidePopover = vi.fn()
 Element.prototype.getAnimations = vi.fn(() => [])
+Element.prototype.animate = vi.fn(() =>
+  Object.assign(new EventTarget(), {
+    cancel: () => {},
+    pause: () => {},
+    finished: Promise.resolve(),
+  }),
+) as unknown as typeof Element.prototype.animate
 document.head.append(
   Object.assign(document.createElement('style'), {
     textContent: '[popover] { display: block !important }',
@@ -15,8 +22,9 @@ HTMLElement.prototype.hasPointerCapture = vi.fn(() => false)
 HTMLElement.prototype.setPointerCapture = vi.fn()
 HTMLElement.prototype.releasePointerCapture = vi.fn()
 
-// Mock scrollIntoView (also missing in jsdom)
+// Mock scrolling (also missing in jsdom)
 Element.prototype.scrollIntoView = vi.fn()
+Element.prototype.scrollTo = vi.fn()
 
 // Mock ResizeObserver as a proper class
 class ResizeObserverMock {

@@ -4,11 +4,19 @@ import { describe, expectTypeOf, it } from 'vitest'
 import type { Product } from './harness'
 
 import { DataGrid } from '@/registry/components/shadcntable/data-grid'
+import { DataTable } from '@/registry/components/shadcntable/data-table'
+import { DataTableBulkActions } from '@/registry/components/shadcntable/data-table-bulk-actions'
+import { DataTableCards } from '@/registry/components/shadcntable/data-table-cards'
 import { DataTableColumnFilter } from '@/registry/components/shadcntable/data-table-column-filter'
 import {
   DataTableColumnMoveHandle,
   DataTableMoveItems,
 } from '@/registry/components/shadcntable/data-table-column-order'
+import { DataTableContextMenu } from '@/registry/components/shadcntable/data-table-context-menu'
+import {
+  DataTableDensity,
+  DataTableDensityItems,
+} from '@/registry/components/shadcntable/data-table-density'
 import {
   DataTableExpandAllButton,
   DataTableExpandAllItem,
@@ -17,6 +25,7 @@ import {
 } from '@/registry/components/shadcntable/data-table-expanding'
 import { DataTableExport } from '@/registry/components/shadcntable/data-table-export'
 import { DataTableFilterBar } from '@/registry/components/shadcntable/data-table-filter-bar'
+import { DataTableFilterDrawer } from '@/registry/components/shadcntable/data-table-filter-drawer'
 import { DataTableFilterReset } from '@/registry/components/shadcntable/data-table-filter-reset'
 import {
   DataTableFullHeader,
@@ -45,6 +54,7 @@ import { selectEditor } from '@/registry/components/shadcntable/editors/select-e
 import { textEditor } from '@/registry/components/shadcntable/editors/text-editor'
 import { cellSelection } from '@/registry/components/shadcntable/features/cell-selection'
 import { columnOrder } from '@/registry/components/shadcntable/features/column-order'
+import { density } from '@/registry/components/shadcntable/features/density'
 import { editing } from '@/registry/components/shadcntable/features/editing'
 import { expanding } from '@/registry/components/shadcntable/features/expanding'
 import { faceting } from '@/registry/components/shadcntable/features/faceting'
@@ -95,6 +105,7 @@ const searchable = dataTableFeatures(search)
 const fuzzySearchable = dataTableFeatures(fuzzySearch)
 const filterable = dataTableFeatures(filtering)
 const selectable = dataTableFeatures(selection)
+const dense = dataTableFeatures(density)
 const hideable = dataTableFeatures(visibility)
 const resizable = dataTableFeatures(sizing)
 const pinnable = dataTableFeatures(pinning)
@@ -129,6 +140,25 @@ describe('components need their feature', () => {
       <DataTableFilterReset key={2} table={table} />,
       // @ts-expect-error needs `filtering`
       <DataTableFilterBar key={10} table={table} />,
+      // @ts-expect-error needs `filtering`
+      <DataTableFilterDrawer key={11} table={table} />,
+      // @ts-expect-error needs `density`
+      <DataTableDensity key={12} table={table} />,
+      // @ts-expect-error needs `density`
+      <DataTableDensityItems key={13} table={table} />,
+      // @ts-expect-error needs `selection`
+      <DataTableBulkActions key={14} table={table} />,
+      // Cards and a context menu need no feature.
+      <DataTableCards key={15} table={table}>
+        <DataTable table={table} />
+      </DataTableCards>,
+      <DataTableContextMenu
+        key={16}
+        table={table}
+        renderItems={({ row, column }) => [row.original.name, column?.id]}
+      >
+        <DataTable table={table} />
+      </DataTableContextMenu>,
       // @ts-expect-error needs `visibility`
       <DataTableViewOptions key={3} table={table} />,
       // @ts-expect-error needs every feature
@@ -151,12 +181,17 @@ describe('components need their feature', () => {
         filterTable: Table<typeof filterable>,
         hideTable: Table<typeof hideable>,
         expandTable: Table<typeof expandable>,
+        denseTable: Table<typeof dense>,
+        selectTable: Table<typeof selectable>,
       ) => [
         <DataTablePagination key={0} table={pagedTable} />,
         <DataTableSearch key={1} table={searchTable} />,
         <DataTableSearch key={6} table={fuzzyTable} />,
         <DataTableFilterReset key={2} table={filterTable} />,
         <DataTableFilterBar key={5} table={filterTable} />,
+        <DataTableFilterDrawer key={9} table={filterTable} />,
+        <DataTableDensity key={10} table={denseTable} />,
+        <DataTableBulkActions key={11} table={selectTable} />,
         <DataTableViewOptions key={3} table={hideTable} />,
         // @ts-expect-error `visibility` is not `pagination`
         <DataTablePagination key={4} table={hideTable} />,
