@@ -60,11 +60,16 @@ export function DataTablePagination<
   const showCount =
     showSelectedCount ??
     table.getAllLeafColumns().some((column) => column.id === SELECTION_COLUMN_ID)
-  // Undefined when the table has no selection feature.
+  const { rowSelection } = narrowFeatures<
+    Partial<DataTableInstance<SelectionFeatures, TData>['state']>
+  >(table.state)
   const selectedRows =
     narrowFeatures<Partial<DataTableInstance<SelectionFeatures, TData>>>(
       table,
-    ).getFilteredSelectedRowModel?.().rows
+    ).getFilteredSelectedRowModel?.()
+  // A server's other pages aren't in the table, but the state has their ids.
+  const { manualPagination, rowCount } = table.options
+  const isCounted = manualPagination && rowCount !== undefined
 
   return (
     <div
@@ -73,10 +78,11 @@ export function DataTablePagination<
     >
       <div className='flex-1 text-sm text-muted-foreground'>
         {showCount &&
+          rowSelection &&
           selectedRows &&
           locale.rowsSelected(
-            selectedRows.length,
-            table.getFilteredRowModel().rows.length,
+            isCounted ? Object.keys(rowSelection).length : selectedRows.flatRows.length,
+            isCounted ? rowCount : table.getFilteredRowModel().flatRows.length,
           )}
       </div>
       <div className='flex flex-wrap items-center gap-4 lg:gap-8'>
@@ -113,7 +119,7 @@ export function DataTablePagination<
             disabled={!table.getCanPreviousPage()}
             aria-label={locale.goToFirstPage}
           >
-            <ChevronsLeft />
+            <ChevronsLeft className='rtl:-scale-x-100' />
           </Button>
           <Button
             variant='outline'
@@ -123,7 +129,7 @@ export function DataTablePagination<
             disabled={!table.getCanPreviousPage()}
             aria-label={locale.goToPreviousPage}
           >
-            <ChevronLeft />
+            <ChevronLeft className='rtl:-scale-x-100' />
           </Button>
           <Button
             variant='outline'
@@ -133,7 +139,7 @@ export function DataTablePagination<
             disabled={!table.getCanNextPage()}
             aria-label={locale.goToNextPage}
           >
-            <ChevronRight />
+            <ChevronRight className='rtl:-scale-x-100' />
           </Button>
           <Button
             variant='outline'
@@ -144,7 +150,7 @@ export function DataTablePagination<
             disabled={!table.getCanLastPage()}
             aria-label={locale.goToLastPage}
           >
-            <ChevronsRight />
+            <ChevronsRight className='rtl:-scale-x-100' />
           </Button>
         </div>
       </div>

@@ -14,6 +14,7 @@ import { DataTablePinItems } from '@/registry/components/shadcntable/data-table-
 import { DataTableResizeHandle } from '@/registry/components/shadcntable/data-table-sizing'
 import { pinning } from '@/registry/components/shadcntable/features/pinning'
 import { sizing } from '@/registry/components/shadcntable/features/sizing'
+import { sorting } from '@/registry/components/shadcntable/features/sorting'
 import {
   createDataTableColumnHelper,
   dataTableFeatures,
@@ -193,6 +194,31 @@ describe.each([
 })
 
 describe('DataTable layout', () => {
+  it('has no sort state on the empty header above a column', () => {
+    const sortable = dataTableFeatures(sorting)
+    const sortHelper = createDataTableColumnHelper<typeof sortable, Product>()
+    const sortColumns = sortHelper.columns([
+      sortHelper.accessor('name', { header: 'Name' }),
+      sortHelper.group({
+        id: 'more',
+        header: 'More',
+        columns: sortHelper.columns([sortHelper.accessor('price', { header: 'Price' })]),
+      }),
+    ])
+    function SortedTable() {
+      const instance = useDataTable({
+        features: sortable,
+        columns: sortColumns,
+        data: products,
+        initialState: { sorting: [{ id: 'name', desc: false }] },
+      })
+      return <DataTable table={instance} />
+    }
+    render(<SortedTable />)
+    const sorted = [...document.querySelectorAll('[aria-sort]')]
+    expect(sorted.map(({ textContent }) => textContent)).toEqual(['Name'])
+  })
+
   it('leaves widths to the browser without column sizes', () => {
     const plain = dataTableFeatures()
     const plainHelper = createDataTableColumnHelper<typeof plain, Product>()
@@ -214,11 +240,14 @@ describe('DataTable layout', () => {
 
   it('shares the extra room between the columns that can grow', () => {
     render(<Table initialState={{ columnSizing: { price: 100 } }} />)
-    // `price` has a set width. The others grow by their size.
+    // `price` has a set width. `name` grows to its largest size of 400, and
+    // `category` takes the rest.
     expect(variable('--column-2')).toBe('100px')
     expect(variable('--column-0')).toBe(
-      `calc(200px + max(0px, 100cqi - 450px) * ${200 / 350})`,
+      'calc(200px + clamp(0px, 100cqi - 450px, 200px) * 1)',
     )
+    expect(variable('--column-1')).toBe('calc(150px + max(0px, 100cqi - 650px) * 1)')
+    expect(variable('--columns')).toBe('minmax(200px, 400px) minmax(150px, 150fr) 100px')
     expect(document.querySelectorAll('col')).toHaveLength(3)
   })
 

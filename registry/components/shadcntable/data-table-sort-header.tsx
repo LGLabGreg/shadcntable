@@ -74,7 +74,7 @@ export function DataTableSortHeader<
     <Button
       variant='ghost'
       size='sm'
-      className={cn('-ml-2.5', className)}
+      className={cn('-ms-2.5', className)}
       onClick={column.getToggleSortingHandler()}
     >
       {text}

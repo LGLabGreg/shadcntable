@@ -1,4 +1,4 @@
-import type { PaginationState } from '@tanstack/react-table'
+import type { PaginationState, RowSelectionState } from '@tanstack/react-table'
 import { screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -130,6 +130,27 @@ describe('DataTable row clicks', () => {
     await user.keyboard('{Enter}')
 
     expect(onRowClick).toHaveBeenCalledOnce()
+  })
+
+  it('leaves out groups, which are no row of the data', async () => {
+    const onRowClick = vi.fn()
+    const { user } = render(
+      <TestTable
+        columns={columns}
+        data={products}
+        initialState={{ grouping: ['category'], expanded: true }}
+        tableProps={{ onRowClick }}
+      />,
+    )
+    const [group, first] = bodyRows()
+    expect(group).not.toHaveAttribute('tabindex')
+    expect(group).not.toHaveClass('cursor-pointer')
+    await user.click(within(group).getByText('Electronics'))
+    expect(onRowClick).not.toHaveBeenCalled()
+
+    expect(first).toHaveAttribute('tabindex', '0')
+    await user.click(within(first).getByText('Laptop Pro'))
+    expect(onRowClick.mock.calls[0][0].original).toBe(products[0])
   })
 
   it('ignores clicks on interactive elements inside the row', async () => {
@@ -312,6 +333,66 @@ describe('DataTable row selection', () => {
   })
 })
 
+describe('DataTable selected count', () => {
+  it('counts the rows of other pages of a server', () => {
+    render(
+      <TestTable
+        columns={selectableColumns}
+        data={products}
+        getRowId={({ id }) => id}
+        manualPagination
+        rowCount={11}
+        state={{ rowSelection: { '1': true, '2': true, '9': true } }}
+      />,
+    )
+    expect(screen.getByText('3 of 11 row(s) selected.')).toBeInTheDocument()
+  })
+
+  it('counts only the loaded rows when nobody knows the total', () => {
+    render(
+      <TestTable
+        columns={selectableColumns}
+        data={products}
+        getRowId={({ id }) => id}
+        manualPagination
+        pageCount={-1}
+        state={{ rowSelection: { '1': true, '9': true } }}
+      />,
+    )
+    expect(screen.getByText('1 of 5 row(s) selected.')).toBeInTheDocument()
+  })
+
+  it.each<[string, RowSelectionState, string]>([
+    ['a child', { '2': true }, '1 of 5'],
+    ['a parent with its children', { '1': true, '2': true, '3': true }, '3 of 5'],
+  ])('counts every row of a tree: %s', (_name, rowSelection, count) => {
+    const [parent, ...others] = products
+    render(
+      <TestTable
+        columns={selectableColumns}
+        data={[parent, ...others.slice(2)]}
+        getRowId={({ id }) => id}
+        getSubRows={(row) => (row === parent ? others.slice(0, 2) : undefined)}
+        state={{ rowSelection }}
+      />,
+    )
+    expect(screen.getByText(`${count} row(s) selected.`)).toBeInTheDocument()
+  })
+
+  it('counts the rows in a group, and not the group', async () => {
+    const { user } = render(
+      <TestTable
+        columns={selectableColumns}
+        data={products}
+        initialState={{ grouping: ['category'] }}
+      />,
+    )
+    // Electronics has three products.
+    await user.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0])
+    expect(screen.getByText('3 of 5 row(s) selected.')).toBeInTheDocument()
+  })
+})
+
 describe('DataTable sorting', () => {
   it('sorts from the column header menu', async () => {
     const { user } = render(<TestTable columns={columns} data={products} />)
@@ -360,6 +441,56 @@ describe('DataTable column visibility', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Hide column' }))
 
     expect(screen.queryByRole('button', { name: 'Category' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['Category', 'Price'],
+    // The last column has none after it.
+    ['Price', 'Category'],
+  ])('moves focus to the closest header when %s is hidden', async (name, next) => {
+    const { user } = render(<TestTable columns={columns} data={products} />)
+    await user.click(screen.getByRole('button', { name }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hide column' }))
+    expect(screen.getByRole('button', { name: next })).toHaveFocus()
+  })
+
+  it('moves focus to the table when no other header has a button', async () => {
+    const { user } = render(
+      <TestTable
+        columns={columnHelper.columns([
+          columnHelper.accessor('name', { header: 'Name' }),
+          columns[2],
+        ])}
+        data={products}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Price' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hide column' }))
+    expect(document.querySelector('[data-slot=data-table]')).toHaveFocus()
+  })
+
+  it('shows a column without data again', async () => {
+    const { user } = render(
+      <TestTable
+        columns={[
+          ...columns,
+          columnHelper.display({
+            id: 'actions',
+            header: ({ column }) => <DataTableFullHeader column={column} />,
+            cell: 'Edit',
+            meta: { label: 'Actions' },
+          }),
+        ]}
+        data={products}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hide column' }))
+    expect(screen.queryByText('Edit')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Actions' }))
+    expect(screen.getAllByText('Edit')).toHaveLength(products.length)
   })
 
   it('toggles columns from the view options menu', async () => {

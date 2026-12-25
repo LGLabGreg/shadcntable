@@ -33,7 +33,7 @@ import {
   getPinnedProps,
 } from './lib/columns'
 import { narrowFeatures } from './lib/features'
-import { getRowSections, isDetailOpen, isRowSelected } from './lib/rows'
+import { getRowSections, isDetailOpen, isGroupRow, isRowSelected } from './lib/rows'
 import { getSpans } from './lib/spans'
 import {
   LoadMore,
@@ -169,15 +169,17 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
       pinned === 'top' && 'group-last/row:border-b',
       pinned === 'bottom' && 'group-first/row:border-t',
     )
+    // A group isn't a row of the data. Its button opens it.
+    const isClickable = onRowClick && !isGroupRow(row)
     return (
       <Fragment key={row.id}>
         <TableRow
           data-row-id={row.id}
           data-state={isRowSelected(row) ? 'selected' : undefined}
-          className={cn(isSeparate && 'group/row', onRowClick && 'cursor-pointer')}
-          tabIndex={onRowClick ? 0 : undefined}
-          onClick={onRowClick ? (event) => handleRowClick(event, row) : undefined}
-          onKeyDown={onRowClick ? (event) => handleRowKeyDown(event, row) : undefined}
+          className={cn(isSeparate && 'group/row', isClickable && 'cursor-pointer')}
+          tabIndex={isClickable ? 0 : undefined}
+          onClick={isClickable ? (event) => handleRowClick(event, row) : undefined}
+          onKeyDown={isClickable ? (event) => handleRowKeyDown(event, row) : undefined}
         >
           {columnIds.map((id, column) => {
             const cell = row.getAllCellsByColumnId()[id]
@@ -290,7 +292,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
                     data-column-id={isPlaceholder ? undefined : header.column.id}
                     aria-colindex={layout && start + 1}
                     aria-colspan={layout && span > 1 ? span : undefined}
-                    aria-sort={getAriaSort(header.column)}
+                    aria-sort={isPlaceholder ? undefined : getAriaSort(header.column)}
                   >
                     {isPlaceholder ? null : <table.FlexRender header={header} />}
                   </HeaderCell>

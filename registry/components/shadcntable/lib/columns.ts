@@ -70,17 +70,28 @@ export function getColumnLayout<TFeatures extends TableFeatures, TData extends R
       !pinned &&
       sizes[column.id] === undefined &&
       !(maxSize !== undefined && width >= maxSize)
-    return { id: column.id, pinned, width, grows }
+    // The most it can grow, if it has a limit.
+    const room =
+      maxSize !== undefined && maxSize < Number.MAX_SAFE_INTEGER
+        ? maxSize - width
+        : undefined
+    return { id: column.id, pinned, width, grows, room }
   })
   const sum = (columns: typeof measured) =>
     columns.reduce((total, { width }) => total + width, 0)
   const total = sum(measured)
-  const growing = sum(measured.filter(({ grows }) => grows))
+  // Columns with a limit grow first, as they do in a CSS grid. The others share the rest.
+  const limited = measured
+    .filter(({ grows }) => grows)
+    .reduce((all, { room = 0 }) => all + room, 0)
+  const growing = sum(measured.filter(({ grows, room }) => grows && room === undefined))
 
   const variables: ColumnLayout['variables'] = {
     '--columns': measured
-      .map(({ width, grows }) =>
-        grows ? `minmax(${width}px, ${width}fr)` : `${width}px`,
+      .map(({ width, grows, room }) =>
+        grows
+          ? `minmax(${width}px, ${room === undefined ? `${width}fr` : `${width + room}px`})`
+          : `${width}px`,
       )
       .join(' '),
     '--columns-width': `${total}px`,
@@ -89,11 +100,14 @@ export function getColumnLayout<TFeatures extends TableFeatures, TData extends R
   let pinnedStart = 0
   let pinnedEnd = sum(measured.filter(({ pinned }) => pinned === 'end'))
   const totalEnd = pinnedEnd
-  const columns = measured.map(({ id, pinned, width, grows }, index): LayoutColumn => {
+  const columns = measured.map((column, index): LayoutColumn => {
+    const { id, pinned, width, grows, room } = column
     // An HTML table has no `fr`, so its columns work out their share.
-    variables[`--column-${index}`] = grows
-      ? `calc(${width}px + max(0px, 100cqi - ${total}px) * ${width / growing})`
-      : `${width}px`
+    variables[`--column-${index}`] = !grows
+      ? `${width}px`
+      : room === undefined
+        ? `calc(${width}px + max(0px, 100cqi - ${total + limited}px) * ${width / growing})`
+        : `calc(${width}px + clamp(0px, 100cqi - ${total}px, ${limited}px) * ${room / limited})`
     const isPinnedEdge =
       (pinned === 'start' && measured[index + 1]?.pinned !== 'start') ||
       (pinned === 'end' && measured[index - 1]?.pinned !== 'end')

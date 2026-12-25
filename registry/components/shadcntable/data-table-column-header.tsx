@@ -57,7 +57,7 @@ export function DataTableColumnHeader<
       {groups.length > 0 ? (
         <DropdownMenu>
           <DropdownMenuTrigger
-            render={<Button variant='ghost' size='sm' className='-ml-2.5' />}
+            render={<Button variant='ghost' size='sm' className='-ms-2.5' />}
           >
             {title}
             {icon}

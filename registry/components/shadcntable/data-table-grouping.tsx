@@ -72,9 +72,12 @@ export function DataTableGroupItems<
   const isGrouped = column.getIsGrouped()
 
   const toggle = () => {
-    column.toggleGrouping()
     const { table } = column
-    const titles = table.atoms.grouping.get().map((id) => {
+    // When the app holds the grouping, the table has the new one only after a render.
+    const last = table.atoms.grouping.get()
+    const next = isGrouped ? last.filter((id) => id !== column.id) : [...last, column.id]
+    column.toggleGrouping()
+    const titles = next.map((id) => {
       const grouped = table.getColumn(id)
       return grouped ? getColumnTitle(grouped) : id
     })

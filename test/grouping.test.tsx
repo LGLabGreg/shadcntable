@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
-import { type ReactNode, useLayoutEffect } from 'react'
+import { type ReactNode, useLayoutEffect, useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type Product, products } from './harness'
@@ -154,6 +154,20 @@ describe.each([
       'Monitor | 449',
       'Furniture 2 rows | Sum 898, Average 449',
     ])
+  })
+
+  it('says what it is grouped by when the app holds the grouping', async () => {
+    function Controlled() {
+      const [grouping, setGrouping] = useState<string[]>([])
+      return <Table grid={grid} state={{ grouping }} onGroupingChange={setGrouping} />
+    }
+    const { user } = render(<Controlled />)
+    await user.click(screen.getByRole('button', { name: 'Category' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Group by this column' }))
+    await waitFor(() => expect(announced()).toBe('Grouped by category'))
+    await user.click(screen.getByRole('button', { name: 'Category' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Ungroup' }))
+    await waitFor(() => expect(announced()).toBe('Grouping cleared'))
   })
 
   it('totals the filtered rows or all of them, and keeps groups open', () => {

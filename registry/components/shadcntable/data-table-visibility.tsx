@@ -2,6 +2,7 @@
 
 import type { CellData, RowData } from '@tanstack/react-table'
 import { EyeOff, Settings2 } from 'lucide-react'
+import { flushSync } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -30,7 +31,7 @@ interface DataTableViewOptionsProps<
   className?: string
 }
 
-/** A menu to show and hide columns. Lists every hideable data column. */
+/** A menu to show and hide columns. Lists every column that can hide. */
 export function DataTableViewOptions<
   TFeatures extends VisibilityFeatures,
   TData extends RowData,
@@ -39,7 +40,7 @@ export function DataTableViewOptions<
   const locale = useLocale(visibilityLocale)
   const columns = narrowFeatures<DataTableInstance<VisibilityFeatures, TData>>(table)
     .getAllLeafColumns()
-    .filter((column) => column.accessorFn !== undefined && column.getCanHide())
+    .filter((column) => column.getCanHide())
 
   return (
     <DropdownMenu>
@@ -89,8 +90,28 @@ export function DataTableHideItem<
   const locale = useLocale(visibilityLocale)
   if (!column.getCanHide()) return null
 
+  const hide = (event: Event) => {
+    const item = event.target instanceof Element ? event.target : null
+    const header = item?.closest('th, [role=columnheader]')
+    const root = item?.closest<HTMLElement>(
+      '[data-slot=data-table], [data-slot=data-grid-container]',
+    )
+    const headers = [...(header?.parentElement?.children ?? [])]
+    const index = headers.findIndex((element) => element === header)
+    const closest = [...headers.slice(index + 1), ...headers.slice(0, index).reverse()]
+
+    flushSync(() => column.toggleVisibility(false))
+    // The menu went away with its header, so focus moves to the closest other one.
+    const button = closest.map((element) => element.querySelector('button')).find(Boolean)
+    if (button) button.focus()
+    else if (root) {
+      root.tabIndex = -1
+      root.focus({ preventScroll: true })
+    }
+  }
+
   return (
-    <DropdownMenuItem onSelect={() => column.toggleVisibility(false)}>
+    <DropdownMenuItem onSelect={hide}>
       <EyeOff />
       {locale.hideColumn}
     </DropdownMenuItem>

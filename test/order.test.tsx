@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { useLayoutEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -138,6 +138,18 @@ describe.each([
     expect(table.state.columnPinning.start).toEqual(['category', 'name'])
     expect(table.state.columnOrder).toEqual([])
     await heard('category moved to position 1 of 2')
+  })
+
+  it('keeps the place of a grouped column for when it is ungrouped', async () => {
+    const { user } = render(
+      <Table grid={grid} initialState={{ grouping: ['category'] }} />,
+    )
+    expect(columnIds()).toEqual(['category', 'move', 'name', 'price', 'actions'])
+    screen.getByRole('button', { name: 'Move price' }).focus()
+    await user.keyboard('{ArrowRight}')
+    expect(columnIds()).toEqual(['category', 'move', 'name', 'actions', 'price'])
+    act(() => table.setGrouping([]))
+    expect(columnIds()).toEqual(['move', 'name', 'category', 'actions', 'price'])
   })
 
   it('moves rows with the arrow keys and gives the app the new order', async () => {

@@ -67,7 +67,14 @@ function moveColumn(column: OrderColumn, to: number) {
     narrowFeatures<DataTableInstance<PinningFeatures, RowData>>(table).setColumnPinning(
       (old) => ({ ...old, [pinned]: move(old[pinned]) }),
     )
-  } else table.setColumnOrder(move(table.getAllLeafColumns().map(({ id }) => id)))
+  } else {
+    // `getAllLeafColumns` has grouped columns first. Here they keep their own place.
+    const ids = table
+      .getAllFlatColumns()
+      .filter(({ columns }) => columns.length === 0)
+      .map(({ id }) => id)
+    table.setColumnOrder(move([...new Set([...table.atoms.columnOrder.get(), ...ids])]))
+  }
 }
 
 function useMove(column: OrderColumn) {

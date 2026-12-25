@@ -108,7 +108,7 @@ export function DataTableFullToolbar<
       {showSearch && <DataTableSearch table={table} />}
       {children}
       <DataTableFilterReset table={table} />
-      {showViewOptions && <DataTableViewOptions table={table} className='ml-auto' />}
+      {showViewOptions && <DataTableViewOptions table={table} className='ms-auto' />}
     </DataTableToolbar>
   )
 }
