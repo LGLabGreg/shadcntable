@@ -1,6 +1,6 @@
 import { createPaginatedRowModel, rowPaginationFeature } from '@tanstack/react-table'
 
-import { createLocaleSection } from '../lib/locale'
+import { createLocaleSection, inEnglish } from '../lib/locale'
 
 /** Splitting rows into pages. */
 export const pagination = {
@@ -10,11 +10,12 @@ export const pagination = {
 
 export const paginationLocale = createLocaleSection('pagination', {
   rowsSelected: (selected: number, total: number) =>
-    `${selected} of ${total} row(s) selected.`,
+    `${inEnglish(selected)} of ${inEnglish(total)} row(s) selected.`,
   rowsPerPage: 'Rows per page',
-  pageOf: (page: number, pageCount: number) => `Page ${page} of ${pageCount}`,
+  pageOf: (page: number, pageCount: number) =>
+    `Page ${inEnglish(page)} of ${inEnglish(pageCount)}`,
   /** When nobody knows how many pages there are. */
-  page: (page: number) => `Page ${page}`,
+  page: (page: number) => `Page ${inEnglish(page)}`,
   goToFirstPage: 'Go to first page',
   goToPreviousPage: 'Go to previous page',
   goToNextPage: 'Go to next page',

@@ -5,11 +5,11 @@ import { format, parseISO } from 'date-fns'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 import { cn } from '@/lib/utils'
 
+import { LocaleCalendar } from '../lib/calendar'
 import {
   type CellEditorOptions,
   type CellEditorProps,
@@ -79,10 +79,8 @@ export function DateEditor({
         className='w-auto p-3'
         aria-label={field['aria-label']}
       >
-        <Calendar
+        <LocaleCalendar
           mode='single'
-          captionLayout='dropdown'
-          className='p-0'
           min={bounds.min}
           max={bounds.max}
           value={draft}

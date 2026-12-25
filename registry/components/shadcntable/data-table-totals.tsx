@@ -4,7 +4,7 @@ import type { CellData, RowData } from '@tanstack/react-table'
 import { Fragment, type ReactNode } from 'react'
 
 import { narrowFeatures } from './lib/features'
-import { createLocaleSection, useLocale } from './lib/locale'
+import { createLocaleSection, useLocale, usePageLocale } from './lib/locale'
 import type {
   DataTableColumn,
   DataTableInstance,
@@ -23,9 +23,17 @@ export const totalsLocale = createLocaleSection('totals', {
   count: 'Count',
 })
 
-// Enough for an average. Rounding also hides errors such as 0.1 + 0.2.
-const defaultFormat = (value: number) =>
-  typeof value === 'number' ? String(Math.round(value * 100) / 100) : String(value)
+function formatTotal(value: unknown, locale: string | undefined) {
+  // Enough for an average. Rounding also hides errors such as 0.1 + 0.2.
+  if (typeof value === 'number') {
+    return value.toLocaleString(locale, { maximumFractionDigits: 2 })
+  }
+  // The first or last of a column of dates.
+  if (value instanceof Date) {
+    return value.toLocaleDateString(locale, { dateStyle: 'medium' })
+  }
+  return String(value)
+}
 
 interface DataTableTotalsProps<
   TFeatures extends AggregationFeatures,
@@ -50,10 +58,12 @@ export function DataTableTotals<
   column: columnProp,
   row,
   rows = 'filtered',
-  format = defaultFormat,
+  format: formatProp,
 }: DataTableTotalsProps<TFeatures, TData, TValue>) {
   'use no memo'
   const labels: Record<string, string> = useLocale(totalsLocale)
+  const pageLocale = usePageLocale()
+  const format = formatProp ?? ((total: unknown) => formatTotal(total, pageLocale))
   const column = narrowFeatures<DataTableColumn<AggregationFeatures, RowData>>(columnProp)
   const table = narrowFeatures<DataTableInstance<AggregationFeatures, RowData>>(
     column.table,

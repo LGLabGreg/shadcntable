@@ -130,11 +130,11 @@ describe.each([
       />,
     )
     await user.click(screen.getByRole('button', { name: 'Category' }))
-    expect(screen.getByRole('menuitem', { name: 'Move right' })).toHaveAttribute(
+    expect(screen.getByRole('menuitem', { name: 'Move toward end' })).toHaveAttribute(
       'aria-disabled',
       'true',
     )
-    await user.click(screen.getByRole('menuitem', { name: 'Move left' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Move toward start' }))
     expect(table.state.columnPinning.start).toEqual(['category', 'name'])
     expect(table.state.columnOrder).toEqual([])
     await heard('category moved to position 1 of 2')

@@ -14,7 +14,7 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 
 import { DataTableExpandAllItem, DataTableExpandCell } from './data-table-expanding'
 import { getColumnTitle, narrowFeatures } from './lib/features'
-import { createLocaleSection, useLocale } from './lib/locale'
+import { createLocaleSection, useLocale, usePageLocale } from './lib/locale'
 import type { DataTableColumn, DataTableRow, WithFeatures } from './lib/types'
 
 type GroupingFeatures = WithFeatures<'columnGroupingFeature' | 'rowExpandingFeature'>
@@ -37,6 +37,7 @@ interface GroupCellProps {
 export function GroupCell({ cell }: GroupCellProps) {
   'use no memo'
   const locale = useLocale(groupingLocale)
+  const pageLocale = usePageLocale()
   const row = narrowFeatures<DataTableRow<GroupingFeatures, RowData>>(cell.row)
   const { length: count } = narrowFeatures<{ leafRows: unknown[] }>(row).leafRows
 
@@ -45,7 +46,8 @@ export function GroupCell({ cell }: GroupCellProps) {
     <DataTableExpandCell row={row} indent={0}>
       {flexRender(cell.column.columnDef.cell, cell.getContext())}{' '}
       <span className='text-muted-foreground tabular-nums'>
-        {count} <span className='sr-only'>{locale.rowCount(count)}</span>
+        {count.toLocaleString(pageLocale)}{' '}
+        <span className='sr-only'>{locale.rowCount(count)}</span>
       </span>
     </DataTableExpandCell>
   )

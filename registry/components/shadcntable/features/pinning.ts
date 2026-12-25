@@ -6,7 +6,7 @@ import { createLocaleSection } from '../lib/locale'
 export const pinning = { columnPinningFeature, columnSizingFeature }
 
 export const pinningLocale = createLocaleSection('pinning', {
-  pinStart: 'Pin left',
-  pinEnd: 'Pin right',
+  pinStart: 'Pin to start',
+  pinEnd: 'Pin to end',
   unpin: 'Unpin',
 })

@@ -173,7 +173,7 @@ export function createOrderTests({ open, settle, near, checkAxe }) {
           const search = `${table}&width=600px&dir=${direction}`
           const page = await open(search, 'columns')
           await page.getByRole('button', { name: 'Notes', exact: true }).click()
-          await page.getByRole('menuitem', { name: 'Move left' }).click()
+          await page.getByRole('menuitem', { name: 'Move toward start' }).click()
           await settle(page)
           await scrollTo(page, { scrollLeft: 0, scrollTop: 0 })
           const total = await box(page.locator('[data-column-id="total"]'))
@@ -232,10 +232,10 @@ export function createOrderTests({ open, settle, near, checkAxe }) {
           const notes = page.getByRole('button', { name: 'Notes', exact: true })
           await notes.click()
           assert.ok(
-            await page.getByRole('menuitem', { name: 'Move right' }).isDisabled(),
+            await page.getByRole('menuitem', { name: 'Move toward end' }).isDisabled(),
             'the last of its area',
           )
-          await page.getByRole('menuitem', { name: 'Move left' }).click()
+          await page.getByRole('menuitem', { name: 'Move toward start' }).click()
           await settle(page)
           assert.deepEqual(
             await shownColumns(page),

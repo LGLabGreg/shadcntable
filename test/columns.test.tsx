@@ -155,7 +155,7 @@ describe.each([
   it('pins, in the order of the headers', async () => {
     const { user } = render(<Table grid={grid} />)
     await user.click(screen.getByRole('button', { name: 'Category' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Pin left' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Pin to start' }))
 
     expect(texts(1)[0]).toBe(products[0].category)
     expect(texts(1)[1]).toBe(products[0].name)
@@ -164,7 +164,9 @@ describe.each([
     expect(variable('--column-offset-0')).toBe('0px')
 
     await user.click(screen.getByRole('button', { name: 'Category' }))
-    expect(screen.queryByRole('menuitem', { name: 'Pin left' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('menuitem', { name: 'Pin to start' }),
+    ).not.toBeInTheDocument()
     await user.click(screen.getByRole('menuitem', { name: 'Unpin' }))
     expect(texts(1)[0]).toBe(products[0].name)
   })

@@ -1,13 +1,12 @@
 'use client'
 
 import { filterFn_inNumberRange } from '@tanstack/react-table'
-import { pageLocale } from '@ui-sdk/core'
 import { type ComponentProps, useId, useState } from 'react'
 
 import { Input } from '@/components/ui/input'
 
 import { type FilterComponentProps, type FilterText, defineFilter } from '../lib/filter'
-import { createLocaleSection, useLocale } from '../lib/locale'
+import { createLocaleSection, useLocale, usePageLocale } from '../lib/locale'
 import { useDraft } from './use-draft'
 
 export type NumberRangeFilterValue = [min?: number, max?: number]
@@ -22,7 +21,10 @@ export const numberRangeFilterLocale = createLocaleSection('numberRangeFilter', 
   atMost: (max: string) => `at most ${max}`,
 })
 
-const formatNumber = (value = 0) => value.toLocaleString(pageLocale())
+function useFormatNumber() {
+  const pageLocale = usePageLocale()
+  return (value = 0) => value.toLocaleString(pageLocale)
+}
 
 const parse = (text: string) => (text === '' ? undefined : Number(text))
 
@@ -59,6 +61,7 @@ export function NumberRangeFilter({
   facets,
 }: FilterComponentProps<NumberRangeFilterValue>) {
   const locale = useLocale(numberRangeFilterLocale)
+  const formatNumber = useFormatNumber()
   const { draft, change, apply } = useDraft(value, onChange)
   const [min, max] = draft ?? []
   const rangeId = useId()
@@ -104,6 +107,7 @@ function NumberRangeFilterSummary({
 }) {
   const [min, max] = value
   const locale = useLocale(numberRangeFilterLocale)
+  const formatNumber = useFormatNumber()
   if (min === undefined) return locale.atMost(formatNumber(max))
   if (max === undefined) return locale.atLeast(formatNumber(min))
   return `${formatNumber(min)} – ${formatNumber(max)}`

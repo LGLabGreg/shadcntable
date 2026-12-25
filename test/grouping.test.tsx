@@ -135,9 +135,9 @@ describe.each([
       await user.click(screen.getByRole('menuitem', { name: 'Group by this column' }))
     }
     await waitFor(() => expect(announced()).toContain('Grouped by category, then status'))
-    const totals = 'Sum 2695, Average 539Sum $2695, Average $539'
+    const totals = 'Sum 2,695, Average 539Sum $2695, Average $539'
     expect(texts(grid)).toEqual([
-      'Electronics 3 rows | Sum 1797, Average 599',
+      'Electronics 3 rows | Sum 1,797, Average 599',
       'Furniture 2 rows | Sum 898, Average 449',
       totals,
     ])
@@ -147,8 +147,8 @@ describe.each([
     )
     await user.click(screen.getByRole('button', { name: 'Expand row active 3 rows' }))
     expect(texts(grid).slice(0, 6)).toEqual([
-      'Electronics 3 rows | Sum 1797, Average 599',
-      'active 3 rows | Sum 1797, Average 599',
+      'Electronics 3 rows | Sum 1,797, Average 599',
+      'active 3 rows | Sum 1,797, Average 599',
       'Laptop Pro | 1299',
       'Wireless Mouse | 49',
       'Monitor | 449',
@@ -357,7 +357,7 @@ describe('DataGrid as a tree', () => {
     await user.keyboard('{ArrowDown}')
     expect(document.activeElement).toHaveTextContent('Wireless Mouse')
     await user.keyboard('{Control>}{End}{/Control}')
-    expect(document.activeElement).toHaveTextContent('Sum 2695')
+    expect(document.activeElement).toHaveTextContent('Sum 2,695')
   })
 
   it('redraws a cell that turns into a group', () => {

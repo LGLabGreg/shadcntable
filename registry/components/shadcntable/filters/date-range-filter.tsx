@@ -1,14 +1,12 @@
 'use client'
 
 import { constructFilterFn } from '@tanstack/react-table'
-import { pageLocale } from '@ui-sdk/core'
 import { endOfDay, format, isValid, parseISO, startOfDay } from 'date-fns'
 import { useState } from 'react'
 
-import { Calendar } from '@/components/ui/calendar'
-
+import { LocaleCalendar } from '../lib/calendar'
 import { type FilterComponentProps, type FilterText, defineFilter } from '../lib/filter'
-import { createLocaleSection, useLocale } from '../lib/locale'
+import { createLocaleSection, useLocale, usePageLocale } from '../lib/locale'
 
 export type DateRangeFilterValue = { from?: Date; to?: Date }
 
@@ -50,15 +48,14 @@ export function DateRangeFilter({
   const calendarProps = {
     min: bounds.min,
     max: bounds.max,
-    captionLayout: 'dropdown',
-    className: 'mx-auto p-0',
-  } as const
+    className: 'mx-auto',
+  }
 
   if (rule === 'before' || rule === 'after') {
     const day = value && (rule === 'before' ? getLastDay(value) : getFirstDay(value))
     return (
       <div role='group' aria-label={columnTitle}>
-        <Calendar
+        <LocaleCalendar
           key={rule}
           {...calendarProps}
           mode='single'
@@ -74,7 +71,7 @@ export function DateRangeFilter({
 
   return (
     <div role='group' aria-label={columnTitle}>
-      <Calendar
+      <LocaleCalendar
         {...calendarProps}
         mode='range'
         value={start && end ? [toISODate(start), toISODate(end)] : null}
@@ -160,8 +157,9 @@ function DateRangeFilterSummary({
   rule?: string
 }) {
   const locale = useLocale(dateRangeFilterLocale)
+  const pageLocale = usePageLocale()
   const formatDay = (date: Date | undefined) =>
-    date?.toLocaleDateString(pageLocale(), { dateStyle: 'medium' }) ?? ''
+    date?.toLocaleDateString(pageLocale, { dateStyle: 'medium' }) ?? ''
   if (rule === 'before') return formatDay(getLastDay(value))
   if (rule === 'after') return formatDay(getFirstDay(value))
   if (!value.to) return locale.from(formatDay(value.from))

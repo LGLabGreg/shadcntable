@@ -276,7 +276,7 @@ export function createCellTests({ open: openPage, settle, near, checkAxe }) {
         await press(page, 'Control+a')
         await page.waitForFunction(() =>
           [...document.querySelectorAll('[aria-live]')].some((element) =>
-            element.textContent.includes('70000 cells selected'),
+            element.textContent.includes('70,000 cells selected'),
           ),
         )
         await press(page, 'ArrowDown')

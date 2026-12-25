@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 
 import { paginationLocale } from './features/pagination'
 import { narrowFeatures } from './lib/features'
-import { useLocale } from './lib/locale'
+import { useLocale, usePageLocale } from './lib/locale'
 import type { DataTableInstance, WithFeatures } from './lib/types'
 
 type PaginationFeatures = WithFeatures<'rowPaginationFeature'>
@@ -52,6 +52,7 @@ export function DataTablePagination<
 }: DataTablePaginationProps<TFeatures, TData>) {
   'use no memo'
   const locale = useLocale(paginationLocale)
+  const pageLocale = usePageLocale()
   const table = narrowFeatures<DataTableInstance<PaginationFeatures, TData>>(tableProp)
   const { pageIndex, pageSize } = table.state.pagination
   const pageCount = table.getPageCount()
@@ -73,6 +74,11 @@ export function DataTablePagination<
   const { manualPagination, rowCount } = table.options
   const isCounted = manualPagination && rowCount !== undefined
 
+  const sizes = pageSizeOptions.map((size) => ({
+    value: String(size),
+    label: size.toLocaleString(pageLocale),
+  }))
+
   return (
     <div
       className={cn('flex flex-wrap items-center justify-between gap-4 px-2', className)}
@@ -91,7 +97,7 @@ export function DataTablePagination<
         <div className='flex items-center gap-2'>
           <p className='text-sm font-medium'>{locale.rowsPerPage}</p>
           <Select
-            items={pageSizeOptions.map(String)}
+            items={sizes}
             value={String(pageSize)}
             onValueChange={(value) => table.setPageSize(Number(value))}
           >
@@ -99,9 +105,9 @@ export function DataTablePagination<
               <SelectValue />
             </SelectTrigger>
             <SelectContent side='top'>
-              {pageSizeOptions.map((option) => (
-                <SelectItem key={option} value={String(option)}>
-                  {option}
+              {sizes.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>

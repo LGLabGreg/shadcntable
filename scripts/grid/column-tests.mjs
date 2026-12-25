@@ -216,7 +216,7 @@ export function createColumnTests({ open, settle, near, checkAxe }) {
           const search = `${table}&width=700px&dir=${direction}`
           const page = await openColumns(search)
           await page.getByRole('button', { name: 'City', exact: true }).click()
-          await page.getByRole('menuitem', { name: 'Pin left' }).click()
+          await page.getByRole('menuitem', { name: 'Pin to start' }).click()
           await settle(page)
           assert.equal(
             await page.evaluate(() => document.activeElement.textContent),

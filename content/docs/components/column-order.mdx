@@ -65,10 +65,4 @@ The order is in `columnOrder`, a list of column ids. Set it with `initialState`,
 
 ## Right to left
 
-Arrow keys and drags follow the page. The menu says "Move left" and "Move right", so change the words in a right-to-left page:
-
-```tsx
-columnOrderLocale.with({ movePrevious: 'Move right', moveNext: 'Move left' })
-```
-
-See [localization](/docs/components/data-table#localization).
+Arrow keys, drags and the menu follow the page. "Start" is the side where a line of text starts: the left, or the right in a right-to-left page.

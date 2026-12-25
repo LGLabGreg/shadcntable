@@ -1,4 +1,4 @@
-import { createLocaleSection } from '../lib/locale'
+import { createLocaleSection, inEnglish } from '../lib/locale'
 
 export const exportLocale = createLocaleSection('export', {
   export: 'Export',
@@ -7,10 +7,10 @@ export const exportLocale = createLocaleSection('export', {
   allRows: (count?: number) => withCount('All rows', count),
   /** For a server's page, without `fetchRows`. */
   loadedRows: (count?: number) => withCount('Rows on this page', count),
-  exported: (count: number) => `${count} row(s) exported`,
+  exported: (count: number) => `${inEnglish(count)} row(s) exported`,
   failed: 'The export failed. Try again.',
 })
 
 /** The count is missing when only the server knows it. */
 const withCount = (label: string, count: number | undefined) =>
-  count === undefined ? label : `${label} (${count})`
+  count === undefined ? label : `${label} (${inEnglish(count)})`

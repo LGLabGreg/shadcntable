@@ -1,4 +1,5 @@
 import type { TableFeatures } from '@tanstack/react-table'
+import { pageLocale } from '@ui-sdk/core'
 import type { ComponentType } from 'react'
 
 import { narrowFeatures } from './features'
@@ -264,7 +265,7 @@ export function getFilterOptions(
         (value): value is FilterOption['value'] => isOptionValue(value) && value !== '',
       )
       .map((value) => ({ label: String(value), value }))
-      .toSorted((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))
+      .toSorted((a, b) => a.label.localeCompare(b.label, pageLocale(), { numeric: true }))
 
   return all.map((option) => ({
     ...option,
