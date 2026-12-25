@@ -48,6 +48,7 @@ A shadcn registry of data table components, plus the Next.js website that docume
 4. Import other shadcntable files with relative paths, and shadcn files with `@/components/ui/*` and `@/lib/utils`.
 5. Add an item to `registry.json`. Each file is in one item only, with the `target` `@components/shadcntable/<same path>`. Own `registryDependencies` are full `https://shadcntable.com/r/` URLs.
 6. Add the feature to `features/full.ts` and `data-table-full`, an example to `scripts/test-install/examples`, and type tests for a table without the feature.
+7. New Next apps still have TypeScript 5. There, a method in an object literal (`parse(draft) {}`) stops it from finding the types of the call around it. Write an arrow function.
 
 A filter is a file in `filters` that returns `defineFilter(...)`. It needs no change anywhere else.
 

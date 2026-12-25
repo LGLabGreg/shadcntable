@@ -106,11 +106,12 @@ export function dateEditor<TData>({
     {
       variant: 'date',
       component: DateEditor,
-      toDraft(value: DateValue) {
+      // As methods, TypeScript 5 can't tell their types.
+      toDraft: (value: DateValue) => {
         const date = typeof value === 'string' ? parseISO(value) : value
         return date && !Number.isNaN(date.getTime()) ? toDay(date) : null
       },
-      parse(day: string | null, previousValue: DateValue) {
+      parse: (day: string | null, previousValue: DateValue) => {
         if (!day) return { value: null }
         const isText = previousValue
           ? typeof previousValue === 'string'

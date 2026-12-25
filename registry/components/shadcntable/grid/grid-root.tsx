@@ -111,8 +111,8 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
       isTree: all[0]?.tree !== undefined,
     }
     // The rows ask `canExpand` themselves whether their panel can be open.
-    // oxlint-disable-next-line react/memo-dependencies, react-hooks/exhaustive-deps
-  }, [top, center, bottom, expanded, hasDetail, canExpand, hasFooter])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [top, center, bottom, expanded, hasDetail, canExpand, hasFooter]) // oxlint-disable-line react/memo-dependencies
   const rowCount = isLoading ? 0 : items.length
 
   // Merges count rows without the open panels between them.
