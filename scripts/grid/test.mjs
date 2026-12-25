@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
+import { createAgentTests } from './agent-tests.mjs'
 import { openBrowser } from './browser.mjs'
 import { createCellTests } from './cell-tests.mjs'
 import { createColumnTests } from './column-tests.mjs'
@@ -122,6 +123,7 @@ const tests = {
   ...createServerTests({ open, settle, near, checkAxe }),
   ...createViewTests({ open, settle, checkAxe }),
   ...createLayoutTests({ open, settle, checkAxe }),
+  ...createAgentTests({ open, settle, near, checkAxe, args }),
 
   async 'keeps the header and the pinned columns in place'() {
     for (const search of ['', 'dir=rtl', 'measure']) {

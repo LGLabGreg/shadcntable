@@ -17,6 +17,7 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: [
+        'agent.html',
         'bench.html',
         'cells.html',
         'columns.html',
