@@ -1515,6 +1515,79 @@
       ]
     },
     {
+      "name": "data-table-agent",
+      "type": "registry:block",
+      "title": "Data Table Agent",
+      "description": "Lets the AI agent of your app filter, sort, group, select and read a table, with your limits, and undo in one click.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-column-memory.json",
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "https://shadcntable.com/r/data-table-saved-filters.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-agent.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-agent.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/agent.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/agent.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/agent.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/agent.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/agent-read.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/agent-read.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/agent-turn.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/agent-turn.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-agent-editing",
+      "type": "registry:block",
+      "title": "Data Table Agent Editing",
+      "description": "Lets the agent change cells of a data grid, through the editor of each column.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-agent.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-column-memory.json",
+        "https://shadcntable.com/r/data-table-editing.json",
+        "https://shadcntable.com/r/data-table-range-editing.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/grid/agent-editing.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/agent-editing.ts"
+        }
+      ]
+    },
+    {
       "name": "data-table-full",
       "type": "registry:block",
       "title": "Data Table Full",

@@ -5,6 +5,7 @@ import type { Product } from './harness'
 
 import { DataGrid } from '@/registry/components/shadcntable/data-grid'
 import { DataTable } from '@/registry/components/shadcntable/data-table'
+import { DataTableAgent } from '@/registry/components/shadcntable/data-table-agent'
 import { DataTableBulkActions } from '@/registry/components/shadcntable/data-table-bulk-actions'
 import { DataTableBulkEdit } from '@/registry/components/shadcntable/data-table-bulk-edit'
 import { DataTableCards } from '@/registry/components/shadcntable/data-table-cards'
@@ -82,6 +83,7 @@ import { totals } from '@/registry/components/shadcntable/features/totals'
 import { visibility } from '@/registry/components/shadcntable/features/visibility'
 import { selectFilter } from '@/registry/components/shadcntable/filters/select-filter'
 import { textFilter } from '@/registry/components/shadcntable/filters/text-filter'
+import { agentEditing } from '@/registry/components/shadcntable/grid/agent-editing'
 import { cellEditingGrid } from '@/registry/components/shadcntable/grid/cell-editing'
 import { cellSelectionGrid } from '@/registry/components/shadcntable/grid/cell-selection'
 import { createGridPrimitive } from '@/registry/components/shadcntable/grid/primitive'
@@ -648,6 +650,30 @@ describe('pivot tables', () => {
       usePivotTable(source, { features: expandable, columns: [] })
       return usePivotTable(source, { features: expandable })
     }).returns.toEqualTypeOf<DataTableInstance<typeof expandable, PivotRow>>()
+  })
+})
+
+describe('an agent', () => {
+  const withEditing = dataTableFeatures(editing)
+  const withRanges = dataTableFeatures(rangeEditing)
+
+  it('works with any table, and edits only one with `editing`', () => {
+    const show = (
+      plain: Table<typeof base>,
+      editable: DataTableInstance<typeof withEditing, Product>,
+      ranges: DataTableInstance<typeof withRanges, Product>,
+    ) => [
+      <DataTableAgent key='a' table={plain} aria-label='A' can={{ sort: false }} />,
+      <DataTableAgent key='b' table={editable} aria-label='B' editing={agentEditing} />,
+      <DataTableAgent key='c' table={ranges} aria-label='C' editing={agentEditing} />,
+      // @ts-expect-error the table has no `editing`
+      <DataTableAgent key='d' table={plain} aria-label='D' editing={agentEditing} />,
+      // @ts-expect-error an agent can't edit with a permission alone
+      <DataTableAgent key='e' table={editable} aria-label='E' can={{ edit: true }} />,
+      // @ts-expect-error an agent needs a name for the table
+      <DataTableAgent key='f' table={plain} />,
+    ]
+    expectTypeOf(show).toBeFunction()
   })
 })
 

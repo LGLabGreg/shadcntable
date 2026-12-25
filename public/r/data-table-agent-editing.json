@@ -1,0 +1,27 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-agent-editing",
+  "title": "Data Table Agent Editing",
+  "description": "Lets the agent change cells of a data grid, through the editor of each column.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table-agent.json",
+    "https://shadcntable.com/r/data-table-cell-text.json",
+    "https://shadcntable.com/r/data-table-column-memory.json",
+    "https://shadcntable.com/r/data-table-editing.json",
+    "https://shadcntable.com/r/data-table-range-editing.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/grid/agent-editing.ts",
+      "content": "import type { EditingColumnMeta, EditingFeatures } from '../features/editing'\nimport type { AgentEditing } from '../lib/agent-turn'\nimport { toText } from '../lib/cell-text'\nimport { editorErrorsLocale } from '../lib/editor'\nimport { narrowFeatures } from '../lib/features'\nimport { asList, asRecord } from '../lib/saved-columns'\nimport type { SelectionCell, SelectionTable } from './copy-cells'\nimport { type CellEdit, checkEdits } from './edit-cells'\nimport { type EditedTable, findCell } from './edit-session'\n\nconst getChanges = (table: object) => narrowFeatures<EditedTable>(table).cellChanges\nconst messages: Record<string, string> = editorErrorsLocale.defaults\n\n/**\n * Lets an agent change cells of a `DataGrid`. The editor, the schema and `canEdit` of\n * each cell check what it writes, and Ctrl+Z takes it back too.\n *\n * @example\n * <DataTableAgent table={table} editing={agentEditing} aria-label='Invoices'>\n */\nexport const agentEditing: AgentEditing<EditingFeatures> = {\n  describe(column) {\n    const { columnDef } = narrowFeatures<{ columnDef: { meta?: EditingColumnMeta } }>(\n      column,\n    )\n    const editor = columnDef.meta?.editor\n    if (!editor) return undefined\n    const values = asList(asRecord(editor).options).map(\n      (option) => asRecord(option).value,\n    )\n    return values.length > 0 ? `${editor.variant}: ${values.join(', ')}` : editor.variant\n  },\n\n  async edit(table, edits) {\n    const target = narrowFeatures<EditedTable>(table)\n    const refused: Awaited<ReturnType<AgentEditing['edit']>>['refused'] = []\n    const wanted = edits.flatMap(({ rowId, columnId, value }): CellEdit[] => {\n      const cell = findCell(target, { rowId, columnId })\n      if (!cell) {\n        refused.push({ rowId, columnId, error: 'This row is gone.' })\n        return []\n      }\n      // As text, it goes through the editor, like a value that someone pastes.\n      const text = toText(value)\n      return [{ cell: narrowFeatures<SelectionCell>(cell), text, isPlain: true }]\n    })\n    const { values, rejected, readOnly } = await checkEdits(\n      narrowFeatures<SelectionTable>(table),\n      wanted,\n    )\n    for (const { rowId, columnId, error } of rejected) {\n      refused.push({ rowId, columnId, error: messages[error] ?? error })\n    }\n    for (const { column, row } of readOnly) {\n      refused.push({ rowId: row.id, columnId: column.id, error: 'Read-only.' })\n    }\n    const cells = values.map(({ rowId, columnId, value }) => ({\n      rowId,\n      columnId,\n      before: findCell(target, { rowId, columnId })?.getValue(),\n      after: value,\n    }))\n    return { cells, refused, saved: getChanges(table).change(values) }\n  },\n\n  read: (table, { rowId, columnId }) =>\n    findCell(narrowFeatures<EditedTable>(table), { rowId, columnId })?.getValue(),\n  write: (table, cells) => void getChanges(table).change(cells),\n  highlight: (table, cells) => getChanges(table).highlight(cells),\n  subscribe: (table, listener) => getChanges(table).subscribe(listener),\n  version: (table) => getChanges(table).version(),\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/grid/agent-editing.ts"
+    }
+  ],
+  "type": "registry:block"
+}

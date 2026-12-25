@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import { act, fireEvent, screen } from '@testing-library/react'
+import { createAgent } from '@ui-sdk/react/agent'
 import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -12,6 +13,7 @@ import {
 
 import { DataGrid } from '@/registry/components/shadcntable/data-grid'
 import { DataTable } from '@/registry/components/shadcntable/data-table'
+import { DataTableAgent } from '@/registry/components/shadcntable/data-table-agent'
 import { DataTableBulkActions } from '@/registry/components/shadcntable/data-table-bulk-actions'
 import { DataTableBulkEdit } from '@/registry/components/shadcntable/data-table-bulk-edit'
 import { DataTableCards } from '@/registry/components/shadcntable/data-table-cards'
@@ -49,6 +51,7 @@ import { multiSelectFilter } from '@/registry/components/shadcntable/filters/mul
 import { numberRangeFilter } from '@/registry/components/shadcntable/filters/number-range-filter'
 import { selectFilter } from '@/registry/components/shadcntable/filters/select-filter'
 import { textFilter } from '@/registry/components/shadcntable/filters/text-filter'
+import { agentEditing } from '@/registry/components/shadcntable/grid/agent-editing'
 import { rangeEditingGrid } from '@/registry/components/shadcntable/grid/range-editing'
 import {
   createDataTableColumnHelper,
@@ -236,13 +239,15 @@ function Cities({ view, ...states }: CitiesProps) {
         renderItems={({ row }) => <ContextMenuItem>{row.original.name}</ContextMenuItem>}
       >
         {view === 'grid' ? (
-          <DataGrid
-            table={instance}
-            grid={rangeEditingGrid}
-            aria-label='Πόλεις'
-            renderDetail={renderDetail}
-            {...states}
-          />
+          <DataTableAgent table={instance} aria-label='Πράκτορας' editing={agentEditing}>
+            <DataGrid
+              table={instance}
+              grid={rangeEditingGrid}
+              aria-label='Πόλεις'
+              renderDetail={renderDetail}
+              {...states}
+            />
+          </DataTableAgent>
         ) : (
           <DataTableCards
             table={instance}
@@ -421,6 +426,39 @@ describe('another language', () => {
     await user.click(screen.getByRole('button', { name: inGreek('Edit cells') }))
     expect(screen.getByRole('textbox', { name: inGreek('Value') })).toBeVisible()
     expect(findEnglish()).toEqual([])
+  })
+
+  it('leaves no English after a turn of an agent', async () => {
+    render(<Cities view='grid' />)
+    const agent = createAgent()
+    const run = async (steps: unknown[][]) => {
+      const { error } = await act(() =>
+        agent.act({
+          steps: steps.map(([action, ...args]) => ({
+            ref: 'Πράκτορας',
+            action: String(action),
+            args,
+          })),
+        }),
+      )
+      expect(error).toBeUndefined()
+      expect(findEnglish()).toEqual([])
+    }
+    await run([
+      ['filter', 'region', ['Αττική', 'Αχαΐα']],
+      ['search', 'α'],
+      ['sort', [{ column: 'name' }]],
+      ['columns', { hide: ['one'] }],
+      ['select', 'matching'],
+      ['read'],
+      ['edit', [{ row: 'r1', column: 'people', value: 1 }]],
+    ])
+    const marks = document.querySelectorAll('[data-slot=data-grid-agent-change]')
+    expect(marks).toHaveLength(1)
+    // The cells are in closed groups after this.
+    await run([['group', ['region']]])
+    const bar = document.querySelector('[data-slot=data-table-agent-bar]')
+    expect(bar?.querySelectorAll('[data-slot=badge]')).toHaveLength(7)
   })
 
   it('writes numbers and dates as the page does', () => {
