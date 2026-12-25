@@ -137,7 +137,11 @@ export function UsersTable() {
 }
 ```
 
-`keepPreviousData` keeps the last page on screen while the next one loads.
+`keepPreviousData` keeps the last page on screen while the next one loads. If your server leaves out `rowCount`, also pass whether the rows are still the ones from before. Without it, Next can turn off while a page loads:
+
+```tsx
+...getTableOptions(query.data, query.isPlaceholderData),
+```
 
 ## With fetch
 

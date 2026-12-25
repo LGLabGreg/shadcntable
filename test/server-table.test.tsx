@@ -154,6 +154,58 @@ describe('useServerTable', () => {
     expect(result.current.request).toMatchObject({ page: 1, pageSize: 50 })
   })
 
+  it('starts at the first page when an earlier query comes back', () => {
+    const { result } = renderHook(() => useServerTable({ columns }))
+    const options = () => result.current.getTableOptions(page())
+    act(() => options().onPaginationChange({ pageIndex: 2, pageSize: 10 }))
+    act(() => options().onSortingChange([{ id: 'price', desc: false }]))
+    act(() => options().onSortingChange([]))
+    expect(result.current.request.page).toBe(1)
+  })
+
+  it('forgets the cursors when an earlier query comes back', () => {
+    const { result } = renderHook(() => useServerTable({ columns, paging: 'cursor' }))
+    const options = (nextCursor: string | null) =>
+      result.current.getTableOptions({ rows: products, nextCursor }, false)
+    const next = (nextCursor: string) =>
+      act(() => options(nextCursor).onPaginationChange({ pageIndex: 1, pageSize: 10 }))
+    next('old')
+    expect(result.current.request.cursor).toBe('old')
+    act(() => options(null).onSortingChange([{ id: 'price', desc: false }]))
+    act(() => options(null).onSortingChange([]))
+    expect(result.current.request.cursor).toBeNull()
+    next('new')
+    expect(result.current.request.cursor).toBe('new')
+  })
+
+  it('goes to the last page when the page is gone, and back when it returns', () => {
+    const { result, rerender } = renderHook(
+      ({ response }) => {
+        const server = useServerTable({ columns })
+        return { ...server, options: server.getTableOptions(response) }
+      },
+      { initialProps: { response: { rows: products, rowCount: 11 } } },
+    )
+    const { onPaginationChange } = result.current.options
+    act(() => onPaginationChange({ pageIndex: 1, pageSize: 10 }))
+    expect(result.current.request.page).toBe(2)
+
+    const empty = { rows: [], rowCount: 10 }
+    rerender({ response: empty })
+    expect(result.current.request.page).toBe(1)
+    expect(result.current.options.state.pagination.pageIndex).toBe(0)
+
+    // A row was added. The cache still has the old answer for page 2, and only
+    // staying there asks for a new one.
+    rerender({ response: { rows: products, rowCount: 11 } })
+    act(() => result.current.options.onPaginationChange({ pageIndex: 1, pageSize: 10 }))
+    rerender({ response: empty })
+    expect(result.current.request.page).toBe(2)
+
+    rerender({ response: { rows: [], rowCount: 0 } })
+    expect(result.current.request.page).toBe(1)
+  })
+
   it('pages with cursors', () => {
     const { result } = renderHook(() => useServerTable({ columns, paging: 'cursor' }))
     const first = { rows: products.slice(0, 2), nextCursor: 'b' }
@@ -192,6 +244,43 @@ describe('useServerTable', () => {
     const count = (rows: Product[]) => result.current.getTableOptions({ rows }).pageCount
     expect(count(products.slice(0, 2))).toBe(-1)
     expect(count(products.slice(0, 1))).toBe(1)
+    // The rows of the request before say nothing about this page.
+    expect(
+      result.current.getTableOptions({ rows: products.slice(0, 1) }, true).pageCount,
+    ).toBe(-1)
+  })
+
+  it('finds the filter of a column that has its header as its id', () => {
+    const { result } = renderHook(() =>
+      useServerTable({
+        columns: [
+          {
+            accessorFn: ({ createdAt }: Product) => createdAt,
+            header: 'Created',
+            meta: { filter: dateRangeFilter() },
+          },
+        ],
+        initialState: {
+          columnFilters: [{ id: 'Created', value: { from: new Date(2024, 0, 15) } }],
+        },
+      }),
+    )
+    expect(result.current.request.filters[0].rule).toBe('between')
+  })
+
+  it('sends a reversed number range in order', () => {
+    const { result } = renderHook(() => useServerTable({ columns }))
+    const send = (value: unknown) => {
+      act(() =>
+        result.current
+          .getTableOptions(page())
+          .onColumnFiltersChange([{ id: 'price', value }]),
+      )
+      return result.current.request.filters[0].value
+    }
+    expect(send([500, 100])).toEqual([100, 500])
+    expect(send([100, 500])).toEqual([100, 500])
+    expect(send([500, undefined])).toEqual([500, null])
   })
 })
 

@@ -71,6 +71,7 @@ export interface ServerTable<TRequest, TArgs extends unknown[] = []> {
 interface ColumnSource {
   id?: string
   accessorKey?: PropertyKey
+  header?: unknown
   filterFn?: unknown
   columns?: readonly object[]
   meta?: { filter?: DataTableFilter }
@@ -81,10 +82,12 @@ function getFilters(columns: readonly object[]): Map<string, DataTableFilter> {
   return new Map(
     columns.flatMap((column) => {
       const source = narrowFeatures<ColumnSource>(column)
-      const { filterFn, columns: children, meta } = source
+      const { accessorKey, header, filterFn, columns: children, meta } = source
       if (children) return [...getFilters(children)]
       // The same as TanStack does for a column without an id.
-      const id = source.id ?? String(source.accessorKey).replaceAll('.', '_')
+      const key =
+        accessorKey === undefined ? header : String(accessorKey).replaceAll('.', '_')
+      const id = String(source.id ?? key)
       const isOwn = filterFn !== undefined && filterFn !== meta?.filter?.filterFn
       return meta?.filter && !isOwn ? [[id, meta.filter] as const] : []
     }),
@@ -117,6 +120,8 @@ interface Page {
   size: number
   /** Where each page up to this one starts. */
   cursors: Array<string | null>
+  /** The rows of a page that was past the end. */
+  pastEnd?: unknown[]
 }
 
 /**
@@ -135,10 +140,13 @@ interface Page {
  *   columns,
  *   ...server.getTableOptions(query.data),
  * })
+ *
+ * Without a `rowCount`, also pass `isPrevious`: whether the response is still the
+ * one of the request before. It is `isPlaceholderData` in TanStack Query.
  */
 export function useServerTable(
   options: ServerTableOptions & { paging?: 'page' },
-): ServerTable<ServerPageRequest>
+): ServerTable<ServerPageRequest, [isPrevious?: boolean]>
 /**
  * Asks for the next page with the `nextCursor` of the last one. `isPrevious` says
  * that the response is still the one of the request before, which has the wrong
@@ -172,17 +180,15 @@ export function useServerTable({
     })
   }, [columns, sorting, columnFilters, search])
 
-  const [storedPage, setPage] = useState<Page>({
+  const [page, setPage] = useState<Page>({
     query: queryKey,
     index: 0,
     size: initialState.pageSize ?? DEFAULT_PAGE_SIZE,
     cursors: [null],
   })
-  const getPage = (page: Page): Page =>
-    page.query === queryKey
-      ? page
-      : { query: queryKey, index: 0, size: page.size, cursors: [null] }
-  const { index: pageIndex, size: pageSize, cursors } = getPage(storedPage)
+  if (page.query !== queryKey)
+    setPage({ query: queryKey, index: 0, size: page.size, cursors: [null] })
+  const { index: pageIndex, size: pageSize, cursors } = page
   const cursor = cursors[pageIndex] ?? null
 
   const request = useMemo(() => {
@@ -204,6 +210,11 @@ export function useServerTable({
         !isPrevious &&
         (paging === 'cursor' ? next == null : rows.length < pageSize)
       const isCounted = paging === 'page' && rowCount !== undefined
+      const lastIndex = isCounted ? Math.max(Math.ceil(rowCount / pageSize) - 1, 0) : 0
+      // The last rows of the page were deleted. The same rows again come from a
+      // cache, and staying on the page is what gets new ones.
+      if (isCounted && !isPrevious && pageIndex > lastIndex && rows !== page.pastEnd)
+        setPage({ ...page, index: lastIndex, pastEnd: rows })
 
       return {
         data: rows,
@@ -220,17 +231,16 @@ export function useServerTable({
           setGlobalFilter((last) => functionalUpdate(updater, last) ?? ''),
         onPaginationChange: (updater) =>
           setPage((last) => {
-            const page = getPage(last)
             const { pageIndex: index, pageSize: size } = functionalUpdate(updater, {
-              pageIndex: page.index,
-              pageSize: page.size,
+              pageIndex: last.index,
+              pageSize: last.size,
             })
-            if (size !== page.size) return { ...page, index: 0, size, cursors: [null] }
-            if (paging === 'page' || index < page.cursors.length)
-              return { ...page, index }
+            if (size !== last.size) return { ...last, index: 0, size, cursors: [null] }
+            if (paging === 'page' || index < last.cursors.length)
+              return { ...last, index }
             // A second click before the next page is here has no cursor yet.
-            if (next == null || index !== pageIndex + 1) return page
-            return { ...page, index, cursors: [...page.cursors, next] }
+            if (next == null || index !== pageIndex + 1) return last
+            return { ...last, index, cursors: [...last.cursors, next] }
           }),
       }
     },
