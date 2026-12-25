@@ -59,7 +59,7 @@ export function writeCells(clipboard: DataTransfer, text: string[][]) {
 
 // Excel turns these into a number or a formula: `007`, a long card number, `=A1`.
 // Plain text has no way to say so, and -5 and +44 stay as they are in both.
-const KEPT_AS_TEXT = /^(?:0\d+$|\d{16,}$|[=@]|[+-](?![\d.,\s]+$))/
+const KEPT_AS_TEXT = /^(?:0\d+$|\d{16,}$|\s*(?:[=@]|[+-](?![\d.,\s]+$)))/
 
 const toHtml = (text: string[][]) =>
   `<meta charset="utf-8"><table>${text

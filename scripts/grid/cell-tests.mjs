@@ -182,6 +182,60 @@ export function createCellTests({ open: openPage, settle, near, checkAxe }) {
       await page.close()
     },
 
+    async 'drags on past a footer and pinned cells'() {
+      const page = await open('count=1000&footer&pin&width=600px')
+      const grid = page.locator('[role=grid]')
+      const box = await grid.evaluate((element) =>
+        element.getBoundingClientRect().toJSON(),
+      )
+      const from = await point(cell(page, 'I-1', 3))
+      const lastRow = async () => Number((await ranges(page))[0].match(/:I-(\d+)/)[1])
+      const seenRow = () =>
+        page.evaluate(() => {
+          const footer = document.querySelector('[data-footer]').getBoundingClientRect()
+          const hit = document.elementFromPoint(footer.x + 200, footer.y - 5)
+          return Number(hit.closest('[data-row-id]').dataset.rowId.slice(2))
+        })
+      const footer = await point(page.locator('[data-footer] > [aria-colindex="3"]'))
+      for (const [y, label] of [
+        [box.bottom + 60, 'past the edge'],
+        [footer.y, 'over the footer'],
+      ]) {
+        await grid.evaluate((element) => (element.scrollTop = 0))
+        await settle(page)
+        await drag(page, from, { x: from.x, y }, { release: false })
+        await page.waitForTimeout(800)
+        const [last, seen] = [await lastRow(), await seenRow()]
+        assert.ok(last > 20, `${label}: the range ends at row ${last}`)
+        assert.ok(seen - last <= 3, `${label}: ends at row ${last}, not ${seen}`)
+        await page.mouse.up()
+      }
+
+      // Sideways over the pinned columns: a value is selected, a checkbox is not.
+      await grid.evaluate((element) => Object.assign(element, { scrollTop: 0 }))
+      await settle(page)
+      await cell(page, 'I-1', 3).click()
+      const region = await point(cell(page, 'I-3', 2))
+      await drag(page, from, region, { release: false })
+      assert.deepEqual(await ranges(page), ['I-1/name:I-3/region'])
+      const checkbox = await point(cell(page, 'I-4', 1))
+      await page.mouse.move(checkbox.x, checkbox.y, { steps: 3 })
+      await settle(page)
+      assert.deepEqual(await ranges(page), ['I-1/name:I-4/name'])
+      await page.mouse.up()
+
+      // A pinned row can be selected too.
+      await page.evaluate(() =>
+        window.table.setRowPinning({ top: [], bottom: ['I-500'] }),
+      )
+      await settle(page)
+      await drag(page, from, await point(cell(page, 'I-500', 4)), { release: false })
+      assert.deepEqual(await ranges(page), ['I-1/name:I-500/code'])
+      await page.mouse.up()
+      assert.deepEqual(page.errors, [])
+      await page.close()
+    },
+
     async 'selects cells with the keyboard'() {
       for (const direction of ['ltr', 'rtl']) {
         const page = await open(`count=10000&detail&dir=${direction}`)

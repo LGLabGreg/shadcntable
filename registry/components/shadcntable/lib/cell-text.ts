@@ -19,7 +19,13 @@ function toText(value: unknown): string {
   if (Array.isArray(value)) return value.map(toText).join(', ')
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'bigint') return String(value)
-  return JSON.stringify(value) ?? ''
+  try {
+    return JSON.stringify(value) ?? ''
+  } catch {
+    // An object that holds itself, or a bigint. Its name is all there is to copy.
+    // oxlint-disable-next-line typescript/no-base-to-string
+    return String(value)
+  }
 }
 
 function dateToText(date: Date) {
