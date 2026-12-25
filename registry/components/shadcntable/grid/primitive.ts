@@ -11,6 +11,7 @@ import {
   prepareAnnouncements,
   selects,
 } from '@ui-sdk/core'
+import type { ReactNode } from 'react'
 
 import {
   getCellControls,
@@ -85,6 +86,8 @@ export interface GridExtension<TState extends object = object> {
     attrs?(state: GridState & TState, place: GridPlace): Attrs
     /** Runs once, for the element with the grid's role. */
     bindRoot?: (element: HTMLElement) => () => void
+    /** Draws a cell in place of its column. `undefined` leaves it to the column. */
+    renderCell?: (cell: object) => ReactNode
   }
 }
 
@@ -282,6 +285,7 @@ function createGridApi(
 
   return {
     behaviors,
+    renderCell: behaviors.find(({ renderCell }) => renderCell)?.renderCell,
     focus,
     entry: () => context.options().entry,
     getActive: () => store.get().active,
@@ -362,7 +366,9 @@ function createGridApi(
 
       if (event.key === ' ' && event.shiftKey) {
         const [checkbox, ...others] = getCellControls(cell)
-        if (checkbox?.matches('[role=checkbox]') && others.length === 0) {
+        // One in an editor shows a value. It doesn't select the row.
+        const isEditor = !!checkbox?.closest('[data-cell-editor]')
+        if (!isEditor && checkbox?.matches('[role=checkbox]') && others.length === 0) {
           event.preventDefault()
           press(checkbox, event)
           return

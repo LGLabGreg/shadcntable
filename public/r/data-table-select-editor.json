@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-select-editor",
+  "title": "Data Table Select Editor",
+  "description": "A cell editor to choose one of a list of options.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table-editing.json",
+    "select"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/editors/select-editor.tsx",
+      "content": "'use client'\n\nimport {\n  Select,\n  SelectContent,\n  SelectItem,\n  SelectTrigger,\n  SelectValue,\n} from '@/components/ui/select'\n\nimport { cn } from '@/lib/utils'\n\nimport {\n  type CellEditorOptions,\n  type CellEditorProps,\n  type EditorOption,\n  defineEditor,\n  editorField,\n} from '../lib/editor'\n\nexport interface SelectEditorOptions {\n  options: EditorOption[]\n}\n\ntype SelectDraft = EditorOption['value'] | null\n\nexport function SelectEditor({\n  draft,\n  onSave,\n  onClose,\n  field,\n  options,\n}: CellEditorProps<SelectDraft> & SelectEditorOptions) {\n  return (\n    <Select\n      items={options.map(({ label, value }) => ({ label, value: String(value) }))}\n      value={draft === null ? null : String(draft)}\n      // The grid presses the button, so it starts closed.\n      onOpenChange={(isOpen) => {\n        if (!isOpen) onClose()\n      }}\n      onValueChange={(next) => {\n        const option = options.find(({ value }) => String(value) === next)\n        if (option) onSave(option.value)\n      }}\n    >\n      <SelectTrigger {...field} className={cn(editorField, 'data-[size=default]:h-full')}>\n        <SelectValue />\n      </SelectTrigger>\n      <SelectContent>\n        {options.map((option) => (\n          <SelectItem key={option.value} value={String(option.value)}>\n            {option.icon && <option.icon className='text-muted-foreground' />}\n            {option.label}\n          </SelectItem>\n        ))}\n      </SelectContent>\n    </Select>\n  )\n}\n\n/** Picks one of the options. */\nexport function selectEditor<TData>(\n  options: SelectEditorOptions & CellEditorOptions<TData>,\n) {\n  return defineEditor(\n    {\n      variant: 'select',\n      component: SelectEditor,\n      toDraft: (value: SelectDraft | undefined) => value ?? null,\n      parse: (draft) => ({ value: draft }),\n    },\n    options,\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/editors/select-editor.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

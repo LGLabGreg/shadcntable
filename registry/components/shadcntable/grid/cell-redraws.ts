@@ -46,13 +46,22 @@ export function getColumnRedraws<TFeatures extends TableFeatures, TData extends 
   const usesOwnDefault = !!table.options.defaultColumn?.cell
   const defaultCell = table.getDefaultColumnDef().cell
 
-  return (render: unknown): CellRedraw => {
+  return (columnDef: object = {}): CellRedraw => {
+    const { cell: render, meta } = narrowFeatures<DrawnColumn>(columnDef)
+    // Whether it can change depends on its row, and a checkbox shows it.
+    const { canEdit, isAlwaysOpen } = meta?.editor ?? {}
+    if ((canEdit || isAlwaysOpen) && marks.get(render as object) !== 'table') return 'row'
     if (render === defaultCell && !usesOwnDefault) return 'value'
     if (render === null || (typeof render !== 'function' && typeof render !== 'object')) {
       return 'value'
     }
     return marks.get(render) ?? 'row'
   }
+}
+
+interface DrawnColumn {
+  cell?: unknown
+  meta?: { editor?: { canEdit?: unknown; isAlwaysOpen?: boolean } }
 }
 
 /** What a row was drawn from. */
@@ -88,7 +97,9 @@ const NOT_DRAWN =
 
 /** The options a `cell` renderer can depend on, such as `meta` and `enableRowSelection`. */
 export function getDrawnOptions(options: object): Map<string, unknown> {
-  return new Map(Object.entries(options).filter(([name]) => !NOT_DRAWN.test(name)))
+  const drawn = new Map(Object.entries(options).filter(([name]) => !NOT_DRAWN.test(name)))
+  // Without it, the editors that always show are disabled.
+  return drawn.set('isEditable', !!(options as { onCellsChange?: unknown }).onCellsChange)
 }
 
 export function isSameOptions(a: Map<string, unknown>, b: Map<string, unknown>) {

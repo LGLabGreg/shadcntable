@@ -27,6 +27,14 @@ class ResizeObserverMock {
 
 global.ResizeObserver = ResizeObserverMock
 
+class IntersectionObserverMock {
+  observe = vi.fn()
+  unobserve = vi.fn()
+  disconnect = vi.fn()
+}
+
+vi.stubGlobal('IntersectionObserver', IntersectionObserverMock)
+
 beforeAll(() => {
   vi.stubGlobal('jest', {
     advanceTimersByTime: vi.advanceTimersByTime.bind(vi),

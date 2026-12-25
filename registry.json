@@ -450,6 +450,168 @@
       ]
     },
     {
+      "name": "data-table-editing",
+      "type": "registry:block",
+      "title": "Data Table Editing",
+      "description": "Editing the cells of a data grid in place, with checks, failed saves, undo and redo.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table-grid.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/editing.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/editing.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-editing.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-editing.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-message.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-message.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/edit-session.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/edit-session.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/cell-changes.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/cell-changes.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/editor.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/editor.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/use-cell-history.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/use-cell-history.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-text-editor",
+      "type": "registry:block",
+      "title": "Data Table Text Editor",
+      "description": "A cell editor for text.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "input"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/text-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/text-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-number-editor",
+      "type": "registry:block",
+      "title": "Data Table Number Editor",
+      "description": "A cell editor for numbers, written the way the page's language does.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "input"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/number-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/number-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-date-editor",
+      "type": "registry:block",
+      "title": "Data Table Date Editor",
+      "description": "A cell editor with a calendar.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "date-fns"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "button",
+        "calendar",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/date-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/date-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-select-editor",
+      "type": "registry:block",
+      "title": "Data Table Select Editor",
+      "description": "A cell editor to choose one of a list of options.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "select"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/select-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/select-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-boolean-editor",
+      "type": "registry:block",
+      "title": "Data Table Boolean Editor",
+      "description": "A cell editor with a checkbox.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "checkbox"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/boolean-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/boolean-editor.tsx"
+        }
+      ]
+    },
+    {
       "name": "data-table-spanning",
       "type": "registry:block",
       "title": "Data Table Spanning",

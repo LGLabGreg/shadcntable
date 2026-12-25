@@ -17,4 +17,10 @@ export const gridLocale = createLocaleSection('grid', {
         : `${count} cells selected`,
   cellsCopied: (count: number) =>
     count === 1 ? '1 cell copied' : `${count} cells copied`,
+  /** Shows at a cell that has its old value back, and is heard. */
+  saveFailed: 'Could not save. The old value is back.',
+  cellsUndone: (count: number) =>
+    count === 1 ? 'Change undone' : `${count} changes undone`,
+  cellsRedone: (count: number) =>
+    count === 1 ? 'Change made again' : `${count} changes made again`,
 })

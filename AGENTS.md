@@ -64,6 +64,7 @@ A filter is a file in `filters` that returns `defineFilter(...)`. It needs no ch
 - `lib/reorder.tsx` moves both columns and rows. It finds them by `data-column-id` and `data-row-id`, and draws only a line during a drag. UI SDK's `createReorder` counts rendered items, so it doesn't fit virtual rows.
 - Take columns from the last header row. `getVisibleLeafColumns` isn't in pinned order.
 - A cell must never show old content. Only `valueCell` and cells without a `cell` renderer skip changes in the rest of their row.
+- A component in a cell that redraws on its own can have a cell of old data, because the grid skips a value it showed already. Take the latest with `findCell` from `grid/edit-session.ts`.
 - Tailwind's `outline-none` also hides `focus:outline-2`. Leave it out.
 - Run `pnpm test:grid` and `pnpm bench:grid` after a change to the grid.
 

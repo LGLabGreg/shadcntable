@@ -87,6 +87,7 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
   'use no memo'
   const {
     primitive,
+    api,
     table,
     model,
     items,
@@ -118,7 +119,7 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
   const selectsCells = hasCellSelection(table)
 
   const getRedraw = getColumnRedraws(table)
-  const redraws = columns.map(({ id }) => getRedraw(table.getColumn(id)?.columnDef.cell))
+  const redraws = columns.map(({ id }) => getRedraw(table.getColumn(id)?.columnDef))
   const shared = {
     primitive,
     table,
@@ -128,6 +129,7 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
     // A new object redraws the cells that read other rows.
     data: redraws.includes('table') ? table.getCoreRowModel() : undefined,
     getRedraw,
+    renderCell: api.renderCell,
     rowHeight,
     measureRows,
     onClick: onRowClick && clickRow,
@@ -432,7 +434,9 @@ interface GridRowProps<TFeatures extends TableFeatures, TData extends RowData>
   table: DataTableInstance<TFeatures, TData>
   columns: LayoutColumn[]
   data: object | undefined
-  getRedraw: (render: unknown) => CellRedraw
+  getRedraw: (columnDef: object | undefined) => CellRedraw
+  /** From an extension of the grid. The same for its whole life. */
+  renderCell: GridApi['renderCell']
   tree: TreePlace | undefined
   measure: VirtualRows['measure'] | undefined
   marks: (string | undefined)[] | undefined
@@ -449,6 +453,7 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
   options,
   data,
   getRedraw,
+  renderCell,
   index,
   rowIndex,
   start,
@@ -519,7 +524,8 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
             cell={cell}
             column={columns[column]}
             columnIndex={column}
-            redraw={getRedraw(cell.column.columnDef.cell)}
+            redraw={getRedraw(cell.column.columnDef)}
+            renderCell={renderCell}
             renderer={cell.column.columnDef.cell}
             value={cell.getValue()}
             kind={getCellKind(cell)}
@@ -582,6 +588,7 @@ interface GridCellProps<TFeatures extends TableFeatures, TData extends RowData>
   column: LayoutColumn
   columnIndex: number
   redraw: CellRedraw
+  renderCell: GridApi['renderCell']
   renderer: unknown
   value: unknown
   kind: string
@@ -593,6 +600,7 @@ function GridCellInner<TFeatures extends TableFeatures, TData extends RowData>({
   primitive,
   table,
   cell,
+  renderCell,
   column,
   columnIndex,
   wraps,
@@ -618,7 +626,7 @@ function GridCellInner<TFeatures extends TableFeatures, TData extends RowData>({
       isPlaced={isPlaced}
       height={height}
     >
-      <CellContent table={table} cell={cell} />
+      {renderCell?.(cell) ?? <CellContent table={table} cell={cell} />}
     </CellElement>
   )
 }
@@ -684,7 +692,7 @@ function CellElement({
       'aria-colspan': colSpan > 1 ? colSpan : undefined,
       'aria-selected': mark === undefined ? undefined : mark !== 'none',
       className: cn(
-        'min-w-0 px-2',
+        'min-w-0 px-2 data-invalid:bg-destructive/10',
         height
           ? 'relative z-1 overflow-clip bg-background'
           : 'content-center overflow-hidden',

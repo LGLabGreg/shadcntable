@@ -39,8 +39,11 @@ import {
   DataTableHideItem,
   DataTableViewOptions,
 } from '@/registry/components/shadcntable/data-table-visibility'
+import { selectEditor } from '@/registry/components/shadcntable/editors/select-editor'
+import { textEditor } from '@/registry/components/shadcntable/editors/text-editor'
 import { cellSelection } from '@/registry/components/shadcntable/features/cell-selection'
 import { columnOrder } from '@/registry/components/shadcntable/features/column-order'
+import { editing } from '@/registry/components/shadcntable/features/editing'
 import { expanding } from '@/registry/components/shadcntable/features/expanding'
 import { faceting } from '@/registry/components/shadcntable/features/faceting'
 import { filtering } from '@/registry/components/shadcntable/features/filtering'
@@ -62,6 +65,7 @@ import { totals } from '@/registry/components/shadcntable/features/totals'
 import { visibility } from '@/registry/components/shadcntable/features/visibility'
 import { selectFilter } from '@/registry/components/shadcntable/filters/select-filter'
 import { textFilter } from '@/registry/components/shadcntable/filters/text-filter'
+import { cellEditingGrid } from '@/registry/components/shadcntable/grid/cell-editing'
 import { cellSelectionGrid } from '@/registry/components/shadcntable/grid/cell-selection'
 import { createGridPrimitive } from '@/registry/components/shadcntable/grid/primitive'
 import {
@@ -77,6 +81,7 @@ import type {
   DataTableInstance,
   DataTableRow,
 } from '@/registry/components/shadcntable/lib/types'
+import { useCellHistory } from '@/registry/components/shadcntable/lib/use-cell-history'
 
 // `pnpm typecheck` checks this file. The functions are never called: each
 // `@ts-expect-error` fails the check when the line under it has no type error.
@@ -421,6 +426,50 @@ describe('cells', () => {
       meta: { exportValue: (value: number, row: Product) => `${row.name} ${value}` },
     })
     expectTypeOf(column.meta).not.toBeNever()
+  })
+})
+
+describe('editing', () => {
+  const withEditing = dataTableFeatures(editing)
+  const base = dataTableFeatures()
+
+  it('needs the feature for the grid, the editors, the handler and the history', () => {
+    const show = (
+      editable: DataTableInstance<typeof withEditing, Product>,
+      plain: DataTableInstance<typeof base, Product>,
+    ) => [
+      <DataGrid key='a' table={editable} grid={cellEditingGrid} aria-label='A' />,
+      // @ts-expect-error the table has no `editing`
+      <DataGrid key='b' table={plain} grid={cellEditingGrid} aria-label='B' />,
+      editable.cellChanges.undo(),
+      // @ts-expect-error the table has no `editing`
+      plain.cellChanges,
+      // @ts-expect-error the table has no `editing`
+      () => useCellHistory(plain),
+    ]
+    expectTypeOf(show).toBeFunction()
+
+    type Options<TFeatures extends typeof base> = UseDataTableOptions<TFeatures, Product>
+    expectTypeOf<Options<typeof withEditing>>().toHaveProperty('onCellsChange')
+    expectTypeOf<Options<typeof base>>().not.toHaveProperty('onCellsChange')
+
+    createDataTableColumnHelper<typeof base, Product>().accessor('name', {
+      // @ts-expect-error the table has no `editing`
+      meta: { editor: textEditor() },
+    })
+  })
+
+  it('types the options of an editor', () => {
+    createDataTableColumnHelper<typeof withEditing, Product>().accessor('status', {
+      meta: {
+        editor: selectEditor<Product>({
+          options: [{ label: 'Active', value: 'active' }],
+          canEdit: ({ price }) => price > 1,
+        }),
+      },
+    })
+    // @ts-expect-error `options` is required
+    expectTypeOf(() => selectEditor({})).toBeFunction()
   })
 })
 

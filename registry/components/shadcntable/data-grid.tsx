@@ -51,7 +51,7 @@ interface DataGridOptions<
   rowHeight?: number
   /** Lets rows grow with their content. Slower, since each new row is measured. */
   measureRows?: boolean
-  /** A grid that does more, such as `cellSelectionGrid`. */
+  /** A grid that does more, such as `cellSelectionGrid` or `cellEditingGrid`. */
   grid?: GridPrimitive<NoInfer<TFeatures>>
   className?: string
 }

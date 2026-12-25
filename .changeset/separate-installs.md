@@ -2,7 +2,7 @@
 'shadcntable': major
 ---
 
-Install each feature on its own. `data-table` is now only the base table. Install `data-table-full` to get every `DataTable` feature, or add the features you need, such as `data-table-sorting` or `data-table-pagination`. `data-table-grid`, `data-table-cell-selection` and `data-table-server` are always separate.
+Install each feature on its own. `data-table` is now only the base table. Install `data-table-full` to get every `DataTable` feature, or add the features you need, such as `data-table-sorting` or `data-table-pagination`. `data-table-grid`, `data-table-cell-selection`, `data-table-editing` and `data-table-server` are always separate.
 
 - `useDataTable` needs `features`, made with `dataTableFeatures(sorting, pagination)`. The options of tables and columns are typed from it, and a component without its feature is a type error. `fullFeatures` has every `DataTable` feature.
 - `createDataTableColumnHelper` and `createSelectionColumn` take the features as their first type: `createDataTableColumnHelper<typeof features, Person>()`.
