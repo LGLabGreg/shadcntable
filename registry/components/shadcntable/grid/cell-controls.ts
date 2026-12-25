@@ -1,3 +1,5 @@
+import { closestIn } from '../lib/row-props'
+
 // Buttons, checkboxes and fields inside cells. They leave the Tab order, so the
 // grid keeps one Tab stop, and are reached from their cell.
 
@@ -27,8 +29,9 @@ const PRESSABLE =
 export function removeControlsFromTabOrder(grid: HTMLElement) {
   const remove = (element: Element) => {
     if (!(element instanceof HTMLElement) || element.tabIndex < 0) return
-    if (!element.closest('[role=gridcell], [role=columnheader]')?.matches(CELL)) return
-    if (element.closest(POPUP) || element.matches(CELL)) return
+    const cell = element.closest('[role=gridcell], [role=columnheader]')
+    if (!cell?.matches(CELL) || cell === element) return
+    if (closestIn(cell, element, POPUP)) return
     element.setAttribute(CONTROL, '')
     element.tabIndex = -1
   }
@@ -59,7 +62,7 @@ export function removeControlsFromTabOrder(grid: HTMLElement) {
 /** The controls in a cell that can take focus, without those in its popups. */
 export function getCellControls(cell: HTMLElement) {
   return [...cell.querySelectorAll<HTMLElement>(`[${CONTROL}]`)].filter(
-    (control) => !control.matches(':disabled') && !control.closest(POPUP),
+    (control) => !control.matches(':disabled') && !closestIn(cell, control, POPUP),
   )
 }
 

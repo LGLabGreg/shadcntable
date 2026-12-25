@@ -1,8 +1,9 @@
 import { type GridCell, announce, bindDrag, isRTL } from '@ui-sdk/core'
 
 import { narrowFeatures } from '../lib/features'
+import { closestIn } from '../lib/row-props'
 import { INTERACTIVE_SELECTOR } from './cell-controls'
-import { cellOf, dragOverCells, isForGrid } from './cell-events'
+import { dragOverCells, isForGrid } from './cell-events'
 import {
   type SelectionCell,
   type SelectionFeatures,
@@ -178,18 +179,16 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
   }
 
   return {
-    onPointerDown(event, place) {
+    onPointerDown(event, place, cell) {
       // Another extension took it, such as the fill handle.
       if (event.defaultPrevented) return
       if (event.button !== 0 || (event.ctrlKey && isMac())) return
-      const target = event.target as Element
-      if (target.closest(`${INTERACTIVE_SELECTOR}, [role=separator]`)) return
+      const controls = `${INTERACTIVE_SELECTOR}, [role=separator]`
+      if (closestIn(cell, event.target, controls)) return
       stopDrag?.()
       if (event.pointerType === 'touch') {
         // A finger scrolls. Only a tap counts, and it clears the ranges.
-        const element = cellOf(event)
-        if (!element) return
-        stopDrag = bindDrag(element, event, {
+        stopDrag = bindDrag(cell, event, {
           onMove: () => {},
           onEnd: (_event, canceled) => !canceled && setRanges([]),
         })

@@ -2,9 +2,10 @@ import { announce, isRTL, matchesShortcut } from '@ui-sdk/core'
 
 import type { RangeEditingFeatures } from '../features/range-editing'
 import { narrowFeatures } from '../lib/features'
+import { closestIn } from '../lib/row-props'
 import { INTERACTIVE_SELECTOR } from './cell-controls'
 import { cellEditingExtension } from './cell-editing'
-import { cellOf, dragOverCells, isForGrid } from './cell-events'
+import { dragOverCells, isForGrid } from './cell-events'
 import { FILL_HANDLE_SIZE, isFillCorner } from './cell-marks'
 import { cellSelectionExtension } from './cell-selection'
 import {
@@ -104,12 +105,11 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
   }
 
   return {
-    onPointerDown(event, place) {
-      const element = cellOf(event)
+    onPointerDown(event, place, element) {
       const cell = getCell(place)
-      if (event.button !== 0 || event.pointerType === 'touch' || !element || !cell) return
+      if (event.button !== 0 || event.pointerType === 'touch' || !cell) return
       if (event.shiftKey || event.ctrlKey || event.metaKey) return
-      if ((event.target as Element).closest(INTERACTIVE_SELECTOR)) return
+      if (closestIn(element, event.target, INTERACTIVE_SELECTOR)) return
       const isAlone = element === document.activeElement && !cell.getIsSelected()
       if (!cell.getCanSelect() || !(isAlone || isFillCorner(cell))) return
       if (!isOnHandle(event, element)) return
@@ -138,7 +138,7 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
       const { key } = event
       if (key === 'Escape') narrowFeatures<EditedTable>(table()).cellChanges.reject([])
       const active = getActiveCell()
-      if (!active) return false
+      if (getBlocks(table(), active).length === 0) return false
       const isModified = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
       if ((key === 'Delete' || key === 'Backspace') && !isModified) {
         event.preventDefault()
@@ -172,11 +172,13 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
         void say('cellsCut', clearCells(table(), active))
       }
       const paste = (event: ClipboardEvent) => {
-        const text = event.clipboardData?.getData('text/plain')
-        const active = getActiveCell()
-        if (!text || !active || !isForGrid(event, root)) return
-        event.preventDefault()
+        const text = event.clipboardData?.getData('text/plain') ?? ''
         const isPlain = isCopiedCells(event.clipboardData?.getData('text/html') ?? '')
+        const active = getActiveCell()
+        if (getBlocks(table(), active).length === 0) return
+        // An empty cell that a grid copied has no text either.
+        if ((!text && !isPlain) || !isForGrid(event, root)) return
+        event.preventDefault()
         void say('cellsPasted', pasteCells(table(), text, { active, isPlain }))
       }
       document.addEventListener('cut', cut)

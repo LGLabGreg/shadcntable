@@ -82,7 +82,7 @@ export interface GridExtension<TState extends object = object> {
   setup(core: GridCore<TState>): {
     /** Runs before the grid's own keys. Return `true` when it handled the key. */
     onKeyDown?: (event: KeyboardEvent, place: GridPlace) => boolean
-    onPointerDown?: (event: PointerEvent, place: GridPlace) => void
+    onPointerDown?: (event: PointerEvent, place: GridPlace, cell: HTMLElement) => void
     attrs?(state: GridState & TState, place: GridPlace): Attrs
     /** Runs once, for the element with the grid's role. */
     bindRoot?: (element: HTMLElement) => () => void
@@ -462,8 +462,11 @@ export function createGridPrimitive(...extensions: GridExtension[]) {
         on: {
           keydown: (event, { el, api, props }) => el && api.keydown(event, el, props),
           focusin: (_event, { el, api, props }) => el && api.cellFocused(el, props),
-          pointerdown: (event, { api, props }) =>
-            api.behaviors.forEach((behavior) => behavior.onPointerDown?.(event, props)),
+          pointerdown: (event, { el, api, props }) =>
+            el &&
+            api.behaviors.forEach((behavior) =>
+              behavior.onPointerDown?.(event, props, el),
+            ),
         },
         bind: (element, { api, props }) => api.bindCell(element, props),
       }),

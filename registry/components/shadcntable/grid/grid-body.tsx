@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { CellContent } from '../lib/cell-content'
 import { type LayoutColumn, getPinnedProps } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
+import { closestIn } from '../lib/row-props'
 import { isGroupRow, isRowOpen, isRowSelected } from '../lib/rows'
 import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
 import { INTERACTIVE_SELECTOR } from './cell-controls'
@@ -479,8 +480,7 @@ function GridRowInner<TFeatures extends TableFeatures, TData extends RowData>({
   const canExpand = tree && narrowFeatures<OptionalRow>(row).getCanExpand?.()
 
   const handleClick = (event: MouseEvent<HTMLElement>) => {
-    const interactive = (event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)
-    if (interactive && event.currentTarget.contains(interactive)) return
+    if (closestIn(event.currentTarget, event.target, INTERACTIVE_SELECTOR)) return
     // These clicks add to the selected cells.
     if (marks && (event.shiftKey || event.ctrlKey || event.metaKey)) return
     onClick?.(row)

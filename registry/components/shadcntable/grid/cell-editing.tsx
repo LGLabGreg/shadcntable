@@ -17,6 +17,7 @@ import type { CellChange, CellChanges } from '../lib/cell-changes'
 import { type DataTableEditor, editorErrorsLocale } from '../lib/editor'
 import { getColumnTitle, narrowFeatures } from '../lib/features'
 import { useLocale } from '../lib/locale'
+import { closestIn } from '../lib/row-props'
 import { INTERACTIVE_SELECTOR } from './cell-controls'
 import { CellMessage } from './cell-message'
 import {
@@ -130,7 +131,7 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
       const click = (event: MouseEvent) => {
         if (event.detail !== 2 && !(wasActive && event.detail === 1)) return
         if (event.ctrlKey || event.metaKey || event.shiftKey) return
-        if ((event.target as Element).closest(INTERACTIVE_SELECTOR)) return
+        if (closestIn(root, event.target, INTERACTIVE_SELECTOR)) return
         const place = placeOf(event.target)
         if (place) session.start(place)
       }
@@ -138,8 +139,7 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
         const isRedo = matchesShortcut(event, 'mod+shift+z ctrl+y')
         if (event.defaultPrevented) return
         if (!isRedo && !matchesShortcut(event, 'mod+z')) return
-        const own = (event.target as Element).closest(UNDOES_ITSELF)
-        if (own && root.contains(own)) return
+        if (closestIn(root, event.target, UNDOES_ITSELF)) return
         const changes = session.getChanges()
         const step = isRedo ? changes.redo() : changes.undo()
         event.preventDefault()
@@ -262,7 +262,8 @@ function CellEditor({ cell, editor, edit, session }: CellEditorProps) {
     if (isAlwaysOpen && key !== 'Escape') return
     event.stopPropagation()
     const target = event.target as Element
-    if (event.defaultPrevented || target.closest('[popover]')) return
+    if (event.defaultPrevented) return
+    if (closestIn(event.currentTarget, target, '[popover]')) return
     // It opens the popup.
     if (key === 'Enter' && target.closest('button')) return
     // This Enter picks a word of an input method.

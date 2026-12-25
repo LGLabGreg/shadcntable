@@ -193,7 +193,7 @@ const narrow = () => narrowFeatures<SelectionTable>(table)
 const announced = () =>
   [...document.querySelectorAll('[aria-live]')].map((node) => node.textContent).join(' ')
 
-async function fire(type: 'cut' | 'paste', data: Record<string, string> = {}) {
+async function fire(type: 'copy' | 'cut' | 'paste', data: Record<string, string> = {}) {
   const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
     clipboardData: {
       setData: (kind: string, text: string) => (data[kind] = text),
@@ -339,6 +339,39 @@ describe('pasting', () => {
     await user.keyboard('{Enter}')
     expect((await paste('x\ty')).isHandled).toBe(false)
     expect(onCellsChange).not.toHaveBeenCalled()
+  })
+
+  it('keeps an empty cell at the end of what a grid copied', async () => {
+    const { user } = render(<Page />)
+    select('b:points')
+    await user.keyboard('{Delete}')
+    select('a:points', 'b:points')
+    const { data } = await fire('copy')
+    select('d:points', 'e:points')
+    await fire('paste', data)
+    expect(column('points')).toEqual([1, null, 3, 1, null])
+  })
+
+  it('pastes an empty cell that a grid copied, and no other empty text', async () => {
+    const { user } = render(<Page />)
+    select('a:points')
+    await user.keyboard('{Delete}')
+    const { data } = await fire('copy')
+    expect(data['text/plain']).toBe('')
+    select('b:points')
+    expect((await paste('')).isHandled).toBe(false)
+    expect((await fire('paste', data)).isHandled).toBe(true)
+    expect(column('points')).toEqual([null, null, 3, 4, 5])
+  })
+
+  it('works on the selection when the active cell can not be selected', async () => {
+    const { user } = render(<Page />)
+    focusCell('a', 'select')
+    await user.keyboard('{Control>}a{/Control}')
+    await paste('7')
+    expect(column('bonus')).toEqual([7, 7, 7, 7, 7])
+    await user.keyboard('{Control>}a{/Control}{Delete}')
+    expect(column('bonus')).toEqual([null, null, null, null, null])
   })
 
   it('does nothing in a table that can not save', async () => {
@@ -710,6 +743,31 @@ describe('items of a menu', () => {
     })
     expect(written['text/plain']).toBe('7\n7')
     expect(column('points').slice(0, 2)).toEqual([null, null])
+  })
+
+  it('paste an empty cell that a grid copied', async () => {
+    render(<Page />)
+    stubClipboard()
+    content = { 'text/html': '<table data-shadcntable="">' }
+    await act(async () => {
+      const target = { row: { id: 'b' }, column: { id: 'points' } }
+      expect(await clipboard.paste(target)).toBe(true)
+    })
+    expect(column('points')).toEqual([1, null, 3, 4, 5])
+  })
+
+  it('do nothing on a cell that can not be selected', async () => {
+    render(<Page />)
+    stubClipboard()
+    select('a:points')
+    const target = { row: { id: 'b' }, column: { id: 'select' } }
+    await act(async () => {
+      expect(await clipboard.paste(target)).toBe(false)
+      expect(await clipboard.copy(target)).toBe(false)
+      expect(await clipboard.cut(target)).toBe(false)
+      expect(await clipboard.clear(target)).toBe(false)
+    })
+    expect(onCellsChange).not.toHaveBeenCalled()
   })
 
   it('say when the browser does not allow it', async () => {

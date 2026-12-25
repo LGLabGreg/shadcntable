@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 
 import { Button } from '@/components/ui/button'
 import { ContextMenuItem } from '@/components/ui/context-menu'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 
 import { DataGrid } from '@/registry/components/shadcntable/data-grid'
 import { DataTableBulkEdit } from '@/registry/components/shadcntable/data-table-bulk-edit'
@@ -224,4 +225,15 @@ window.saves = []
 document.documentElement.dir = params.get('dir') ?? 'ltr'
 document.documentElement.classList.toggle('dark', params.has('dark'))
 document.body.classList.add('bg-background', 'text-foreground')
-createRoot(document.getElementById('root')!).render(<Page />)
+createRoot(document.getElementById('root')!).render(
+  params.has('dialog') ? (
+    <Dialog defaultOpen>
+      <DialogContent className='sm:max-w-5xl'>
+        <DialogTitle>A grid in a dialog</DialogTitle>
+        <Page />
+      </DialogContent>
+    </Dialog>
+  ) : (
+    <Page />
+  ),
+)

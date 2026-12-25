@@ -12,6 +12,19 @@ export const RowMenuContext = createContext(false)
 const INTERACTIVE_SELECTOR =
   'a, button, input, select, textarea, label, dialog, [popover], [role="checkbox"], [role="menuitem"], [role="option"]'
 
+/**
+ * The closest match that is inside `container`. A table can be in a dialog itself, and
+ * UI SDK makes the content of a dialog a `[popover]` too.
+ */
+export function closestIn(
+  container: Element,
+  target: EventTarget | null,
+  selector: string,
+) {
+  const found = target instanceof Element ? target.closest(selector) : null
+  return found && container.contains(found) ? found : null
+}
+
 /** The props of the element of a row, in `DataTable` and in `DataTableCards`. */
 export function getRowProps<TFeatures extends TableFeatures, TData extends RowData>(
   row: DataTableRow<TFeatures, TData>,
@@ -26,8 +39,7 @@ export function getRowProps<TFeatures extends TableFeatures, TData extends RowDa
     tabIndex: isClickable || hasMenu ? 0 : undefined,
     ...(isClickable && {
       onClick: (event: MouseEvent<HTMLElement>) => {
-        const interactive = (event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)
-        if (interactive && event.currentTarget.contains(interactive)) return
+        if (closestIn(event.currentTarget, event.target, INTERACTIVE_SELECTOR)) return
         onRowClick(row)
       },
       onKeyDown: (event: KeyboardEvent<HTMLElement>) => {

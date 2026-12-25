@@ -245,7 +245,9 @@ export async function pasteCells(
   text: string,
   { active, isPlain }: PasteOptions = {},
 ): Promise<EditResult> {
-  const lines = textToCells(text)
+  // A spreadsheet ends its text with a line break. A grid doesn't, so one at the end
+  // of its text is an empty cell.
+  const lines = textToCells(isPlain ? `${text}\n` : text)
   const width = lines.reduce((most, line) => Math.max(most, line.length), 0)
   if (lines.length === 1 && width === 1) {
     const selected = getSelectedCells(table, active)

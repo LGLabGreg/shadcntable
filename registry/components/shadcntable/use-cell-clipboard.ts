@@ -38,10 +38,12 @@ export function useCellClipboard<
   const table = narrowFeatures<SelectionTable>(anyTable)
   const locale = useLocale(gridLocale)
 
+  /** `false` when the target can't be selected, such as a cell with a checkbox. */
   const select = ({ row, column }: Partial<Target> = {}) => {
-    if (!row || !column) return
+    if (!row || !column) return true
     const cell = table.getRow(row.id, true).getAllCellsByColumnId()[column.id]
-    if (!cell || cell.getIsSelected()) return
+    if (!cell?.getCanSelect()) return false
+    if (cell.getIsSelected()) return true
     const [rowId, columnId] = [row.id, column.id]
     table.setCellSelection([
       {
@@ -51,10 +53,11 @@ export function useCellClipboard<
         focusColumnId: columnId,
       },
     ])
+    return true
   }
 
   const write = async (target?: Target) => {
-    select(target)
+    if (!select(target)) return 0
     const { count, text } = getCopiedText(table, undefined)
     if (count === 0) return 0
     const blobs = Object.entries(toClipboard(text)).map(([type, data]) => [
@@ -82,14 +85,15 @@ export function useCellClipboard<
       return true
     },
     paste: async (target?: Target) => {
-      select(target)
+      if (!select(target)) return false
       try {
         const [item] = await navigator.clipboard.read()
         const read = async (type: string) =>
           item.types.includes(type) ? (await item.getType(type)).text() : ''
         const text = await read('text/plain')
-        if (!text) return false
         const isPlain = isCopiedCells(await read('text/html'))
+        // An empty cell that a grid copied has no text either.
+        if (!text && !isPlain) return false
         const { done, not } = await pasteCells(table, text, { isPlain })
         if (done + not > 0) announce(locale.cellsPasted(done, not))
         return done > 0
@@ -98,7 +102,7 @@ export function useCellClipboard<
       }
     },
     clear: async (target?: Target) => {
-      select(target)
+      if (!select(target)) return false
       const { done, not } = await clearCells(table)
       if (done + not > 0) announce(locale.cellsCleared(done, not))
       return done > 0

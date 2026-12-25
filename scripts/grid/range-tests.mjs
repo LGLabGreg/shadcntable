@@ -109,6 +109,47 @@ export function createRangeTests({ open: openPage, settle, near, checkAxe }) {
       await page.close()
     },
 
+    async 'edits, copies, pastes and fills in a dialog'() {
+      const page = await open('dialog')
+      const dialog = page.getByRole('dialog', { name: 'A grid in a dialog' })
+      await cell(page, 'I-1', 3).dblclick()
+      await press(page, 'Control+a')
+      await page.keyboard.type('One')
+      await press(page, 'Enter')
+      assert.equal(await cell(page, 'I-1', 3).innerText(), 'One')
+      await press(page, 'F2', 'x', 'Escape')
+      assert.equal(await cell(page, 'I-2', 3).innerText(), 'Item 2')
+      // The list of a cell is a popup in the popup of the dialog.
+      await cell(page, 'I-1', 6).dblclick()
+      await page.getByRole('option', { name: 'Still open' }).click()
+      assert.equal(await cell(page, 'I-1', 6).innerText(), 'Still open')
+
+      await cell(page, 'I-1', 3).click()
+      await press(page, 'Control+c')
+      const start = await box(cell(page, 'I-4', 3))
+      const end = await box(cell(page, 'I-5', 3))
+      await page.mouse.move(start.left + 20, start.top + 10)
+      await page.mouse.down()
+      await page.mouse.move(end.left + 20, end.top + 10, { steps: 6 })
+      await page.mouse.up()
+      await press(page, 'Control+v')
+      assert.deepEqual(await texts(page, rows(4, 5), 3), ['One', 'One'])
+      await fill(page, ['I-5', 3], ['I-6', 3])
+      assert.equal(await cell(page, 'I-6', 3).innerText(), 'One')
+
+      await cell(page, 'I-1', 8).focus()
+      await press(page, 'Space')
+      assert.ok(await cell(page, 'I-1', 8).getByRole('checkbox').isChecked())
+      // Back to the cell, and clear the selection. The next one is for the dialog.
+      await press(page, 'Escape', 'Escape')
+      assert.ok(await dialog.isVisible())
+      assert.equal(await page.locator('[role=gridcell][aria-selected=true]').count(), 0)
+      await press(page, 'Escape')
+      await dialog.waitFor({ state: 'hidden' })
+      assert.deepEqual(page.errors, [])
+      await page.close()
+    },
+
     async 'leaves the clipboard of an open field to the browser'() {
       const page = await open()
       await cell(page, 'I-1', 3).dblclick()

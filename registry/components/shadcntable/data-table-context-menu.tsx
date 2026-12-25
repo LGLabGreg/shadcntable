@@ -10,7 +10,7 @@ import { ContextMenu, ContextMenuContent } from '@/components/ui/context-menu'
 import { contextMenuLocale } from './features/context-menu'
 import { getHeaderRows } from './lib/columns'
 import { useLocale } from './lib/locale'
-import { RowMenuContext } from './lib/row-props'
+import { RowMenuContext, closestIn } from './lib/row-props'
 import type { DataTableColumn, DataTableInstance, DataTableRow } from './lib/types'
 
 // These have a menu of the browser that people need, such as for spelling and paste.
@@ -62,7 +62,8 @@ export function DataTableContextMenu<
     isTest = false,
   ) => {
     const element = event.target
-    if (!(element instanceof Element) || element.closest(OWN_MENU)) return false
+    if (!area.current || !(element instanceof Element)) return false
+    if (closestIn(area.current, element, OWN_MENU)) return false
     const rowElement = element.closest<HTMLElement>('[data-row-id]')
     const id = rowElement?.dataset.rowId
     if (!rowElement || id === undefined) return false

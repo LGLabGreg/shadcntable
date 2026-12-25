@@ -1,5 +1,6 @@
 import { bindDrag, createAutoScroll, dragThreshold } from '@ui-sdk/core'
 
+import { closestIn } from '../lib/row-props'
 import { type GridPlace, samePlace } from './model'
 import type { GridCore } from './primitive'
 
@@ -22,7 +23,7 @@ export function isForGrid(event: Event, root: HTMLElement) {
   return (
     !event.defaultPrevented &&
     focused?.closest(GRID) === root &&
-    !focused.closest(HAS_OWN_CLIPBOARD) &&
+    !closestIn(root, focused, HAS_OWN_CLIPBOARD) &&
     document.getSelection()?.isCollapsed !== false
   )
 }
