@@ -22,9 +22,10 @@ import {
   dataTableFeatures,
 } from '@/registry/components/shadcntable/lib/features'
 import type { DataTableInstance } from '@/registry/components/shadcntable/lib/types'
-import type {
-  SavedView,
-  ViewStorage,
+import {
+  type SavedView,
+  type ViewStorage,
+  getDeviceKey,
 } from '@/registry/components/shadcntable/lib/view-storage'
 import { useColumnMemory } from '@/registry/components/shadcntable/use-column-memory'
 import { useDataTable } from '@/registry/components/shadcntable/use-data-table'
@@ -286,6 +287,40 @@ describe('DataTableViews', () => {
       },
     ])
     expect(getViewNames()).toEqual(['Default view', 'Mine'])
+  })
+
+  it('keeps the views that another tab or person saved in the meantime', async () => {
+    const storage = createAsyncStorage([
+      { name: 'Mine', state: {} },
+      { name: 'Old', state: {} },
+    ])
+    render(<ViewsTable storage={storage} />)
+    const views = await openViews()
+    await views.findByRole('button', { name: 'Mine' })
+    await storage.save([
+      { name: 'Mine', state: {} },
+      { name: 'Theirs', state: {} },
+    ])
+    await userEvent.type(views.getByRole('textbox'), 'New{Enter}')
+    await waitFor(() =>
+      expect(getViewNames()).toEqual(['Default view', 'Mine', 'Theirs', 'New']),
+    )
+    await storage.save([{ name: 'Later', state: {} }, ...(await storage.load())])
+    await userEvent.click(views.getByRole('button', { name: 'Delete Mine' }))
+    await waitFor(() => expect(views.queryByText('Mine')).toBeNull())
+    const names = (await storage.load()).map(({ name }) => name)
+    expect(names).toEqual(['Later', 'Theirs', 'New'])
+  })
+
+  it('shows what another tab saves, and starts over when it can’t be read', async () => {
+    localStorage.setItem(getDeviceKey('products'), '{')
+    render(<ViewsTable />)
+    const views = await openViews()
+    expect(await views.findByRole('textbox')).toBeVisible()
+    expect(getViewNames()).toEqual(['Default view'])
+    localStorage.setItem(getDeviceKey('products'), '[{"name":"Theirs","state":{}}]')
+    fireEvent(window, new StorageEvent('storage', { key: getDeviceKey('products') }))
+    expect(await views.findByRole('button', { name: 'Theirs' })).toBeVisible()
   })
 
   it('doesn’t save a view without a name', async () => {

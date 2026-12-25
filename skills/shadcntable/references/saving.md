@@ -73,7 +73,7 @@ import { DataTableViews } from '@/components/shadcntable/data-table-views'
 return <DataTableViews table={table} storage='users' />
 ```
 
-`storage` is a name, for `localStorage`. To keep views on a server, pass a `ViewStorage` from `lib/view-storage` instead: `{ load: async () => views, save: async (views) => … }`. `save` gets the whole list as JSON.
+`storage` is a name, for `localStorage`. To keep views on a server, pass a `ViewStorage` from `lib/view-storage` instead: `{ load: async () => views, save: async (views) => … }`. `save` gets the whole list as JSON, and `load` runs right before each `save`.
 
 ## Column memory
 

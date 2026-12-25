@@ -63,7 +63,7 @@ const storage: ViewStorage = {
 }
 ```
 
-`save` gets the whole list after each change, as plain JSON. A change shows at once. When `save` rejects, it is taken back and people see a message.
+`save` gets the whole list after each change, as plain JSON. `load` runs again right before it, so a view that another tab or person added in the meantime stays. A change shows at once. When `save` rejects, it is taken back and people see a message.
 
 `storage` is read once. To switch to another one, give the component another `key`.
 

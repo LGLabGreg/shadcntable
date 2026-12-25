@@ -21,7 +21,12 @@ import {
   readTableState,
 } from './lib/table-state'
 import type { DataTableInstance, WithFeatures } from './lib/types'
-import { type SavedView, type ViewStorage, createDeviceStorage } from './lib/view-storage'
+import {
+  type SavedView,
+  type ViewStorage,
+  createDeviceStorage,
+  getDeviceKey,
+} from './lib/view-storage'
 
 // One of them is enough.
 type ViewFeatures =
@@ -58,6 +63,7 @@ export function DataTableViews<TFeatures extends ViewFeatures, TData extends Row
   // A new object loads the views again.
   const [source, setSource] = useState(() => ({
     store: typeof storage === 'string' ? createDeviceStorage(storage) : storage,
+    deviceKey: typeof storage === 'string' ? getDeviceKey(storage) : undefined,
   }))
   // Not there until they are loaded.
   const [views, setViews] = useState<SavedView[]>()
@@ -81,8 +87,14 @@ export function DataTableViews<TFeatures extends ViewFeatures, TData extends Row
       }
     }
     void load()
+    // Another tab changed the views. Its `key` is `null` when it cleared everything.
+    const handleStorage = ({ key }: StorageEvent) => {
+      if (source.deviceKey && (key === null || key === source.deviceKey)) void load()
+    }
+    window.addEventListener('storage', handleStorage)
     return () => {
       isCurrent = false
+      window.removeEventListener('storage', handleStorage)
     }
   }, [source])
 
@@ -93,18 +105,26 @@ export function DataTableViews<TFeatures extends ViewFeatures, TData extends Row
   const active = views?.find(({ state }) => isCurrent(state))
 
   /** Shows the change at once, and takes it back when it can't be saved. */
-  const save = async (next: SavedView[], message: string, onFail?: () => void) => {
+  const save = async (
+    old: SavedView[],
+    change: (views: SavedView[]) => SavedView[],
+    message: string,
+    onFail?: () => void,
+  ) => {
     flushSync(() => {
-      setViews(next)
+      setViews(change(old))
       setIsSaving(true)
       setFailed(undefined)
     })
     try {
+      // Another tab or person can have changed the views since they were loaded.
+      const next = change(await source.store.load())
       await source.store.save(next)
+      setViews(next)
       announce(message)
     } catch (error) {
       console.error(error)
-      setViews(views)
+      setViews(old)
       setFailed('save')
       onFail?.()
     }
@@ -124,9 +144,11 @@ export function DataTableViews<TFeatures extends ViewFeatures, TData extends Row
     if (!views || isSaving || trimmedName === '') return
     const view = { name: trimmedName, state: current }
     void save(
-      isReplacing
-        ? views.map((old) => (old.name === trimmedName ? view : old))
-        : [...views, view],
+      views,
+      (list) =>
+        list.some((old) => old.name === trimmedName)
+          ? list.map((old) => (old.name === trimmedName ? view : old))
+          : [...list, view],
       locale.saved(trimmedName),
       () => setName(trimmedName),
     )
@@ -135,7 +157,12 @@ export function DataTableViews<TFeatures extends ViewFeatures, TData extends Row
 
   const remove = (index: number) => {
     if (!views || isSaving) return
-    void save(views.toSpliced(index, 1), locale.deleted(views[index].name))
+    const { name: deleted } = views[index]
+    void save(
+      views,
+      (list) => list.filter((view) => view.name !== deleted),
+      locale.deleted(deleted),
+    )
     // Its button is gone, so focus goes to the view that took its place, or the last.
     const buttons = listRef.current?.querySelectorAll<HTMLElement>('[data-view]') ?? []
     buttons[Math.min(index + 1, buttons.length - 1)]?.focus()
