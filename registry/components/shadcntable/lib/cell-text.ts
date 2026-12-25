@@ -1,19 +1,39 @@
-import type { Cell, RowData, TableFeatures } from '@tanstack/react-table'
+import type {
+  Cell,
+  CellData,
+  Column,
+  RowData,
+  TableFeatures,
+} from '@tanstack/react-table'
 
 import { type BaseFeatures, narrowFeatures } from './features'
 
-/** The text of a cell for a spreadsheet: `meta.exportValue`, or else the raw value. */
-export function getCellText<TFeatures extends TableFeatures, TData extends RowData>(
-  cell: Cell<TFeatures, TData>,
-) {
-  const { column, row } = narrowFeatures<Cell<BaseFeatures, RowData>>(cell)
-  const value = column.accessorFn ? cell.getValue() : undefined
-  const { meta } = column.columnDef
-  return toText(meta?.exportValue ? meta.exportValue(value, row.original) : value)
+/** What a column gives to a spreadsheet: `meta.exportValue`, or else the raw value. */
+export function getExportValue(column: object, value: unknown, row: unknown): unknown {
+  const { accessorFn, columnDef } = narrowFeatures<Column<BaseFeatures, RowData>>(column)
+  const raw = accessorFn ? value : undefined
+  return columnDef.meta?.exportValue ? columnDef.meta.exportValue(raw, row) : raw
 }
 
+/** The text of a cell for a spreadsheet. */
+export function getCellText<
+  TFeatures extends TableFeatures,
+  TData extends RowData,
+  TValue extends CellData,
+>(cell: Cell<TFeatures, TData, TValue>) {
+  const { column, row } = narrowFeatures<Cell<BaseFeatures, RowData>>(cell)
+  const value = column.accessorFn ? cell.getValue() : undefined
+  return toText(getExportValue(column, value, row.original))
+}
+
+// `＝`, `＋`, `－` and `＠` do the same as `=`, `+`, `-` and `@` in some languages.
+const FORMULA = /^(?:[\t\r]|\s*(?:[=@＝＠]|[+\-＋－](?![\d.,\s]+(?:e[+-]?\d+)?$)))/i
+
+/** Whether a spreadsheet can run the text as a formula. Numbers such as -5 and +44 can't. */
+export const isFormula = (text: string) => FORMULA.test(text)
+
 /** Writes dates and numbers in a way every spreadsheet reads as dates and numbers. */
-function toText(value: unknown): string {
+export function toText(value: unknown): string {
   if (value === null || value === undefined) return ''
   if (value instanceof Date) return dateToText(value)
   if (Array.isArray(value)) return value.map(toText).join(', ')
@@ -28,7 +48,7 @@ function toText(value: unknown): string {
   }
 }
 
-function dateToText(date: Date) {
+export function dateToText(date: Date) {
   if (Number.isNaN(date.getTime())) return ''
   const pad = (part: number, length = 2) => String(part).padStart(length, '0')
   const day = [

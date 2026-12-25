@@ -2,7 +2,7 @@
 
 import { constructFilterFn } from '@tanstack/react-table'
 import { pageLocale } from '@ui-sdk/core'
-import { endOfDay, format, parseISO, startOfDay } from 'date-fns'
+import { endOfDay, format, isValid, parseISO, startOfDay } from 'date-fns'
 import { useState } from 'react'
 
 import { Calendar } from '@/components/ui/calendar'
@@ -143,6 +143,15 @@ function toInstants(value: DateRangeFilterValue, rule: string): DateRangeFilterV
   }
 }
 
+function parseRange(json: unknown): DateRangeFilterValue | undefined {
+  if (typeof json !== 'object' || json === null) return undefined
+  const [from, to] = ['from', 'to'].map((end) => {
+    const date = new Date(toTimestamp(Reflect.get(json, end)))
+    return isValid(date) ? date : undefined
+  })
+  return from || to ? { from, to } : undefined
+}
+
 function DateRangeFilterSummary({
   value = {},
   rule,
@@ -172,6 +181,7 @@ export function dateRangeFilter(options?: FilterText) {
       summary: DateRangeFilterSummary,
       rules: { between, before, after },
       toRequest: toInstants,
+      parse: parseRange,
     },
     options,
   )

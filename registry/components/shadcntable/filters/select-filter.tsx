@@ -16,6 +16,7 @@ import {
   type FilterText,
   defineFilter,
   getFilterOptions,
+  isOptionValue,
   not,
 } from '../lib/filter'
 import { FilterCount } from '../lib/filter-count'
@@ -80,6 +81,7 @@ export function selectFilter(options?: SelectFilterOptions & FilterText) {
       component: SelectFilter,
       summary: SelectFilterSummary,
       rules: { is: filterFn_equals, isNot: not(filterFn_equals) },
+      parse: (json) => (isOptionValue(json) ? json : undefined),
     },
     options,
   )

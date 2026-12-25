@@ -1,7 +1,7 @@
 import type { Cell, RowData } from '@tanstack/react-table'
 import { cellsToText } from '@ui-sdk/core'
 
-import { getCellText } from '../lib/cell-text'
+import { getCellText, isFormula } from '../lib/cell-text'
 import { narrowFeatures } from '../lib/features'
 import type { DataTableInstance, WithFeatures } from '../lib/types'
 
@@ -57,9 +57,9 @@ export function writeCells(clipboard: DataTransfer, text: string[][]) {
   clipboard.setData('text/html', toHtml(text))
 }
 
-// Excel turns these into a number or a formula: `007`, a long card number, `=A1`.
-// Plain text has no way to say so, and -5 and +44 stay as they are in both.
-const KEPT_AS_TEXT = /^(?:0\d+$|\d{16,}$|\s*(?:[=@]|[+-](?![\d.,\s]+$)))/
+// Excel turns these into another number: `007`, and a long card number. It runs a
+// formula. Plain text has no way to say so.
+const LOSES_DIGITS = /^(?:0\d+|\d{16,})$/
 
 const toHtml = (text: string[][]) =>
   `<meta charset="utf-8"><table>${text
@@ -67,9 +67,10 @@ const toHtml = (text: string[][]) =>
     .join('')}</table>`
 
 function toHtmlCell(text: string) {
-  const style = KEPT_AS_TEXT.test(text)
-    ? ` style='white-space:pre-wrap;mso-number-format:"\\@"'`
-    : ' style="white-space:pre-wrap"'
+  const style =
+    LOSES_DIGITS.test(text) || isFormula(text)
+      ? ` style='white-space:pre-wrap;mso-number-format:"\\@"'`
+      : ' style="white-space:pre-wrap"'
   const html = text
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')

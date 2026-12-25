@@ -113,6 +113,12 @@ function NumberRangeFilterSummary({
 const sortRange = ([min, max]: NumberRangeFilterValue): NumberRangeFilterValue =>
   min != null && max != null && min > max ? [max, min] : [min, max]
 
+function parseRange(json: unknown): NumberRangeFilterValue | undefined {
+  if (!Array.isArray(json)) return undefined
+  const [min, max] = json.map((end) => (Number.isFinite(end) ? Number(end) : undefined))
+  return min === undefined && max === undefined ? undefined : [min, max]
+}
+
 /** Keeps rows between two numbers, both included. Either one can be left out. */
 export function numberRangeFilter(options?: FilterText) {
   return defineFilter(
@@ -122,6 +128,7 @@ export function numberRangeFilter(options?: FilterText) {
       summary: NumberRangeFilterSummary,
       rules: { between: filterFn_inNumberRange },
       toRequest: sortRange,
+      parse: parseRange,
     },
     options,
   )

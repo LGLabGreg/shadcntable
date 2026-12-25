@@ -56,6 +56,8 @@ export function DataTablePagination<
   const { pageIndex, pageSize } = table.state.pagination
   const pageCount = table.getPageCount()
   const isUnknown = pageCount === -1
+  // A link can open a page past the end. The one before that is the last.
+  const currentPage = isUnknown ? pageIndex : Math.min(pageIndex, pageCount)
 
   const showCount =
     showSelectedCount ??
@@ -125,7 +127,7 @@ export function DataTablePagination<
             variant='outline'
             size='icon'
             className='size-8'
-            onClick={() => table.previousPage()}
+            onClick={() => table.setPageIndex(currentPage - 1)}
             disabled={!table.getCanPreviousPage()}
             aria-label={locale.goToPreviousPage}
           >

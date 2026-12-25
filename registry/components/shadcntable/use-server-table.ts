@@ -9,8 +9,7 @@ import {
 } from '@tanstack/react-table'
 import { useEffect, useMemo, useState } from 'react'
 
-import { narrowFeatures } from './lib/features'
-import { type DataTableFilter, readFilterValue } from './lib/filter'
+import { type DataTableFilter, getColumnFilters, readFilterValue } from './lib/filter'
 import type {
   ServerCursorRequest,
   ServerPageRequest,
@@ -33,6 +32,13 @@ interface ServerTableOptions {
     globalFilter?: string
     pageSize?: number
   }
+  /** Holds the state somewhere else, such as `useTableUrlState`. Pass the callbacks too. */
+  state?: ServerTableState<unknown>['state']
+  onSortingChange?: OnChangeFn<SortingState>
+  onColumnFiltersChange?: OnChangeFn<ColumnFiltersState>
+  onGlobalFilterChange?: OnChangeFn<string | undefined>
+  /** Goes back to the first page itself when the query changes. */
+  onPaginationChange?: OnChangeFn<PaginationState>
 }
 
 /** The options to spread into `useDataTable`. */
@@ -68,32 +74,6 @@ export interface ServerTable<TRequest, TArgs extends unknown[] = []> {
   ): ServerTableState<TData>
 }
 
-interface ColumnSource {
-  id?: string
-  accessorKey?: PropertyKey
-  header?: unknown
-  filterFn?: unknown
-  columns?: readonly object[]
-  meta?: { filter?: DataTableFilter }
-}
-
-/** The filters by column id. A column with its own `filterFn` doesn't use its rules. */
-function getFilters(columns: readonly object[]): Map<string, DataTableFilter> {
-  return new Map(
-    columns.flatMap((column) => {
-      const source = narrowFeatures<ColumnSource>(column)
-      const { accessorKey, header, filterFn, columns: children, meta } = source
-      if (children) return [...getFilters(children)]
-      // The same as TanStack does for a column without an id.
-      const key =
-        accessorKey === undefined ? header : String(accessorKey).replaceAll('.', '_')
-      const id = String(source.id ?? key)
-      const isOwn = filterFn !== undefined && filterFn !== meta?.filter?.filterFn
-      return meta?.filter && !isOwn ? [[id, meta.filter] as const] : []
-    }),
-  )
-}
-
 function getFilterRequest(
   { id, value: stored }: ColumnFiltersState[number],
   filter: DataTableFilter | undefined,
@@ -122,6 +102,8 @@ interface Page {
   cursors: Array<string | null>
   /** The rows of a page that was past the end. */
   pastEnd?: unknown[]
+  /** The last `state.pagination` that this page followed. */
+  held?: PaginationState
 }
 
 /**
@@ -159,18 +141,23 @@ export function useServerTable({
   columns,
   initialState = {},
   paging = 'page',
+  state: held,
+  ...callbacks
 }: ServerTableOptions & { paging?: 'page' | 'cursor' }): ServerTable<
   ServerPageRequest | ServerCursorRequest,
   [isPrevious?: boolean]
 > {
-  const [sorting, setSorting] = useState(initialState.sorting ?? [])
-  const [columnFilters, setColumnFilters] = useState(initialState.columnFilters ?? [])
-  const [globalFilter, setGlobalFilter] = useState(initialState.globalFilter ?? '')
+  const [own, setOwn] = useState({
+    sorting: initialState.sorting ?? [],
+    columnFilters: initialState.columnFilters ?? [],
+    globalFilter: initialState.globalFilter ?? '',
+  })
+  const { sorting, columnFilters, globalFilter } = held ?? own
   const search = useDebounced(globalFilter.trim(), SEARCH_DELAY)
 
   // As text, the same query is equal, and what it holds is plain JSON.
   const queryKey = useMemo(() => {
-    const filters = getFilters(columns)
+    const filters = getColumnFilters(columns)
     return JSON.stringify({
       sort: sorting.map(({ id, desc }) => ({ id, desc })),
       filters: columnFilters.map((filter) =>
@@ -180,14 +167,22 @@ export function useServerTable({
     })
   }, [columns, sorting, columnFilters, search])
 
-  const [page, setPage] = useState<Page>({
+  // A cursor only works after the pages before it, so it always starts at the first.
+  const start = {
     query: queryKey,
-    index: 0,
-    size: initialState.pageSize ?? DEFAULT_PAGE_SIZE,
+    index: held && paging === 'page' ? held.pagination.pageIndex : 0,
     cursors: [null],
+    held: held?.pagination,
+  }
+  const [page, setPage] = useState<Page>({
+    ...start,
+    size: held?.pagination.pageSize ?? initialState.pageSize ?? DEFAULT_PAGE_SIZE,
   })
-  if (page.query !== queryKey)
-    setPage({ query: queryKey, index: 0, size: page.size, cursors: [null] })
+  const isMoved =
+    held?.pagination.pageIndex !== page.held?.pageIndex ||
+    held?.pagination.pageSize !== page.held?.pageSize
+  if (page.query !== queryKey || isMoved)
+    setPage({ ...start, size: held?.pagination.pageSize ?? page.size })
   const { index: pageIndex, size: pageSize, cursors } = page
   const cursor = cursors[pageIndex] ?? null
 
@@ -225,11 +220,39 @@ export function useServerTable({
         manualFiltering: true,
         manualPagination: true,
         state: { sorting, columnFilters, globalFilter, pagination },
-        onSortingChange: setSorting,
-        onColumnFiltersChange: setColumnFilters,
+        onSortingChange: (updater) =>
+          held
+            ? callbacks.onSortingChange?.(updater)
+            : setOwn((last) => ({
+                ...last,
+                sorting: functionalUpdate(updater, last.sorting),
+              })),
+        onColumnFiltersChange: (updater) =>
+          held
+            ? callbacks.onColumnFiltersChange?.(updater)
+            : setOwn((last) => ({
+                ...last,
+                columnFilters: functionalUpdate(updater, last.columnFilters),
+              })),
         onGlobalFilterChange: (updater) =>
-          setGlobalFilter((last) => functionalUpdate(updater, last) ?? ''),
-        onPaginationChange: (updater) =>
+          held
+            ? callbacks.onGlobalFilterChange?.(updater)
+            : setOwn((last) => ({
+                ...last,
+                globalFilter: functionalUpdate(updater, last.globalFilter) ?? '',
+              })),
+        onPaginationChange: (updater) => {
+          const { pageSize: nextSize } = functionalUpdate(updater, pagination)
+          if (held && paging === 'page') {
+            callbacks.onPaginationChange?.((last) =>
+              functionalUpdate(updater, page.pastEnd ? pagination : last),
+            )
+            return
+          }
+          if (held && nextSize !== pageSize) {
+            callbacks.onPaginationChange?.({ pageIndex: 0, pageSize: nextSize })
+            return
+          }
           setPage((last) => {
             const { pageIndex: index, pageSize: size } = functionalUpdate(updater, {
               pageIndex: last.index,
@@ -241,7 +264,8 @@ export function useServerTable({
             // A second click before the next page is here has no cursor yet.
             if (next == null || index !== pageIndex + 1) return last
             return { ...last, index, cursors: [...last.cursors, next] }
-          }),
+          })
+        },
       }
     },
   }

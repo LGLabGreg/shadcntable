@@ -1,6 +1,7 @@
 import type { TableFeatures } from '@tanstack/react-table'
 import type { ComponentType } from 'react'
 
+import { narrowFeatures } from './features'
 import { createLocaleSection } from './locale'
 
 type FilterFunction = NonNullable<TableFeatures['filterFns']>[string]
@@ -53,6 +54,8 @@ export interface DataTableFilter extends FilterText {
   rules?: string[]
   /** What a server gets, when that isn't the value itself. */
   toRequest?: (value: unknown, rule: string) => unknown
+  /** Reads a value from a link or a saved view, or returns `undefined` if it isn't one. */
+  parse?: (json: unknown) => unknown
 }
 
 type InjectedProps = keyof FilterComponentProps<unknown>
@@ -167,6 +170,12 @@ export function defineFilter<TVariant extends string, TProps extends AnyFilterPr
     summary?: ComponentType<Omit<TProps, Exclude<InjectedProps, 'value' | 'rule'>>>
     /** What a server gets, when that isn't the value itself. */
     toRequest?: (value: NonNullable<TProps['value']>, rule: string) => unknown
+    /**
+     * Reads a value from the JSON of a link or a saved view. Dates are text in it,
+     * such as `2026-01-15`. Return `undefined` for JSON that isn't a value of this
+     * filter, because people can edit a link.
+     */
+    parse?: (json: unknown) => TProps['value'] | undefined
   } & (
     | { filterFn?: FilterFunction; rules?: undefined }
     | { rules: Record<string, FilterFunction>; filterFn?: undefined }
@@ -190,6 +199,52 @@ export function defineFilter<TVariant extends string, TProps extends AnyFilterPr
   }
 }
 
+/** Whether JSON is the value of an option. */
+export const isOptionValue = (json: unknown): json is FilterOption['value'] =>
+  typeof json === 'string' || typeof json === 'number'
+
+interface ColumnSource {
+  id?: string
+  accessorKey?: PropertyKey
+  header?: unknown
+  filterFn?: unknown
+  columns?: readonly object[]
+  meta?: { filter?: DataTableFilter }
+}
+
+/** The filter without its rules, when the column has a `filterFn` of its own. */
+export const getActiveFilter = (filter: DataTableFilter | undefined, filterFn: unknown) =>
+  filter && (filterFn ?? 'auto') !== 'auto' && filterFn !== filter.filterFn
+    ? { ...filter, rules: undefined, toRequest: undefined }
+    : filter
+
+/** The id of every column, with its filter. */
+export function getColumnFilters(
+  columns: readonly object[],
+): Map<string, DataTableFilter | undefined> {
+  return new Map(
+    columns.flatMap((column) => {
+      const source = narrowFeatures<ColumnSource>(column)
+      const { accessorKey, header, filterFn, columns: children, meta } = source
+      if (children) return [...getColumnFilters(children)]
+      // The same as TanStack does for a column without an id.
+      const key =
+        accessorKey === undefined ? header : String(accessorKey).replaceAll('.', '_')
+      return [
+        [String(source.id ?? key), getActiveFilter(meta?.filter, filterFn)] as const,
+      ]
+    }),
+  )
+}
+
+/** Reads a stored value from JSON. It is `undefined` when the filter can't use it. */
+export function parseFilterValue(json: unknown, filter: DataTableFilter | undefined) {
+  const { rule, value } = readFilterValue(json, filter?.rules)
+  if (rule !== undefined && !filter?.rules?.includes(rule)) return undefined
+  const parsed = filter?.parse ? filter.parse(value) : (value ?? undefined)
+  return createFilterValue(parsed, rule, filter?.rules)
+}
+
 /**
  * The options of a filter with their counts. Without `options`, every value in
  * the rows is one. The chosen ones stay, also when no row has them.
@@ -206,8 +261,7 @@ export function getFilterOptions(
     options ??
     [...values]
       .filter(
-        (value): value is FilterOption['value'] =>
-          typeof value === 'number' || (typeof value === 'string' && value !== ''),
+        (value): value is FilterOption['value'] => isOptionValue(value) && value !== '',
       )
       .map((value) => ({ label: String(value), value }))
       .toSorted((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }))

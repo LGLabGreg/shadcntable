@@ -52,6 +52,7 @@ export function textFilter(options?: TextFilterOptions & FilterText) {
         notContains: not(filterFn_includesString),
         is: filterFn_equalsString,
       },
+      parse: (json) => (typeof json === 'string' && json !== '' ? json : undefined),
     },
     options,
   )

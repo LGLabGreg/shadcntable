@@ -17,6 +17,7 @@ import {
   type FilterText,
   defineFilter,
   getFilterOptions,
+  isOptionValue,
   not,
 } from '../lib/filter'
 import { FilterCount } from '../lib/filter-count'
@@ -112,6 +113,10 @@ export function multiSelectFilter(options?: MultiSelectFilterOptions & FilterTex
       component: MultiSelectFilter,
       summary: MultiSelectFilterSummary,
       rules: { anyOf: filterFn, noneOf: not(filterFn) },
+      parse: (json) =>
+        Array.isArray(json) && json.length > 0 && json.every(isOptionValue)
+          ? json
+          : undefined,
     },
     options,
   )
