@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "data-table-full",
   "title": "Data Table Full",
-  "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection, data-table-server, views, export, links, cards, the filter drawer, context menus and bulk actions are separate.",
+  "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection, editing, bulk edit, the status bar, data-table-server, views, export, links, cards, the filter drawer, context menus and bulk actions are separate.",
   "dependencies": [
     "@tanstack/react-table@^9.3.7",
     "@ui-sdk/core@0.1.0-beta.26",

@@ -494,6 +494,11 @@
           "target": "@components/shadcntable/features/cell-selection.ts"
         },
         {
+          "path": "registry/components/shadcntable/grid/cell-events.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-events.ts"
+        },
+        {
           "path": "registry/components/shadcntable/grid/cell-selection.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/grid/cell-selection.ts"
@@ -551,6 +556,11 @@
           "path": "registry/components/shadcntable/lib/use-cell-history.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/lib/use-cell-history.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/use-unsaved-changes.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/use-unsaved-changes.ts"
         }
       ]
     },
@@ -664,6 +674,89 @@
           "path": "registry/components/shadcntable/editors/boolean-editor.tsx",
           "type": "registry:component",
           "target": "@components/shadcntable/editors/boolean-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-range-editing",
+      "type": "registry:block",
+      "title": "Data Table Range Editing",
+      "description": "Pasting, cutting, clearing and filling cells of a data grid like in a spreadsheet.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-cell-selection.json",
+        "https://shadcntable.com/r/data-table-editing.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/range-editing.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/range-editing.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/edit-cells.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/edit-cells.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/range-editing.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/range-editing.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/use-cell-clipboard.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-cell-clipboard.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-bulk-edit",
+      "type": "registry:block",
+      "title": "Data Table Bulk Edit",
+      "description": "A button that sets one value in every selected cell, or changes numbers by a percentage.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-range-editing.json",
+        "button",
+        "input",
+        "popover",
+        "select"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-bulk-edit.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-bulk-edit.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-status-bar",
+      "type": "registry:block",
+      "title": "Data Table Status Bar",
+      "description": "The sum, average and number of the selected cells of a data grid.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-cell-selection.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-status-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-status-bar.tsx"
         }
       ]
     },
@@ -1378,7 +1471,7 @@
       "name": "data-table-full",
       "type": "registry:block",
       "title": "Data Table Full",
-      "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection, data-table-server, views, export, links, cards, the filter drawer, context menus and bulk actions are separate.",
+      "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection, editing, bulk edit, the status bar, data-table-server, views, export, links, cards, the filter drawer, context menus and bulk actions are separate.",
       "dependencies": [
         "@tanstack/react-table@^9.3.7",
         "@ui-sdk/core@0.1.0-beta.26",
