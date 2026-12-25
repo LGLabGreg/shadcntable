@@ -416,6 +416,25 @@
       ]
     },
     {
+      "name": "data-table-cell-text",
+      "type": "registry:block",
+      "title": "Data Table Cell Text",
+      "description": "The value and text of a cell for a spreadsheet, which copying and export share.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/cell-text.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/cell-text.ts"
+        }
+      ]
+    },
+    {
       "name": "data-table-cell-selection",
       "type": "registry:block",
       "title": "Data Table Cell Selection",
@@ -425,7 +444,10 @@
         "@ui-sdk/core@0.1.0-beta.26",
         "@ui-sdk/react@0.1.0-beta.26"
       ],
-      "registryDependencies": ["https://shadcntable.com/r/data-table-grid.json"],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-grid.json",
+        "https://shadcntable.com/r/data-table-cell-text.json"
+      ],
       "files": [
         {
           "path": "registry/components/shadcntable/features/cell-selection.ts",
@@ -441,11 +463,6 @@
           "path": "registry/components/shadcntable/grid/copy-cells.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/grid/copy-cells.ts"
-        },
-        {
-          "path": "registry/components/shadcntable/lib/cell-text.ts",
-          "type": "registry:component",
-          "target": "@components/shadcntable/lib/cell-text.ts"
         }
       ]
     },
@@ -1031,10 +1048,182 @@
       ]
     },
     {
+      "name": "data-table-saved-filters",
+      "type": "registry:block",
+      "title": "Data Table Saved Filters",
+      "description": "Column filters as plain JSON, which links and saved views share.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-filtering.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/saved-filters.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/saved-filters.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-url-state",
+      "type": "registry:block",
+      "title": "Data Table URL State",
+      "description": "Filters, sorting, search and page in the URL, so a link opens the same view.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "nuqs@^2.10.3"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "https://shadcntable.com/r/data-table-saved-filters.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/use-table-url-state.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-table-url-state.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-column-memory",
+      "type": "registry:block",
+      "title": "Data Table Column Memory",
+      "description": "Column widths, order, pinning and visibility that stay on the device.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/use-column-memory.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-column-memory.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/saved-columns.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/saved-columns.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-views",
+      "type": "registry:block",
+      "title": "Data Table Views",
+      "description": "Named views of a table to save, switch between and delete.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "https://shadcntable.com/r/data-table-saved-filters.json",
+        "https://shadcntable.com/r/data-table-column-memory.json",
+        "button",
+        "input",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-views.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-views.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/views.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/views.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/table-state.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/table-state.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/view-storage.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/view-storage.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-export",
+      "type": "registry:block",
+      "title": "Data Table Export",
+      "description": "A menu that saves the selected, filtered or all rows as a CSV file.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-export.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-export.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/export.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/export.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/export.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/export.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-excel",
+      "type": "registry:block",
+      "title": "Data Table Excel",
+      "description": "Excel files with real numbers and dates, for the export menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "write-excel-file@^4.1.23"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-export.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/excel.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/excel.ts"
+        }
+      ]
+    },
+    {
       "name": "data-table-full",
       "type": "registry:block",
       "title": "Data Table Full",
-      "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection and data-table-server are separate.",
+      "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection, data-table-server, views, export and links are separate.",
       "dependencies": [
         "@tanstack/react-table@^9.3.7",
         "@ui-sdk/core@0.1.0-beta.26",

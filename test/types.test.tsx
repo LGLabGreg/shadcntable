@@ -15,6 +15,7 @@ import {
   DataTableExpandCell,
   type createExpandColumn,
 } from '@/registry/components/shadcntable/data-table-expanding'
+import { DataTableExport } from '@/registry/components/shadcntable/data-table-export'
 import { DataTableFilterBar } from '@/registry/components/shadcntable/data-table-filter-bar'
 import { DataTableFilterReset } from '@/registry/components/shadcntable/data-table-filter-reset'
 import {
@@ -35,6 +36,7 @@ import { DataTableResizeHandle } from '@/registry/components/shadcntable/data-ta
 import { DataTableSortHeader } from '@/registry/components/shadcntable/data-table-sort-header'
 import { DataTableSortItems } from '@/registry/components/shadcntable/data-table-sort-items'
 import { DataTableTotals } from '@/registry/components/shadcntable/data-table-totals'
+import { DataTableViews } from '@/registry/components/shadcntable/data-table-views'
 import {
   DataTableHideItem,
   DataTableViewOptions,
@@ -110,9 +112,11 @@ import type {
   ServerPageRequest,
   ServerResponse,
 } from '@/registry/components/shadcntable/lib/server-request'
+import { useColumnMemory } from '@/registry/components/shadcntable/use-column-memory'
 import type { UseDataTableOptions } from '@/registry/components/shadcntable/use-data-table'
 import { useDataTable } from '@/registry/components/shadcntable/use-data-table'
 import { useServerTable } from '@/registry/components/shadcntable/use-server-table'
+import { useTableUrlState } from '@/registry/components/shadcntable/use-table-url-state'
 
 describe('components need their feature', () => {
   it('table components', () => {
@@ -513,5 +517,62 @@ describe('a table with rows from a server', () => {
       // @ts-expect-error needs to know whether the response is of the last request
       return getTableOptions({ rows: [] })
     }).toBeFunction()
+  })
+})
+
+describe('links, memory, views and export', () => {
+  it('need a feature with something to keep', () => {
+    expectTypeOf((table: Table<typeof base>, sorted: Table<typeof sortable>) => [
+      // @ts-expect-error has nothing to save
+      <DataTableViews key={0} table={table} storage='products' />,
+      <DataTableViews key={1} table={sorted} storage='products' />,
+    ]).toBeFunction()
+    expectTypeOf(function useMemories(
+      table: Table<typeof base>,
+      sorted: Table<typeof sortable>,
+      sized: Table<typeof resizable>,
+      full: Table<typeof fullFeatures>,
+    ) {
+      // @ts-expect-error has no feature for columns
+      useColumnMemory(table, 'a')
+      // @ts-expect-error `sorting` isn't about the columns
+      useColumnMemory(sorted, 'b')
+      useColumnMemory(sized, 'c')
+      useColumnMemory(full, 'd')
+    }).toBeFunction()
+  })
+
+  it('exports any table, with rows of its type', () => {
+    expectTypeOf((table: Table<typeof base>, product: Product) => [
+      <DataTableExport key={0} table={table} fileName='a' />,
+      <DataTableExport
+        key={1}
+        table={table}
+        fileName='a'
+        fetchRows={async () => [product]}
+      />,
+      <DataTableExport
+        key={2}
+        table={table}
+        fileName='a'
+        // @ts-expect-error the rows are not products
+        fetchRows={async () => [{ other: 'x' }]}
+      />,
+    ]).toBeFunction()
+  })
+
+  it('keeps the state in the URL for any table, with or without a server', () => {
+    const columns: UseDataTableOptions<typeof sortable, Product>['columns'] = []
+    expectTypeOf(function useLinked(data: Product[]) {
+      return useDataTable({
+        features: sortable,
+        columns,
+        data,
+        ...useTableUrlState({ columns }),
+      })
+    }).returns.toEqualTypeOf<Table<typeof sortable>>()
+    expectTypeOf(function useLinkedServer() {
+      return useServerTable({ columns, ...useTableUrlState({ columns }) }).request
+    }).returns.toEqualTypeOf<ServerPageRequest>()
   })
 })
