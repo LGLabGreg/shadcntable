@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-saved-filters",
+  "title": "Data Table Saved Filters",
+  "description": "Column filters as plain JSON, which links and saved views share.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "https://shadcntable.com/r/data-table-cell-text.json",
+    "https://shadcntable.com/r/data-table-filtering.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/lib/saved-filters.ts",
+      "content": "import type { ColumnFiltersState } from '@tanstack/react-table'\n\nimport { dateToText } from './cell-text'\nimport { type DataTableFilter, parseFilterValue } from './filter'\n\n/** Plain JSON. A date is its local day, so a link shows the same day in every time zone. */\nexport function toJson(value: unknown): unknown {\n  if (value instanceof Date) return dateToText(value)\n  if (Array.isArray(value)) return value.map(toJson)\n  if (typeof value !== 'object' || value === null) return value\n  return Object.fromEntries(\n    Object.entries(value).map(([key, part]) => [key, toJson(part)]),\n  )\n}\n\n/** Reads filters from JSON, without unknown columns and values that a filter can't use. */\nexport const parseColumnFilters = (\n  json: Array<{ id: string; value: unknown }>,\n  filters: Map<string, DataTableFilter | undefined>,\n): ColumnFiltersState =>\n  json.flatMap(({ id, value: stored }) => {\n    const value = filters.has(id) ? parseFilterValue(stored, filters.get(id)) : undefined\n    return value === undefined ? [] : [{ id, value }]\n  })\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/lib/saved-filters.ts"
+    }
+  ],
+  "type": "registry:block"
+}
