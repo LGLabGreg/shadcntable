@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { CellContent } from '../lib/cell-content'
 import { type LayoutColumn, getPinnedProps } from '../lib/columns'
 import { narrowFeatures } from '../lib/features'
-import { isRowOpen, isRowSelected } from '../lib/rows'
+import { isGroupRow, isRowOpen, isRowSelected } from '../lib/rows'
 import type { DataTableInstance, DataTableRow, WithFeatures } from '../lib/types'
 import { INTERACTIVE_SELECTOR } from './cell-controls'
 import {
@@ -175,6 +175,8 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
         spans={getRowSpans(model, index)}
         {...shared}
         {...line}
+        // A group has the data of its first row, which isn't the one clicked.
+        onClick={isGroupRow(row) ? undefined : shared.onClick}
         row={row}
         tree={tree}
         measure={measureRows ? measure : undefined}

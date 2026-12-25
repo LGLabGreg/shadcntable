@@ -132,16 +132,19 @@ export function DataTableResizeHandle<
     const resize = startResize(handle)
     if (!resize) return
     const { root, header } = resize
-    const cells = root.querySelectorAll<HTMLElement>(
-      `[aria-colindex="${header.ariaColIndex}"]:not([aria-colspan])`,
-    )
+    const cells = [
+      ...root.querySelectorAll<HTMLElement>(
+        `[aria-colindex="${header.ariaColIndex}"]:not([aria-colspan], td[colspan])`,
+      ),
+      // A detail panel can hold another table.
+    ].filter((cell) => cell.closest(`[${COLUMN_LAYOUT}]`) === root)
     // All styles first, so the browser lays the cells out once.
-    const styles = [...cells].map((cell) => cell.style.cssText)
+    const styles = cells.map((cell) => cell.style.cssText)
     for (const cell of cells) {
       cell.style.display = 'block'
       cell.style.width = 'max-content'
     }
-    const widths = [...cells].map((cell) => cell.getBoundingClientRect().width)
+    const widths = cells.map((cell) => cell.getBoundingClientRect().width)
     cells.forEach((cell, index) => (cell.style.cssText = styles[index]))
     resize.commit(resize.sizesFor(Math.ceil(Math.max(...widths))))
   }

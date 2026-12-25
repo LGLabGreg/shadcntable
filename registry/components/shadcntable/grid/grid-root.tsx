@@ -24,7 +24,10 @@ import { HEADER_ROW_HEIGHT, ROW_LAYOUT } from './styles'
 import { useGridAnnouncements } from './use-grid-announcements'
 
 type OptionalOptions = Partial<
-  DataTableInstance<WithFeatures<'rowSelectionFeature'>, RowData>['options']
+  DataTableInstance<
+    WithFeatures<'rowSelectionFeature' | 'rowExpandingFeature'>,
+    RowData
+  >['options']
 >
 type OptionalState = Partial<
   DataTableInstance<WithFeatures<'rowExpandingFeature'>, RowData>['state']
@@ -83,10 +86,12 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   const headers = getGridHeaders(table)
   const { top, center, bottom } = getRowSections(table)
   const footers = getFooters(table)
-  const hasDetail = !!renderDetail
+  const hasDetail = !!renderDetail && columns.length > 0
   const hasFooter = footers.length > 0
   const { expanded } = narrowFeatures<OptionalState>(table.store.get())
-  const { items, topCount, bottomCount, isTree } = useMemo(() => {
+  const options = narrowFeatures<OptionalOptions>(table.options)
+  const canExpand = hasDetail && options.getRowCanExpand
+  const { items, extraCount, topCount, bottomCount, isTree } = useMemo(() => {
     // Reads `expanded`, because panels open without a change of the rows.
     const all = getGridItems([...top, ...center, ...bottom], hasDetail && !!expanded)
     const isBefore = (rows: typeof top) => {
@@ -99,11 +104,15 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
     if (all.length > 0 && hasFooter) all.push(footer)
     return {
       items: all,
+      /** Panels and the footer, which aren't rows of the data. */
+      extraCount: all.filter(({ kind }) => kind !== 'row').length,
       topCount: topEnd,
       bottomCount: all.length - centerEnd,
       isTree: all[0]?.tree !== undefined,
     }
-  }, [top, center, bottom, expanded, hasDetail, hasFooter])
+    // The rows ask `canExpand` themselves whether their panel can be open.
+    // oxlint-disable-next-line react/memo-dependencies, react-hooks/exhaustive-deps
+  }, [top, center, bottom, expanded, hasDetail, canExpand, hasFooter])
   const rowCount = isLoading ? 0 : items.length
 
   // Merges count rows without the open panels between them.
@@ -160,7 +169,6 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
   })
 
   const rowsTop = headers.length * HEADER_ROW_HEIGHT + topCount * rowHeight
-  const selection = narrowFeatures<OptionalOptions>(table.options)
   const isSelectable = 'rowSelectionFeature' in table.options.features
 
   return usePart(
@@ -174,12 +182,12 @@ export function GridRoot<TFeatures extends TableFeatures, TData extends RowData>
           ? -1
           : rowTotal === undefined
             ? model.totalRows
-            : headers.length + rowTotal,
+            : headers.length + rowTotal + extraCount,
       'aria-colcount': columns.length,
       'aria-busy': isBusy,
       'aria-multiselectable':
         hasCellSelection(table) ||
-        (isSelectable ? selection.enableMultiRowSelection !== false : undefined),
+        (isSelectable ? options.enableMultiRowSelection !== false : undefined),
       className: cn(
         'relative isolate min-h-0 flex-1 overflow-auto [scroll-padding-inline:var(--columns-pinned-start)_var(--columns-pinned-end)]',
         // A panel or a message is as wide as the grid.

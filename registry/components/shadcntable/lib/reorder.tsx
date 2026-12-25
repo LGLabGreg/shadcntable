@@ -95,10 +95,13 @@ export function ReorderHandle({
       const isFlipped = axis === 'x' && isRTL(scroller)
       const attribute = axis === 'x' ? 'data-column-id' : 'data-row-id'
       const boxes = new Map(
-        [...scroller.querySelectorAll(`[${attribute}]`)].map((element) => [
-          element.getAttribute(attribute),
-          element.getBoundingClientRect(),
-        ]),
+        [...scroller.querySelectorAll(`[${attribute}]`)]
+          // A detail panel can hold another table.
+          .filter((element) => element.closest(SCROLLER) === scroller)
+          .map((element) => [
+            element.getAttribute(attribute),
+            element.getBoundingClientRect(),
+          ]),
       )
       const view = scroller.getBoundingClientRect()
       const [min, max] =
