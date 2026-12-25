@@ -23,7 +23,7 @@ This installs every `DataTable` feature, plus a ready-made header and toolbar. T
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
 ```
 
-These items are separate: `data-table-grid`, `data-table-cell-selection`, `data-table-editing`, `data-table-range-editing`, `data-table-bulk-edit`, `data-table-status-bar`, `data-table-server`, `data-table-url-state`, `data-table-column-memory`, `data-table-views`, `data-table-export`, `data-table-excel`, `data-table-cards`, `data-table-filter-drawer`, `data-table-context-menu` and `data-table-bulk-actions`. The table below says what they add.
+These items are separate: `data-table-grid`, `data-table-cell-selection`, `data-table-editing`, `data-table-range-editing`, `data-table-bulk-edit`, `data-table-status-bar`, `data-table-server`, `data-table-url-state`, `data-table-column-memory`, `data-table-views`, `data-table-export`, `data-table-excel`, `data-table-cards`, `data-table-filter-drawer`, `data-table-context-menu`, `data-table-bulk-actions`, `data-table-agent` and `data-table-agent-editing`. The table below says what they add.
 
 Then follow the [quick start](/docs/getting-started/quick-start).
 
@@ -86,6 +86,8 @@ pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-sorting.json
 | `data-table-views`               | Named views to save and switch between                          |
 | `data-table-export`              | A menu to save rows as CSV                                      |
 | `data-table-excel`               | Excel files for that menu                                       |
+| `data-table-agent`               | Actions for the AI agent of your app, with limits and undo      |
+| `data-table-agent-editing`       | Lets that agent change cells of a grid                          |
 
 List the features you installed once, outside your component, and pass them to the table:
 

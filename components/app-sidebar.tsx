@@ -65,6 +65,7 @@ const navigation: NavigationSectionItem[] = [
       { title: 'Saved Views', href: '/docs/components/saved-views' },
       { title: 'Column Memory', href: '/docs/components/column-memory' },
       { title: 'Export', href: '/docs/components/export' },
+      { title: 'Agent', href: '/docs/components/agent' },
     ],
   },
   {

@@ -1,0 +1,42 @@
+{
+  "question": "Who is late with a payment? Plan a reminder for the three largest ones.",
+  "steps": [
+    {
+      "say": "First I look at how the invoices split up.",
+      "action": "read",
+      "args": [{ "by": "status", "totals": ["amount"] }]
+    },
+    {
+      "say": "I show only the late ones.",
+      "action": "filter",
+      "args": ["status", "late"]
+    },
+    {
+      "say": "The largest first.",
+      "action": "sort",
+      "args": [[{ "column": "amount", "desc": true }]]
+    },
+    {
+      "say": "The city doesn't matter for this.",
+      "action": "columns",
+      "args": [{ "hide": ["city"] }]
+    },
+    {
+      "say": "Now I read the top three.",
+      "action": "read",
+      "args": [{ "columns": ["client", "amount"], "count": 3 }]
+    },
+    {
+      "say": "I plan a reminder for each.",
+      "action": "edit",
+      "args": [
+        [
+          { "row": "r1", "column": "reminder", "value": "2026-04-01" },
+          { "row": "r2", "column": "reminder", "value": "2026-04-01" },
+          { "row": "r3", "column": "reminder", "value": "2026-04-01" }
+        ]
+      ]
+    }
+  ],
+  "answer": "I showed the late invoices, the largest first, and planned a reminder on 1 April for the top three."
+}

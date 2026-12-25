@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { Children, isValidElement } from 'react'
 
+import { AgentDemo } from '@/components/agent-demo'
 import { CellSelectionDemo, MergedCellsDemo } from '@/components/cell-demos'
 import { CellEditingDemo } from '@/components/editing-demo'
 import {
@@ -250,6 +251,7 @@ export function createMdxComponents() {
     ComponentPreview: (props: React.ComponentProps<typeof ComponentPreview>) => (
       <ComponentPreview {...props} />
     ),
+    AgentDemo,
     CellEditingDemo,
     BulkActionsDemo,
     CardsDemo,
