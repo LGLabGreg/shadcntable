@@ -5,8 +5,8 @@
   "license": "MIT",
   "packageManager": "pnpm@10.34.10",
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build",
+    "dev": "pnpm docs:markdown && next dev --turbopack",
+    "build": "pnpm docs:markdown && next build",
     "start": "next start",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
@@ -19,6 +19,7 @@
     "test:coverage": "vitest run --coverage",
     "bench:grid": "node scripts/grid/bench.mjs",
     "prepare": "husky",
+    "docs:markdown": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/docs-markdown.mjs",
     "registry:build": "shadcn build",
     "ci:version": "pnpm changeset version && pnpm registry:build",
     "ci:publish": "pnpm changeset git-tag"

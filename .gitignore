@@ -17,6 +17,11 @@
 /.next/
 /out/
 
+# written by `pnpm docs:markdown`
+/public/docs/
+/public/llms.txt
+/public/llms-full.txt
+
 # production
 /build
 
