@@ -6,6 +6,8 @@ Item: `data-table-server`. `useServerTable` turns the sort, filters, search and 
 npx shadcn@latest add --yes https://shadcntable.com/r/data-table-full.json https://shadcntable.com/r/data-table-server.json
 ```
 
+It works with single items too, such as `dataTableFeatures(sorting, pagination)`. Without a search feature `search` is always `""`, and without `filtering` `filters` is `[]`.
+
 The request is plain JSON, and stays the same object until something in it changes. So it works as a query key and in the dependencies of an effect:
 
 ```json
@@ -66,11 +68,15 @@ const columns = columnHelper.columns([
   }),
 ])
 
-async function fetchUsers(request: ServerPageRequest): Promise<ServerResponse<User>> {
+async function fetchUsers(
+  request: ServerPageRequest,
+  signal?: AbortSignal,
+): Promise<ServerResponse<User>> {
   const response = await fetch('/api/users', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(request),
+    signal,
   })
   if (!response.ok) throw new Error('Could not load the users')
   return response.json()
@@ -91,19 +97,18 @@ export function UsersTable() {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    // Drops an answer that arrives after a newer request.
-    let isCurrent = true
-    fetchUsers(request).then(
+    // Stops the request when there is a newer one, and drops its answer.
+    const controller = new AbortController()
+    const { signal } = controller
+    fetchUsers(request, signal).then(
       (users) => {
-        if (!isCurrent) return
+        if (signal.aborted) return
         setResponse(users)
         setAnswered({ request, failed: false })
       },
-      () => isCurrent && setAnswered({ request, failed: true }),
+      () => !signal.aborted && setAnswered({ request, failed: true }),
     )
-    return () => {
-      isCurrent = false
-    }
+    return () => controller.abort()
   }, [request, attempt])
 
   const isFetching = answered?.request !== request
@@ -135,7 +140,7 @@ export function UsersTable() {
 
 - `getTableOptions` returns `data`, `state`, the callbacks, `rowCount` and the `manual…` options. Don't pass those yourself.
 - The sort and page size to start with go in the `initialState` of `useServerTable`, not of `useDataTable`. There, `pageSize` isn't inside `pagination`.
-- Leave out `rowCount` when counting is slow. The pagination then has no total.
+- Leave out `rowCount` when counting is slow. The pagination then has no total. Also pass a second argument to `getTableOptions` then: whether the rows are still those of an older request, such as `query.isPlaceholderData`. Without it, Next can turn off while a page loads.
 
 ## With TanStack Query
 
@@ -146,7 +151,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 const query = useQuery({
   queryKey: ['users', request],
-  queryFn: () => fetchUsers(request),
+  queryFn: ({ signal }) => fetchUsers(request, signal),
   placeholderData: keepPreviousData,
 })
 const table = useDataTable({
@@ -176,6 +181,18 @@ For infinite scroll, pass `infiniteScroll={{ hasMore, isLoading, error, onLoadMo
 ## On the server
 
 Anyone can send a request. Check it with a schema: allow only the column ids and rules you know, and limit `pageSize`. Add the row id as the last sort, or a page can repeat rows with equal values. The page above has Zod, Drizzle, Prisma and Supabase code.
+
+`lib/server-request` has the types, such as `ServerFilter` (`{ id, rule, value }`, where `value` is `unknown`) and `ServerSort`. A row has to match all filters:
+
+| Rules                                   | A row matches when                                               |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `contains`, `notContains`, `is` of text | The text contains it, doesn't, or is exactly it. Ignore the case |
+| `is`, `isNot` of a select or boolean    | The value is it, or isn't                                        |
+| `anyOf`, `noneOf`                       | The value, or an item of a list, is one of them, or none is      |
+| `between`                               | It is in the range, with both ends                               |
+| `before`, `after`                       | It is earlier than `to`, or later than `from`                    |
+
+`notContains`, `isNot` and `noneOf` also match empty cells. In SQL, add `OR … IS NULL` for that.
 
 ## What the table can't do alone
 

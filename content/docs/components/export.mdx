@@ -122,4 +122,4 @@ import { exportTable } from '@/components/shadcntable/lib/export'
 await exportTable(table, { fileName: 'users', format: excelFormat, rows: 'selected' })
 ```
 
-It takes the same `fetchRows`, and returns how many rows it saved. `rows` is `'filtered'` when you leave it out.
+It takes the same `fetchRows`, and returns how many rows it saved. `rows` is `'filtered'` when you leave it out. It rejects when the rows or the file fail, so show a message for that yourself.

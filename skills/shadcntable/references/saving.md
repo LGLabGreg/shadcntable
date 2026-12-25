@@ -31,7 +31,7 @@ return (
 - `fileName` has no extension. Without `formats`, there is only CSV.
 - The file has the columns that show, with `meta.label` as the title and the raw value. For another value, set `meta.exportValue: (value: Date, row: Task) => …`, with the types written out. A `columnHelper.display` column is only in the file with `exportValue`.
 - With `useServerTable`, the table has one page. Pass `fetchRows: (rows: 'selected' | 'filtered' | 'all') => Promise<TData[]>` to get the rest.
-- From your own button: `await exportTable(table, { fileName: 'tasks', format: csvFormat, rows: 'all' })`, from `lib/export`.
+- From your own button: `await exportTable(table, { fileName: 'tasks', format: csvFormat, rows: 'all' })`, from `lib/export`. It rejects when `fetchRows` or the file fails, so catch that and show a message. Only `DataTableExport` does it for you.
 
 ## Links
 

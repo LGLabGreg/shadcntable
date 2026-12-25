@@ -6,7 +6,7 @@ Install an item with `npx shadcn@latest add --yes https://shadcntable.com/r/<ite
 
 ## In `data-table-full`
 
-`fullFeatures` from `features/full` has all these features. `DataTableFullHeader` and `DataTableFullToolbar` from `data-table-full` have the header menu and the toolbar.
+`fullFeatures` from `features/full` has all these features, with `fuzzySearch` in place of `search`. `DataTableFullHeader` and `DataTableFullToolbar` from `data-table-full` have the header menu and the toolbar.
 
 | Item                             | Feature                                                          | Import                                                                                                                                                                                    |
 | -------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -58,7 +58,7 @@ Install an item with `npx shadcn@latest add --yes https://shadcntable.com/r/<ite
 | `data-table-export`         | –                                                  | `DataTableExport` from `data-table-export`, `csvFormat`, `exportTable` from `lib/export`                                                     |
 | `data-table-excel`          | –                                                  | `excelFormat` from `lib/excel`                                                                                                               |
 | `data-table-pivot`          | `pivot` from `features/pivot`                      | `DataTablePivotPanel` from `data-table-pivot`, `usePivotTable` from `use-pivot-table`                                                        |
-| `data-table-bulk-actions`   | `selection`                                        | `DataTableBulkActions` from `data-table-bulk-actions`                                                                                        |
+| `data-table-bulk-actions`   | `selection`                                        | `DataTableBulkActions` from `data-table-bulk-actions`, shows only while rows are selected                                                    |
 | `data-table-context-menu`   | –                                                  | `DataTableContextMenu` from `data-table-context-menu`                                                                                        |
 | `data-table-cards`          | –                                                  | `DataTableCards` from `data-table-cards`                                                                                                     |
 | `data-table-filter-drawer`  | `filtering`                                        | `DataTableFilterDrawer` from `data-table-filter-drawer`                                                                                      |
@@ -136,6 +136,6 @@ A toolbar is `DataTableToolbar` around `DataTableSearch`, `DataTableFilterReset`
 
 ## Column options
 
-From TanStack Table, and typed by the features: `size`, `minSize`, `maxSize` (with `sizing` or `DataGrid`, 150 pixels by default), `enableSorting`, `enableColumnFilter`, `enableGlobalFilter`, `enableHiding`, `enablePinning`, `enableGrouping`, `enableResizing`, `aggregationFn` and `footer`.
+From TanStack Table, and typed by the features: `size`, `minSize`, `maxSize` (with `sizing` or `pinning`, also in `DataGrid`; 150 pixels by default), `enableSorting`, `enableColumnFilter`, `enableGlobalFilter`, `enableHiding`, `enablePinning`, `enableGrouping`, `enableResizing`, `aggregationFn` and `footer`.
 
 A column without a value, such as one with buttons, is `columnHelper.display({ id: 'actions', cell: ({ row }) => … })`.

@@ -124,13 +124,10 @@ export function UsersTable({ users }: { users: User[] }) {
       pagination: { pageIndex: 0, pageSize: 20 },
     },
   })
-  const selected = table.getSelectedRowModel().rows.map((row) => row.original)
 
   return (
     <div className='space-y-4'>
-      <DataTableFullToolbar table={table}>
-        <span>{selected.length} selected</span>
-      </DataTableFullToolbar>
+      <DataTableFullToolbar table={table} />
       <DataTable table={table} />
       <DataTablePagination table={table} pageSizeOptions={[10, 20, 50]} />
     </div>
@@ -199,7 +196,10 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
 - When your own code changes `data`, such as a button that updates the selected rows, the table goes back to page 1. The `editing` feature (item `data-table-editing`) keeps the page, also in `DataTable`: `dataTableFeatures(fullFeatures, editing)`.
 - Set `meta.label` on every column. Headers, menus, filters, exports and screen readers use it.
 - Filters go in `meta.filter`, editors in `meta.editor`. Don't write a `filterFn` for them.
-- `dateRangeFilter` needs `Date` values in the rows. Turn text into a `Date` first, or in an `accessorFn`.
+- `dateRangeFilter` reads a `Date`, text such as `2026-01-15` or an ISO time, and a number of milliseconds. Turn other text into one of these in an `accessorFn`.
+- The search reads the raw value of a column, not what its `cell` shows. It skips a column whose first value isn't text or a number, such as a `Date`. `enableGlobalFilter: true` adds the column, but searches a `Date` as `Thu Jan 15 2026 …`. To search other text, return it from an `accessorFn`.
+- `table.getSelectedRowModel().rows` has every selected row, also on other pages or hidden by a filter (`getFilteredSelectedRowModel()` leaves out the hidden ones). The checkbox in the header selects only the page. Clear the selection with `table.resetRowSelection(true)`.
+- `DataTablePagination` shows how many rows are selected. Don't add a second count, or pass `showSelectedCount={false}`.
 - In Next.js, a file with a table needs `'use client'`. Columns hold functions, so they can't come from a server component.
 - With React Compiler, a component of your own that gets a `table`, `row` or `column` as a prop and calls its methods needs `'use no memo'` as its first line. The object stays the same, so the compiler can't see a change.
 - It is TanStack Table **v9**. `useReactTable`, `getCoreRowModel()` and `ColumnDef<T>[]` are v8: use `useDataTable`, features and the column helper.
@@ -210,7 +210,7 @@ export function OrdersTable({ orders }: { orders: Order[] }) {
 
 The table owns its state. Start it with `initialState`, read it from `table.state`, change it with methods such as `table.setSorting(…)`. To own a part yourself, pass `state` with its callback, for example `state: { sorting }` and `onSortingChange: setSorting`.
 
-`DataTable` and `DataGrid` take `isLoading` (skeleton rows), `isFetching` (spinner over the rows), `error` with `onRetry`, `emptyState`, `onRowClick={(row) => …}` (your data is `row.original`) and `className`. `stickyHeader='table'` is for `DataTable` only.
+`DataTable` and `DataGrid` take `isLoading` (`skeletonRowCount` skeleton rows, 5 by default), `isFetching` (spinner over the rows), `error` with `onRetry`, `emptyState`, `onRowClick={(row) => …}` (your data is `row.original`) and `className`. `stickyHeader='table'` is for `DataTable` only. `error` is `true` for a default message, or your own text. It shows above the rows that are there, or in their place when there are none.
 
 To translate, wrap tables in `DataTableLocaleProvider` with `sections`, such as `[paginationLocale.with({ rowsPerPage: 'Lignes par page' })]`. Each feature file exports its own section.
 

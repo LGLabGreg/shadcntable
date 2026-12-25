@@ -42,4 +42,6 @@ const features = dataTableFeatures(fuzzySearch)
 
 A word with a digit in it needs an exact match, because another digit is another number. All the words have to be in the same cell, in any order.
 
+The search reads the raw value of a column, not what its `cell` shows. A column whose first value isn't text or a number, such as a `Date`, is only searched with `enableGlobalFilter: true`.
+
 Rows can't be [moved](/docs/components/row-order) while a search ranks them.
