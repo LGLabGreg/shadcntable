@@ -57,6 +57,9 @@ export const editorField =
 /** A value to save, or the reason why there isn't one: a message, or a key of `editorErrorsLocale`. */
 export type ParsedDraft = { value: unknown } | { error: string }
 
+/** A draft made from text, or the reason why there isn't one, as in `ParsedDraft`. */
+export type DraftFromText<TDraft = unknown> = { draft: TDraft } | { error: string }
+
 /** The value of `meta.editor`. Usually made by a function such as `textEditor()`. */
 export interface DataTableEditor {
   /** A name for this kind of editor. */
@@ -66,6 +69,12 @@ export interface DataTableEditor {
   parse: (draft: unknown, previousValue: unknown) => ParsedDraft
   /** The draft to start with when someone types on the cell. Without it, typing does nothing. */
   emptyDraft?: unknown
+  /**
+   * Reads pasted text. Empty text clears the cell. `isPlain` is for text that a grid
+   * copied, which has numbers such as 1.5 in every language. Without it, the text is
+   * the draft when `emptyDraft` is a string, and other cells take no text.
+   */
+  fromText?(text: string, isPlain: boolean): DraftFromText
   /** Shows the editor all the time, such as a checkbox. */
   isAlwaysOpen?: boolean
   schema?: StandardSchema
@@ -75,6 +84,11 @@ export interface DataTableEditor {
 /** The messages of the editors. A message that isn't here shows as it is. */
 export const editorErrorsLocale = createLocaleSection('editorErrors', {
   notANumber: 'Enter a number.',
+  /** These are for pasted text. */
+  notADate: 'Enter a date such as 2026-03-14.',
+  notAnOption: 'This is not one of the options.',
+  notYesOrNo: 'Enter true or false.',
+  noText: 'This cell does not take text.',
   checkFailed: 'Could not check this value.',
 })
 
@@ -99,6 +113,7 @@ export function defineEditor<TValue, TDraft, TProps extends CellEditorProps<TDra
     toDraft: (value: TValue) => TDraft
     parse: (draft: TDraft, previousValue: TValue) => ParsedDraft
     emptyDraft?: TDraft
+    fromText?: (text: string, isPlain: boolean) => DraftFromText<TDraft>
     isAlwaysOpen?: boolean
   },
   options?: CellEditorOptions<never> & EditorProps<NoInfer<TProps>>,
@@ -112,14 +127,32 @@ type Checked = ParsedDraft | Promise<ParsedDraft>
 
 /** Turns a draft into a value to save. It only waits when the schema does. */
 export function checkDraft(
-  { parse, schema }: DataTableEditor,
+  editor: DataTableEditor,
   draft: unknown,
   previousValue: unknown,
 ): Checked {
-  const parsed = parse(draft, previousValue)
-  if ('error' in parsed || !schema) return parsed
+  const parsed = editor.parse(draft, previousValue)
+  return 'error' in parsed ? parsed : checkValue(editor, parsed.value)
+}
+
+/** Turns text into a value to save, the way typing it would. */
+export function checkText(
+  editor: DataTableEditor,
+  text: string,
+  isPlain: boolean,
+  previousValue: unknown,
+): Checked {
+  const read =
+    editor.fromText?.(text, isPlain) ??
+    (typeof editor.emptyDraft === 'string' ? { draft: text } : { error: 'noText' })
+  return 'error' in read ? read : checkDraft(editor, read.draft, previousValue)
+}
+
+/** Runs the schema on a value that needs no parsing. */
+export function checkValue({ schema }: DataTableEditor, value: unknown): Checked {
+  if (!schema) return { value }
   const read = (result: SchemaResult): ParsedDraft =>
     result.issues ? { error: result.issues[0]?.message ?? '' } : { value: result.value }
-  const result = schema['~standard'].validate(parsed.value)
+  const result = schema['~standard'].validate(value)
   return 'then' in result ? result.then(read) : read(result)
 }

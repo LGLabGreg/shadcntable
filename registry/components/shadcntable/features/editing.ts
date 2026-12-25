@@ -27,6 +27,12 @@ interface EditingOptions {
    * Return a promise, and the cells get their old value back when it rejects.
    */
   onCellsChange?: CellsChangeHandler
+  /**
+   * Keeps changes in the table until `cellChanges.save()`, which hands all of them
+   * to `onCellsChange` in one call.
+   * @default false
+   */
+  collectCellChanges?: boolean
 }
 
 export interface EditingTable {
@@ -80,6 +86,7 @@ const cellEditingFeature: TableFeature = {
         return row && { value: row.getValue(columnId) }
       },
       save: () => table.options.onCellsChange,
+      isCollecting: () => !!table.options.collectCellChanges,
     })
   },
   constructTableAPIs(instance) {

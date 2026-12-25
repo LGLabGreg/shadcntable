@@ -56,9 +56,12 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
     if (changes === watched) return
     stopWatching?.()
     watched = changes
-    stopWatching = changes.subscribeToFailures(() =>
-      announce(core.locale().saveFailed, { priority: 'assertive' }),
-    )
+    stopWatching = changes.subscribeToFailures(() => {
+      const { changesKept, saveFailed } = core.locale()
+      announce(changes.isCollecting() ? changesKept : saveFailed, {
+        priority: 'assertive',
+      })
+    })
   }
 
   const goTo = ([first]: CellChange[]) => {
@@ -185,7 +188,9 @@ function EditableCell({ cell: drawn, editor, session, watch }: EditableCellProps
   const getSnapshot = () =>
     `${session.versionOf({ rowId, columnId })} ${cellChanges.versionOf(rowId, columnId)}`
   useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
-  const { saveFailed } = useLocale(gridLocale)
+  const { notSaved, saveFailed } = useLocale(gridLocale)
+  const errors: Record<string, string> = useLocale(editorErrorsLocale)
+  const rejection = cellChanges.rejectionOf(rowId, columnId)
   const edit = session.get({ rowId, columnId })
   // The grid draws a cell again when its value changes. A saved value that comes
   // in with the data is the one it showed already, so the cell can be of old data.
@@ -201,6 +206,19 @@ function EditableCell({ cell: drawn, editor, session, watch }: EditableCellProps
       )}
       {!edit && cellChanges.hasFailed(rowId, columnId) && (
         <CellMessage side='top'>{saveFailed}</CellMessage>
+      )}
+      {!edit && rejection !== undefined && (
+        <CellMessage side='top' isQuiet>
+          {errors[rejection] ?? rejection}
+        </CellMessage>
+      )}
+      {cellChanges.isUnsaved(rowId, columnId) && (
+        <span
+          data-slot='data-grid-unsaved'
+          className='absolute start-0 top-0 border-e-6 border-t-6 border-e-transparent border-t-primary'
+        >
+          <span className='sr-only'>{notSaved}</span>
+        </span>
       )}
     </>
   )

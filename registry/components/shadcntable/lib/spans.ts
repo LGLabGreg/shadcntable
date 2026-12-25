@@ -63,6 +63,19 @@ export function getSpans(cell: object) {
   return { rowSpan: getRowSpan?.call(cell) ?? 1, colSpan: getColSpan?.call(cell) ?? 1 }
 }
 
+/** The rows a cell covers, with its own row first. */
+export function getCoveredRowIds(cell: object): string[] {
+  const { row, table } = narrowFeatures<{
+    row: { id: string }
+    table: Partial<SpanningTable>
+  }>(cell)
+  const { rowSpan } = getSpans(cell)
+  const rows = rowSpan > 1 ? table.getCellSpanIndex?.().rows : undefined
+  if (!rows) return [row.id]
+  const first = rows.findIndex(({ id }) => id === row.id)
+  return rows.slice(first, first + rowSpan).map(({ id }) => id)
+}
+
 /** Whether a column can merge rows. Their height has to be known for that. */
 export const hasRowSpans = (table: object) => {
   const { getCellSpanIndex, getAllLeafColumns } =

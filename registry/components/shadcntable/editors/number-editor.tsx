@@ -65,6 +65,8 @@ export function parseNumber(text: string): number | undefined {
   return Number(number)
 }
 
+const PLAIN_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i
+
 /** Edits a number in a field. An empty field saves `null`. */
 export function numberEditor<TData>(options?: CellEditorOptions<TData>) {
   return defineEditor(
@@ -79,6 +81,11 @@ export function numberEditor<TData>(options?: CellEditorOptions<TData>) {
         return value === undefined ? { error: 'notANumber' } : { value }
       },
       emptyDraft: '',
+      fromText: (text, isPlain) => {
+        const number = text.replace(/\p{Sc}/gu, '').trim()
+        const isRead = isPlain && PLAIN_NUMBER.test(number)
+        return { draft: isRead ? formatNumber(Number(number)) : number }
+      },
     },
     options,
   )

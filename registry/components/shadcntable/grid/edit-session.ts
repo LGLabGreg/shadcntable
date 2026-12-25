@@ -20,7 +20,7 @@ import type { GridCore } from './primitive'
 
 export type EditedCell = Cell<EditingFeatures, RowData> & { table: EditedTable }
 
-interface EditedTable extends EditingTable {
+export interface EditedTable extends EditingTable {
   options: { onCellsChange?: CellsChangeHandler }
   getCoreRowModel: () => {
     rowsById: Record<

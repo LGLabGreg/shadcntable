@@ -249,3 +249,111 @@ describe('undo and redo', () => {
     expect(data.a).toBe(21)
   })
 })
+
+describe('changes that save together', () => {
+  beforeEach(() => {
+    changes = createCellChanges({
+      read: (rowId) => (rowId in data ? { value: data[rowId] } : undefined),
+      save: () => handler,
+      isCollecting: () => true,
+    })
+  })
+
+  it('keeps them until `save`, which sends each cell once', async () => {
+    void changes.change([cell('a', 2)])
+    void changes.change([cell('a', 3), cell('b', 4)])
+    expect(handler).not.toHaveBeenCalled()
+    expect([shown('a'), shown('b'), changes.unsavedCount()]).toEqual([3, 4, 2])
+    const saving = changes.save()
+    expect(changes.isSaving()).toBe(true)
+    expect(saves[0].sent).toEqual([
+      { ...cell('a', 3), previousValue: 1 },
+      { ...cell('b', 4), previousValue: 1 },
+    ])
+    saves[0].resolve()
+    expect(await saving).toBe(true)
+    expect([changes.isSaving(), changes.unsavedCount(), shown()]).toEqual([false, 0, 3])
+    expect(handler).toHaveBeenCalledOnce()
+  })
+
+  it('forgets a change that is back to the value of the data', () => {
+    void changes.change([cell('a', 2)])
+    expect(changes.isUnsaved('a', 'name')).toBe(true)
+    changes.undo()
+    expect([shown(), changes.isUnsaved('a', 'name')]).toEqual([1, false])
+    changes.redo()
+    expect([shown(), changes.unsavedCount()]).toEqual([2, 1])
+  })
+
+  it('discards them all, as one step of undo', () => {
+    void changes.change([cell('a', 2)])
+    void changes.change([cell('b', 3)])
+    void changes.discard()
+    expect([shown('a'), shown('b'), changes.unsavedCount()]).toEqual([1, 1, 0])
+    changes.undo()
+    expect([shown('a'), shown('b'), changes.unsavedCount()]).toEqual([2, 3, 2])
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it.each(['rejects', 'throws'])('keeps them when the handler %s', async (how) => {
+    if (how === 'throws') {
+      handler.mockImplementation(() => {
+        throw new Error('no')
+      })
+    }
+    const onFailure = vi.fn()
+    changes.subscribeToFailures(onFailure)
+    void changes.change([cell('a', 2)])
+    const saving = changes.save()
+    saves[0]?.reject()
+    expect(await saving).toBe(false)
+    expect([shown(), changes.unsavedCount(), changes.isSaving()]).toEqual([2, 1, false])
+    expect(onFailure).toHaveBeenCalledOnce()
+  })
+
+  it('keeps what changed while it saved', async () => {
+    void changes.change([cell('a', 2), cell('b', 2)])
+    const saving = changes.save()
+    void changes.change([cell('a', 3)])
+    void changes.change([cell('b', 1)])
+    saves[0].resolve()
+    await saving
+    expect([shown('a'), shown('b'), changes.unsavedCount()]).toEqual([3, 1, 2])
+    void changes.save()
+    expect(saves[1].sent).toEqual([
+      { ...cell('a', 3), previousValue: 2 },
+      { ...cell('b', 1), previousValue: 2 },
+    ])
+  })
+
+  it('undoes a change after it was saved', async () => {
+    void changes.change([cell('a', 2)])
+    const saving = changes.save()
+    saves[0].resolve()
+    await saving
+    changes.undo()
+    expect([shown(), changes.unsavedCount()]).toEqual([1, 1])
+    void changes.save()
+    expect(saves[1].sent).toEqual([{ ...cell('a', 1), previousValue: 2 }])
+  })
+})
+
+describe('cells that did not take a value', () => {
+  const reason = (rowId: string) => changes.rejectionOf(rowId, 'name')
+
+  it('keeps the reasons of the last time only', () => {
+    changes.reject([{ rowId: 'a', columnId: 'name', error: 'Wrong' }])
+    expect(reason('a')).toBe('Wrong')
+    changes.reject([{ rowId: 'b', columnId: 'name', error: 'Bad' }])
+    expect([reason('a'), reason('b')]).toEqual([undefined, 'Bad'])
+    void changes.change([cell('b', 5)])
+    expect(reason('b')).toBeUndefined()
+  })
+
+  it('tells about many changes once', () => {
+    const listener = vi.fn()
+    changes.subscribe(listener)
+    void changes.change([cell('a', 2), cell('b', 3)])
+    expect(listener).toHaveBeenCalledOnce()
+  })
+})

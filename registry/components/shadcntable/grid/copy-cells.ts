@@ -52,9 +52,24 @@ export function getSelectedText(table: SelectionTable) {
   }
 }
 
-export function writeCells(clipboard: DataTransfer, text: string[][]) {
-  clipboard.setData('text/plain', cellsToText(text))
-  clipboard.setData('text/html', toHtml(text))
+/** What goes on the clipboard, by type. */
+export const toClipboard = (text: string[][]) => ({
+  'text/plain': cellsToText(text),
+  'text/html': toHtml(text),
+})
+
+// Tells a grid that numbers and dates are written the way `toText` does.
+const COPIED = 'data-shadcntable'
+
+/** Whether a grid copied this, going by the `text/html` on the clipboard. */
+export const isCopiedCells = (html: string) => html.includes(COPIED)
+
+/** The active cell when nothing is selected. */
+export function getCopiedText(table: SelectionTable, active: SelectionCell | undefined) {
+  const selected = getSelectedText(table)
+  return selected.count === 0 && active?.getCanSelect()
+    ? { count: 1, text: [[getCellText(active)]] }
+    : selected
 }
 
 // Excel turns these into another number: `007`, and a long card number. It runs a
@@ -62,7 +77,7 @@ export function writeCells(clipboard: DataTransfer, text: string[][]) {
 const LOSES_DIGITS = /^(?:0\d+|\d{16,})$/
 
 const toHtml = (text: string[][]) =>
-  `<meta charset="utf-8"><table>${text
+  `<meta charset="utf-8"><table ${COPIED}="">${text
     .map((line) => `<tr>${line.map(toHtmlCell).join('')}</tr>`)
     .join('')}</table>`
 

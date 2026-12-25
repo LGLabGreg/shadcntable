@@ -1,5 +1,12 @@
 import { createLocaleSection, inEnglish } from '../lib/locale'
 
+/** Says how many cells changed, and how many stayed as they were. */
+const outcome = (action: string) => (done: number, not: number) =>
+  [
+    done === 1 ? `1 cell ${action}` : `${inEnglish(done)} cells ${action}`,
+    ...(not > 0 ? [`${inEnglish(not)} not`] : []),
+  ].join(', ')
+
 export const gridLocale = createLocaleSection('grid', {
   /** Heard after a sort. `columns` is a list such as "Price, descending". */
   sorted: (columns: string[]) => `Sorted by ${columns.join(', then ')}`,
@@ -17,6 +24,16 @@ export const gridLocale = createLocaleSection('grid', {
         : `${inEnglish(count)} cells selected`,
   cellsCopied: (count: number) =>
     count === 1 ? '1 cell copied' : `${inEnglish(count)} cells copied`,
+  /** `not` counts read-only cells, wrong values, and values beyond the last column or row. */
+  cellsPasted: outcome('pasted'),
+  cellsCut: outcome('cut'),
+  cellsCleared: outcome('cleared'),
+  cellsFilled: outcome('filled'),
+  cellsChanged: outcome('changed'),
+  /** For a cell whose change waits for "Save". */
+  notSaved: 'Not saved yet',
+  /** Heard when saving all changes together fails. */
+  changesKept: 'Could not save. Your changes are still here.',
   /** Shows at a cell that has its old value back, and is heard. */
   saveFailed: 'Could not save. The old value is back.',
   cellsUndone: (count: number) =>

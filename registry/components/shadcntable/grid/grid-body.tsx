@@ -27,7 +27,9 @@ import {
   getSelectionClassName,
   getSelectionMark,
   hasCellSelection,
+  hasFillHandle,
   isSameList,
+  isSelectedMark,
 } from './cell-marks'
 import {
   type CellRedraw,
@@ -117,6 +119,7 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
   const state = isSameState(drawnState, nextState) ? drawnState : nextState
   if (state !== drawnState) setDrawnState(state)
   const selectsCells = hasCellSelection(table)
+  const canFill = hasFillHandle(table)
 
   const getRedraw = getColumnRedraws(table)
   const redraws = columns.map(({ id }) => getRedraw(table.getColumn(id)?.columnDef))
@@ -168,7 +171,7 @@ export function GridBody<TFeatures extends TableFeatures, TData extends RowData>
     }
     const cellsById = row.getAllCellsByColumnId()
     const marks = selectsCells
-      ? columns.map((column) => getSelectionMark(cellsById[column.id]))
+      ? columns.map((column) => getSelectionMark(cellsById[column.id], canFill))
       : undefined
     return (
       <GridRow
@@ -693,12 +696,10 @@ function CellElement({
       'aria-colindex': columnIndex + 1,
       'aria-rowspan': rowSpan > 1 ? rowSpan : undefined,
       'aria-colspan': colSpan > 1 ? colSpan : undefined,
-      'aria-selected': mark === undefined ? undefined : mark !== 'none',
+      'aria-selected': mark === undefined ? undefined : isSelectedMark(mark),
       className: cn(
-        'min-w-0 px-2 data-invalid:bg-destructive/10',
-        height
-          ? 'relative z-1 overflow-clip bg-background'
-          : 'content-center overflow-hidden',
+        'relative min-w-0 px-2 data-invalid:bg-destructive/10 data-invalid:inset-ring data-invalid:inset-ring-destructive',
+        height ? 'z-1 overflow-clip bg-background' : 'content-center overflow-hidden',
         wraps ? 'py-(--row-padding) wrap-break-word' : 'text-ellipsis whitespace-nowrap',
         getSelectionClassName(mark),
         pinned.className,

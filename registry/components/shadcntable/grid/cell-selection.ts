@@ -1,21 +1,14 @@
-import {
-  type GridCell,
-  announce,
-  bindDrag,
-  createAutoScroll,
-  dragThreshold,
-  isRTL,
-} from '@ui-sdk/core'
+import { type GridCell, announce, bindDrag, isRTL } from '@ui-sdk/core'
 
-import { getCellText } from '../lib/cell-text'
 import { narrowFeatures } from '../lib/features'
 import { INTERACTIVE_SELECTOR } from './cell-controls'
+import { cellOf, dragOverCells, isForGrid } from './cell-events'
 import {
   type SelectionCell,
   type SelectionFeatures,
   type SelectionTable,
-  getSelectedText,
-  writeCells,
+  getCopiedText,
+  toClipboard,
 } from './copy-cells'
 import { type GridPlace, samePlace } from './model'
 import {
@@ -25,16 +18,8 @@ import {
   createGridPrimitive,
 } from './primitive'
 
-interface Point {
-  x: number
-  y: number
-}
-
 type Range = ReturnType<SelectionTable['store']['get']>['cellSelection'][number]
 
-const GRID = '[role=grid], [role=treegrid]'
-// Copying in these is the browser's.
-const COPIES_ITSELF = 'input, textarea, select, [contenteditable], [popover], dialog'
 // Long enough that holding a key is announced once, at the end.
 const DELAY = 300
 
@@ -48,10 +33,6 @@ const MOVES = [...Object.keys(ARROWS), 'Home', 'End', 'PageUp', 'PageDown']
 
 // Control and a click open the context menu there.
 const isMac = () => /Mac/.test(navigator.platform)
-
-/** The events come through React, so their `currentTarget` isn't the cell. */
-const cellOf = ({ target }: Event) =>
-  (target as Element).closest<HTMLElement>('[role=gridcell]')
 
 /**
  * Selects cells by drag and with the keyboard, and copies them. The ranges are in
@@ -190,75 +171,16 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
   }
 
   const startDrag = (event: PointerEvent, place: GridPlace, ranges: Range[]) => {
-    const element = cellOf(event)
-    const scroller = element?.closest<HTMLElement>(GRID)
-    if (!element || !scroller) return
-    const padding = getComputedStyle(scroller)
-    const inset = {
-      top: parseFloat(padding.scrollPaddingTop) || 0,
-      right: parseFloat(padding.scrollPaddingRight) || 0,
-      // The rows pinned to the bottom have a border too.
-      bottom: (parseFloat(padding.scrollPaddingBottom) || 0) + 1,
-      left: parseFloat(padding.scrollPaddingLeft) || 0,
-    }
-    const headerHeight = scroller.firstElementChild?.clientHeight ?? 0
-    let target = place
-    let points: Point[] = []
-
-    /** Moves a point to where the grid is at least this far from its edges. */
-    const clamp = ({ x, y }: Point, by: typeof inset): Point => {
-      const box = scroller.getBoundingClientRect()
-      const left = box.left + scroller.clientLeft
-      const top = box.top + scroller.clientTop
-      const right = left + scroller.clientWidth
-      const bottom = top + scroller.clientHeight
-      return {
-        x: Math.min(Math.max(x, left + by.left + 1), right - by.right - 1),
-        y: Math.min(Math.max(y, top + by.top + 1), bottom - by.bottom - 1),
-      }
-    }
-    const findPlace = ({ x, y }: Point) => {
-      const hit = document.elementFromPoint(x, y)?.closest('[role=gridcell]')
-      const position = hit && core.focus.placeOf(hit)
-      const found = position && core.model().placeAt(position.row, position.col)
-      return found && canSelect(found) ? found : undefined
-    }
-    const select = () => {
-      let next: GridPlace | undefined
-      for (const point of points) next ??= findPlace(point)
-      if (!next || samePlace(next, target)) return
-      target = next
-      setRanges(extendTo(next, ranges))
-    }
-    const autoScroll = createAutoScroll({
-      onScroll: select,
-      inset: (within) => (within === scroller ? inset : 0),
+    stopDrag = dragOverCells(core, event, place, {
+      canEnter: canSelect,
+      onEnter: (next) => setRanges(extendTo(next, ranges)),
     })
-    const unbind = bindDrag(element, event, {
-      threshold: dragThreshold,
-      onMove({ x, y }) {
-        const edge = clamp({ x, y }, { top: headerHeight, right: 0, bottom: 0, left: 0 })
-        const inside = clamp({ x, y }, inset)
-        // Past an edge, the pointer selects up to the last cell that scrolls. Over a
-        // pinned cell it selects that one, unless it can't be selected.
-        points = [
-          { x: edge.x === x ? x : inside.x, y: edge.y === y ? y : inside.y },
-          inside,
-        ]
-        autoScroll.update(edge.x, edge.y)
-        select()
-      },
-      onEnd: () => stopDrag?.(),
-    })
-    stopDrag = () => {
-      stopDrag = undefined
-      unbind()
-      autoScroll.stop()
-    }
   }
 
   return {
     onPointerDown(event, place) {
+      // Another extension took it, such as the fill handle.
+      if (event.defaultPrevented) return
       if (event.button !== 0 || (event.ctrlKey && isMac())) return
       const target = event.target as Element
       if (target.closest(`${INTERACTIVE_SELECTOR}, [role=separator]`)) return
@@ -327,22 +249,17 @@ function setup(core: GridCore): ReturnType<GridExtension['setup']> {
 
     bindRoot(root) {
       const copy = (event: ClipboardEvent) => {
-        const focused = document.activeElement
-        if (event.defaultPrevented || !event.clipboardData) return
-        if (!focused || focused.closest(GRID) !== root) return
-        if (focused.closest(COPIES_ITSELF)) return
-        if (document.getSelection()?.isCollapsed === false) return
-
+        if (!event.clipboardData || !isForGrid(event, root)) return
         const active = core.getActive()
-        const cell = active && canSelect(active) ? getCell(active) : undefined
-        let { count, text } = getSelectedText(table())
-        if (count === 0 && cell) {
-          count = 1
-          text = [[getCellText(cell)]]
-        }
+        const { count, text } = getCopiedText(
+          table(),
+          active ? getCell(active) : undefined,
+        )
         if (count === 0) return
         event.preventDefault()
-        writeCells(event.clipboardData, text)
+        for (const [type, data] of Object.entries(toClipboard(text))) {
+          event.clipboardData.setData(type, data)
+        }
         announce(core.locale().cellsCopied(count))
       }
       // Without selected text, the event goes to the page and not to the cell.

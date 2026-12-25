@@ -42,6 +42,26 @@ function getSelectableDates(day: string | null) {
   }
 }
 
+/** Reads 2026-03-14 and what a cell shows, such as 3/14/2026 or 14.3.2026. */
+function readDay(text: string) {
+  const iso = /^(\d{4}-\d{2}-\d{2})(?:[T ].*)?$/.exec(text)
+  let day = iso?.[1]
+  if (!day) {
+    const numbers = /^(\d{1,4})\D{1,2}(\d{1,2})\D{1,2}(\d{1,4})\D?$/.exec(text)?.slice(1)
+    if (!numbers) return undefined
+    const order = new Intl.DateTimeFormat(pageLocale(), { calendar: 'gregory' })
+      .formatToParts()
+      .map(({ type }) => type)
+      .filter((type) => type === 'day' || type === 'month' || type === 'year')
+    const [year, month, date] = (['year', 'month', 'day'] as const).map(
+      (type) => numbers[order.indexOf(type)],
+    )
+    if (year.length !== 4) return undefined
+    day = `${year}-${month.padStart(2, '0')}-${date.padStart(2, '0')}`
+  }
+  return Number.isNaN(parseISO(day).getTime()) ? undefined : day
+}
+
 /** The draft is a day, such as `2026-03-14`. */
 export function DateEditor({
   draft,
@@ -125,6 +145,11 @@ export function dateEditor<TData>({
           )
         }
         return { value: date }
+      },
+      fromText: (text) => {
+        const plain = text.trim()
+        const day = readDay(plain)
+        return plain && !day ? { error: 'notADate' } : { draft: day ?? null }
       },
     },
     options,

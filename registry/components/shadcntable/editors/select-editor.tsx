@@ -69,6 +69,15 @@ export function selectEditor<TData>(
       component: SelectEditor,
       toDraft: (value: SelectDraft | undefined) => value ?? null,
       parse: (draft) => ({ value: draft }),
+      fromText: (text) => {
+        const wanted = text.trim().toLowerCase()
+        if (!wanted) return { draft: null }
+        const names = (one: EditorOption) => [String(one.value), one.label]
+        const option = options.options.find((one) =>
+          names(one).some((name) => name.toLowerCase() === wanted),
+        )
+        return option ? { draft: option.value } : { error: 'notAnOption' }
+      },
     },
     options,
   )

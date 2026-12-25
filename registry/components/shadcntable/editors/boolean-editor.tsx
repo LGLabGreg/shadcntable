@@ -14,6 +14,16 @@ export function BooleanEditor({ draft, onSave, field }: CellEditorProps<boolean>
   )
 }
 
+const WORDS = new Map([
+  ['true', true],
+  ['yes', true],
+  ['1', true],
+  ['false', false],
+  ['no', false],
+  ['0', false],
+  ['', false],
+])
+
 /** A checkbox that is always there. Space or a click changes it. */
 export function booleanEditor<TData>(options?: CellEditorOptions<TData>) {
   return defineEditor(
@@ -22,6 +32,10 @@ export function booleanEditor<TData>(options?: CellEditorOptions<TData>) {
       component: BooleanEditor,
       toDraft: (value: unknown) => value === true,
       parse: (draft) => ({ value: draft }),
+      fromText: (text) => {
+        const draft = WORDS.get(text.trim().toLowerCase())
+        return draft === undefined ? { error: 'notYesOrNo' } : { draft }
+      },
       isAlwaysOpen: true,
     },
     options,
