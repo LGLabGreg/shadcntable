@@ -1,0 +1,52 @@
+import { globSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+import { getAllDocs } from '@/lib/docs'
+import { navigation } from '@/lib/navigation'
+
+import nextConfig from '../next.config'
+
+const files = globSync('{app,components,hooks,lib}/**/*.{ts,tsx}').map((file) => ({
+  file,
+  text: readFileSync(file, 'utf8'),
+}))
+const filesWith = (pattern: RegExp) =>
+  files.filter(({ text }) => pattern.test(text)).map(({ file }) => file)
+
+// Every request that a server answers costs money, and so does every prefetch.
+describe('the website is static', () => {
+  it('is exported as files', () => {
+    expect(nextConfig.output).toBe('export')
+  })
+
+  it('has no code that runs before a request', () => {
+    expect(globSync('{,src/}{middleware,proxy}.{ts,tsx,js,mjs}')).toEqual([])
+  })
+
+  it('has only route handlers that run in the build', () => {
+    const handlers = files.filter(({ file }) =>
+      /\/(route|sitemap|robots|manifest)\.tsx?$/.test(file),
+    )
+    expect(handlers.length).toBeGreaterThan(0)
+    const others = handlers.filter(
+      ({ text }) => !text.includes("export const dynamic = 'force-static'"),
+    )
+    expect(others.map(({ file }) => file)).toEqual([])
+  })
+
+  it('never prefetches', () => {
+    expect(filesWith(/from 'next\/link'/)).toEqual(['components/link.tsx'])
+    expect(filesWith(/\bprefetch\b/)).toEqual(['components/link.tsx'])
+    expect(readFileSync('components/link.tsx', 'utf8')).toContain('prefetch={false}')
+  })
+})
+
+describe('the sidebar', () => {
+  it('has every page of the docs, once', () => {
+    const links = navigation
+      .flatMap(({ items }) => items.map(({ href }) => href))
+      .filter((href) => href.startsWith('/'))
+    const pages = getAllDocs().map(({ slug }) => `/docs/${slug}`)
+    expect(links.toSorted()).toEqual(pages.toSorted())
+  })
+})

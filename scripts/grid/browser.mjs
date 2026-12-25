@@ -8,7 +8,7 @@ const configFile = path.resolve(import.meta.dirname, 'vite.config.mts')
 
 // Playwright isn't a dependency, because only these scripts need it. An install
 // for the whole machine is enough: `npm install -g playwright`.
-function loadPlaywright() {
+export function loadPlaywright() {
   const global = execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim()
   for (const from of [import.meta.filename, path.join(global, '_')]) {
     try {

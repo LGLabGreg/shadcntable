@@ -22,6 +22,7 @@ git diff --quiet "$previous" HEAD -- . \
   ':(exclude).github' \
   ':(exclude).husky' \
   ':(exclude)scripts/grid' \
+  ':(exclude)scripts/site' \
   ':(exclude)scripts/test-install' \
   ':(exclude)skills' \
   ':(exclude)test' \

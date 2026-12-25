@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "pnpm docs:markdown && next dev --turbopack",
     "build": "pnpm docs:markdown && next build",
-    "start": "next start",
+    "start": "node scripts/site/serve.mjs",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:install": "node scripts/test-install/index.mjs",
     "test:grid": "node scripts/grid/test.mjs",
+    "test:site": "node scripts/site/test.mjs",
     "test:coverage": "vitest run --coverage",
     "bench:grid": "node scripts/grid/bench.mjs",
     "prepare": "husky",

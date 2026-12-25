@@ -7,7 +7,8 @@ A shadcn registry of data table components, plus the Next.js website that docume
 | Command               | What it does                                                                    |
 | --------------------- | ------------------------------------------------------------------------------- |
 | `pnpm dev`            | Starts the website                                                              |
-| `pnpm build`          | Builds the website                                                              |
+| `pnpm build`          | Builds the website as static files in `out`                                     |
+| `pnpm start`          | Serves `out` as Vercel does, with the rules of `vercel.json`                    |
 | `pnpm test`           | Runs the tests (`pnpm test:coverage` adds coverage)                             |
 | `pnpm typecheck`      | Generates the Next.js route types and runs `tsc`                                |
 | `pnpm lint`           | Runs oxlint (`pnpm lint:fix` fixes)                                             |
@@ -15,6 +16,7 @@ A shadcn registry of data table components, plus the Next.js website that docume
 | `pnpm registry:build` | Writes `public/r` from `registry.json`. Commit the result.                      |
 | `pnpm test:install`   | Installs each item into new apps and builds them. Takes item names and `--app`. |
 | `pnpm test:grid`      | Checks both tables in Chromium: layout, scrolling, focus, axe.                  |
+| `pnpm test:site`      | Checks `out` in Chromium: requests, links, axe, keyboard, phone. Build first.   |
 | `pnpm bench:grid`     | Measures `DataGrid` with 10,000 rows against its targets.                       |
 | `pnpm changeset`      | Describes a change for the changelog                                            |
 
@@ -29,6 +31,7 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - `scripts/docs-markdown.mjs`: writes the docs as `.md` files and `llms.txt` before each build.
 - `test`: the tests. `test/types.test.tsx` holds the type tests.
 - `scripts/grid`: the browser test of both tables and the benchmark of `DataGrid`, with their own Vite pages. Both need Playwright on the machine.
+- `scripts/site`: the server for `out` and its browser test. It needs Playwright too.
 - `scripts/test-install`: the install test and one example page for each item.
 
 ## Project rules
@@ -77,7 +80,9 @@ Write numbers and dates with `usePageLocale()`, and numbers in an English string
 
 ## Website hosting
 
-- Every request and build costs money. Pages are static, and links never prefetch: import `Link` from `@/components/link`.
+- Every request and build costs money. The website is a static export (`output: 'export'`), and links never prefetch: import `Link` from `@/components/link`.
+- An export has no redirects or headers of its own. They are in `vercel.json`. Add a redirect there when the address of a page changes.
+- A docs page needs a link in `lib/navigation.ts`. Its example is a file of its own in `components`, listed in `components/mdx/demos.tsx`: two examples in one file are downloaded together.
 - `scripts/vercel-ignore-build.sh` skips a deployment when nothing on the website changed. Push in batches, and check work on a local build.
 
 ## UI SDK pitfalls

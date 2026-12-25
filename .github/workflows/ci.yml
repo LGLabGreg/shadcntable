@@ -55,6 +55,15 @@ jobs:
         env:
           NEXT_PUBLIC_APP_URL: https://shadcntable.com
 
+      # `scripts/grid/browser.mjs` finds the Playwright of the machine.
+      - name: Install Playwright and Chromium
+        run: |
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium
+
+      - name: Test the built website in Chromium
+        run: pnpm test:site
+
       - name: Check that the built registry is up to date
         run: |
           pnpm registry:build

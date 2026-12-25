@@ -6,5 +6,31 @@
       "dependabot/**": false,
       "changeset-release/**": false
     }
-  }
+  },
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/docs",
+      "destination": "/docs/getting-started/installation"
+    },
+    {
+      "source": "/docs/examples/server-side",
+      "destination": "/docs/guides/server-mode"
+    },
+    {
+      "source": "/docs/examples/server-side.md",
+      "destination": "/docs/guides/server-mode.md"
+    },
+    {
+      "source": "/docs/examples/data-table-manual-pagination",
+      "destination": "/docs/guides/server-mode"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/((?!_next/).*)\\.(avif|gif|ico|jpeg|jpg|png|svg|webp)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+    }
+  ]
 }

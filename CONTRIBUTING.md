@@ -32,6 +32,7 @@ registry
           └── lib
 scripts
   ├── grid
+  ├── site
   └── test-install
 skills
   └── shadcntable
@@ -48,6 +49,7 @@ test
 | `registry/components/shadcntable/grid` | The parts of `DataGrid`, and all its UI SDK calls.            |
 | `registry.json`                        | The registry items, with their files and dependencies.        |
 | `scripts/grid`                         | Tests both tables in a browser, and measures `DataGrid`.      |
+| `scripts/site`                         | Serves the built website, and tests it in a browser.          |
 | `scripts/test-install`                 | Installs every item into new apps and builds them.            |
 | `skills/shadcntable`                   | The skill for coding agents. Update it when an API changes.   |
 | `test`                                 | The tests.                                                    |
@@ -163,6 +165,14 @@ pnpm lint
 pnpm format:check
 pnpm typecheck
 pnpm build
+pnpm test:site
+```
+
+`pnpm test:site` opens the website that `pnpm build` made in Chromium. It needs Playwright on your machine:
+
+```bash
+npm install -g playwright
+playwright install chromium
 ```
 
 When registry files change, CI also installs every item into new Next.js and Vite apps. This takes several minutes. To test only some items, add their names:
@@ -173,11 +183,9 @@ pnpm test:install data-table-sorting
 
 Add `--app=next`, `--app=next-src` or `--app=vite` to use only one app.
 
-CI then also checks both tables in Chromium: layout, scrolling, focus and accessibility. This needs Playwright on your machine:
+CI then also checks both tables in Chromium: layout, scrolling, focus and accessibility. This needs Playwright too:
 
 ```bash
-npm install -g playwright
-playwright install chromium
 pnpm test:grid
 ```
 
