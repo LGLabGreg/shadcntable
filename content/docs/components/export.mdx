@@ -48,7 +48,7 @@ People choose between the rows they selected, the rows that the filters keep, an
 - **Values.** The raw value, not what the `cell` renderer shows. Set [`exportValue`](/docs/components/cell-selection#what-is-copied) to export something else. A column without a value, such as one with buttons, needs it to be in the file.
 - **Order.** The same as in the table. "All rows" are in the order of your data while a filter is on.
 - **Groups and trees.** A group has no row of its own. Its rows are in the file, also when it is closed. All rows of a tree are there.
-- **Totals.** The footer isn't in the file, so that a sum in the spreadsheet doesn't count it twice.
+- **Totals.** The footer isn't in the file, so that a sum in the spreadsheet doesn't count it twice. To add a last line anyway, give the columns a `meta.exportFooter` that returns the value. [Pivot tables](/docs/components/pivot-tables) have it.
 - **Edited cells.** The value that shows, also while it is saving.
 
 Excel files have real numbers and dates. Dates are in the time zone of the person who exports.

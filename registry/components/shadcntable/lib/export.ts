@@ -120,18 +120,21 @@ export async function getExportSheet<
       ? table.getCoreRowModel()
       : table.getSortedRowModel()
   const rows = flatten(narrowFeatures<{ rows: ExportRow[] }>(model).rows)
-  return {
-    titles,
-    rows: rows
-      .filter((row) => wanted !== 'selected' || isRowSelected(row))
-      .map((row) => {
-        // A cell also has the new value of an edit that is still saving.
-        const cells = row.getAllCellsByColumnId()
-        return columns.map((column) =>
-          getExportValue(column, cells[column.id].getValue(), row.original),
-        )
-      }),
-  }
+    .filter((row) => wanted !== 'selected' || isRowSelected(row))
+    .map((row) => {
+      // A cell also has the new value of an edit that is still saving.
+      const cells = row.getAllCellsByColumnId()
+      return columns.map((column) =>
+        getExportValue(column, cells[column.id].getValue(), row.original),
+      )
+    })
+  // The totals of all rows would be wrong below a selection.
+  if (
+    wanted !== 'selected' &&
+    columns.some(({ columnDef }) => columnDef.meta?.exportFooter)
+  )
+    rows.push(columns.map(({ columnDef }) => columnDef.meta?.exportFooter?.()))
+  return { titles, rows }
 }
 
 function toCsvField(value: unknown) {

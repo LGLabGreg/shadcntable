@@ -15,6 +15,8 @@ export interface DataTableColumnMeta {
    * the row of your data. Return a `Date` or a number to keep it one.
    */
   exportValue?(value: unknown, row: unknown): unknown
+  /** The value of the column in a last line of an exported file, such as its total. */
+  exportFooter?: () => unknown
 }
 
 const baseFeatures = { columnMeta: metaHelper<DataTableColumnMeta>() }

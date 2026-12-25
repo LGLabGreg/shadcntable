@@ -81,6 +81,21 @@ function ExportGrid({
 const getColumn = ({ rows }: ExportSheet, index = 0) => rows.map((row) => row[index])
 
 describe('getExportSheet', () => {
+  it('has a last line for the columns with a footer value, but not of a selection', async () => {
+    const withTotals = helper.columns([
+      helper.accessor('name', { header: 'Name' }),
+      helper.accessor('price', { header: 'Price', meta: { exportFooter: () => 2695 } }),
+    ])
+    render(<ExportGrid columns={withTotals} />)
+    const { rows } = await getExportSheet(table)
+    expect(rows).toHaveLength(6)
+    expect(rows.at(-1)).toEqual([undefined, 2695])
+    act(() => table.getRow('1').toggleSelected())
+    expect((await getExportSheet(table, { rows: 'selected' })).rows).toEqual([
+      ['Laptop Pro', 1299],
+    ])
+  })
+
   it('has raw values, and the names of the columns', async () => {
     render(<ExportGrid />)
     const { titles, rows } = await getExportSheet(table)
