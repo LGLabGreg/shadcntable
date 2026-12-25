@@ -96,6 +96,7 @@ Write numbers and dates with `usePageLocale()`, and numbers in an English string
 - `Select` uses `null` for no value, and needs `items` to show the label in server-rendered HTML.
 - A menu controller's `open({ event })` warns about a `contextmenu` event. Pass only the `anchor` and `focus`.
 - `Calendar` takes ISO date strings, not `Date` objects. In range mode it reports a value only after the second day.
+- An agent of UI SDK can call every method of a primitive that starts with `set`, unless the primitive has an `agent` key. Give one that agents must not touch `agent: { actions: [] }`.
 - jsdom has no popover API. `vitest.setup.ts` stubs it.
 
 <!-- BEGIN:nextjs-agent-rules -->
