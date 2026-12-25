@@ -20,6 +20,7 @@ export default defineConfig({
         'bench.html',
         'cells.html',
         'columns.html',
+        'edit.html',
         'filters.html',
         'groups.html',
         'rows.html',

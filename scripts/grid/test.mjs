@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util'
 import { openBrowser } from './browser.mjs'
 import { createCellTests } from './cell-tests.mjs'
 import { createColumnTests } from './column-tests.mjs'
+import { createEditTests } from './edit-tests.mjs'
 import { createFilterTests } from './filter-tests.mjs'
 import { createGroupTests } from './group-tests.mjs'
 import { createOrderTests } from './order-tests.mjs'
@@ -108,6 +109,7 @@ const tests = {
   ...createFilterTests({ open, settle, checkAxe }),
   ...createGroupTests({ open, settle, near, checkAxe }),
   ...createCellTests({ open, settle, near, checkAxe }),
+  ...createEditTests({ open, settle, near, checkAxe }),
   ...createServerTests({ open, settle, near, checkAxe }),
 
   async 'keeps the header and the pinned columns in place'() {
@@ -587,6 +589,35 @@ async function takeScreenshots(folder) {
       await cell('I-4', 8).click({ modifiers: ['Shift'] })
     }
     await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    await page.close()
+  }
+  for (const [name, search] of Object.entries({
+    'edit-light': '',
+    'edit-dark': 'dark&pin',
+    'edit-rtl': 'dir=rtl&merge=3',
+    'edit-phone': 'width=390',
+  })) {
+    const phone = { viewport: { width: 390, height: 700 }, hasTouch: true }
+    const page = await open(search, 'edit', name === 'edit-phone' ? phone : {})
+    const cell = (id, column) =>
+      page.locator(`[data-row-id="${id}"] > [aria-colindex="${column}"]`)
+    const save = (part) =>
+      page.screenshot({ path: path.join(folder, `${name}${part}.png`) })
+    await cell('I-1', 3).dblclick()
+    await save('')
+    await page.keyboard.press('Control+a')
+    await page.keyboard.press('Delete')
+    await page.keyboard.press('Enter')
+    await settle(page)
+    await save('-wrong')
+    await page.keyboard.press('Escape')
+    await cell('I-1', 5).dblclick()
+    await page.waitForTimeout(200)
+    await save('-list')
+    await page.keyboard.press('Escape')
+    await cell('I-1', 6).dblclick()
+    await page.waitForTimeout(200)
+    await save('-calendar')
     await page.close()
   }
   for (const [name, search] of Object.entries({
