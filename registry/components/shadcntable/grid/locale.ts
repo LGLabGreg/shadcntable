@@ -32,6 +32,8 @@ export const gridLocale = createLocaleSection('grid', {
   cellsChanged: outcome('changed'),
   /** For a cell whose change waits for "Save". */
   notSaved: 'Not saved yet',
+  /** For a cell that an agent changed. */
+  changedByAgent: 'Changed by the agent',
   /** Heard when saving all changes together fails. */
   changesKept: 'Could not save. Your changes are still here.',
   /** Shows at a cell that has its old value back, and is heard. */

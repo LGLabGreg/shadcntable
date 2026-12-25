@@ -133,6 +133,7 @@ export function numberRangeFilter(options?: FilterText) {
       rules: { between: filterFn_inNumberRange },
       toRequest: sortRange,
       parse: parseRange,
+      jsonHint: '[lowest, highest], with null for an open end, e.g. [10, null]',
     },
     options,
   )

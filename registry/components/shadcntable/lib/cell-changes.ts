@@ -87,6 +87,7 @@ export function createCellChanges({
   let savingAll: Promise<boolean> | undefined
   const failed = new Set<string>()
   const rejected = new Map<string, string>()
+  const highlighted = new Set<string>()
   const listeners = new Map<string, Set<() => void>>()
   const versions = new Map<string, number>()
   let undoSteps: Step[] = []
@@ -251,6 +252,7 @@ export function createCellChanges({
       cells.set(key, cell)
       failed.delete(key)
       rejected.delete(key)
+      highlighted.delete(key)
     }
     // Two saves of one cell go one after the other, so the last one wins.
     save.done = Promise.resolve(
@@ -388,6 +390,20 @@ export function createCellChanges({
     /** Why a cell didn't take the last value. */
     rejectionOf: (rowId: string, columnId: string) =>
       rejected.get(cellKey(rowId, columnId)),
+
+    /** Highlights cells, in place of the ones before, until they change again. */
+    highlight(places: Array<{ rowId: string; columnId: string }>) {
+      const keys = new Set(highlighted)
+      highlighted.clear()
+      for (const { rowId, columnId } of places) {
+        const key = cellKey(rowId, columnId)
+        highlighted.add(key)
+        keys.add(key)
+      }
+      keys.forEach(notify)
+    },
+    isHighlighted: (rowId: string, columnId: string) =>
+      highlighted.has(cellKey(rowId, columnId)),
 
     subscribeToCell: (rowId: string, columnId: string, listener: () => void) =>
       subscribe(cellKey(rowId, columnId), listener),

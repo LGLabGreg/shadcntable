@@ -412,6 +412,8 @@ export function createGridPrimitive(...extensions: GridExtension[]) {
     options: { entry: 'string' },
     state,
     api: (context) => createGridApi(context, extensions),
+    // An agent gets actions from `DataTableAgent`, which checks what it may do.
+    agent: { actions: [] },
     slots: (slot) => ({
       root: slot<{ tree?: boolean }>({
         props: { tree: 'boolean' },

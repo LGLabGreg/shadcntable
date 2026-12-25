@@ -82,6 +82,7 @@ export function selectFilter(options?: SelectFilterOptions & FilterText) {
       summary: SelectFilterSummary,
       rules: { is: filterFn_equals, isNot: not(filterFn_equals) },
       parse: (json) => (isOptionValue(json) ? json : undefined),
+      jsonHint: 'one value, e.g. "a"',
     },
     options,
   )

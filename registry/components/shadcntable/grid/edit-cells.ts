@@ -18,7 +18,7 @@ export interface EditResult {
 }
 
 /** `isPlain` is for text that a grid copied. */
-type CellEdit = { cell: SelectionCell } & (
+export type CellEdit = { cell: SelectionCell } & (
   | { text: string; isPlain?: boolean }
   | { value: unknown }
 )
@@ -106,17 +106,12 @@ const settle = async (results: (ParsedDraft | Promise<ParsedDraft>)[]) =>
     : (results as ParsedDraft[])
 
 /**
- * Every change of several cells comes through here: `canEdit`, the editor and the
- * schema of each cell decide. What fits is saved as one step of undo, and the other
- * cells are marked.
+ * Every change of several cells is checked here: `canEdit`, the editor and the
+ * schema of each cell decide.
  */
-async function editCells(
-  table: SelectionTable,
-  edits: CellEdit[],
-  skipped = 0,
-): Promise<EditResult> {
-  const { cellChanges, getCoreRowModel } = narrowFeatures<EditedTable>(table)
-  const { rowsById } = getCoreRowModel.call(table)
+export async function checkEdits(table: SelectionTable, edits: CellEdit[]) {
+  const { rowsById } = narrowFeatures<EditedTable>(table).getCoreRowModel()
+  const readOnly: SelectionCell[] = []
   const checked = edits.flatMap((edit) => {
     const cell = narrowFeatures<EditedCell>(edit.cell)
     const editor = getEditor(cell)
@@ -124,7 +119,10 @@ async function editCells(
     const canEdit = rowIds.every((id) =>
       canEditCell(rowsById[id]?.getAllCellsByColumnId()[cell.column.id]),
     )
-    if (!editor || !canEdit) return []
+    if (!editor || !canEdit) {
+      readOnly.push(edit.cell)
+      return []
+    }
     const result = check(() =>
       'value' in edit
         ? checkValue(editor, edit.value)
@@ -143,10 +141,21 @@ async function editCells(
     }
     return rowIds.map((rowId) => ({ rowId, columnId, value: result.value }))
   })
+  return { values, rejected, readOnly }
+}
+
+/** Saves what fits as one step of undo, and marks the cells that don't fit. */
+async function editCells(
+  table: SelectionTable,
+  edits: CellEdit[],
+  skipped = 0,
+): Promise<EditResult> {
+  const { cellChanges } = narrowFeatures<EditedTable>(table)
+  const { values, rejected, readOnly } = await checkEdits(table, edits)
   cellChanges.reject(rejected)
   void cellChanges.change(values)
-  const done = checked.length - rejected.length
-  return { done, not: edits.length - done + skipped }
+  const not = rejected.length + readOnly.length
+  return { done: edits.length - not, not: not + skipped }
 }
 
 /** Changes every selected cell to what typing `text` would give. */

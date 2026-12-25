@@ -59,6 +59,7 @@ export function booleanFilter(options?: FilterText) {
       summary: BooleanFilterSummary,
       rules: { is: filterFn_equals },
       parse: (json) => (typeof json === 'boolean' ? json : undefined),
+      jsonHint: 'true or false',
     },
     options,
   )

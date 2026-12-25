@@ -180,6 +180,7 @@ export function dateRangeFilter(options?: FilterText) {
       rules: { between, before, after },
       toRequest: toInstants,
       parse: parseRange,
+      jsonHint: '{"from": "2026-01-15", "to": "2026-01-31"}, and either can be missing',
     },
     options,
   )

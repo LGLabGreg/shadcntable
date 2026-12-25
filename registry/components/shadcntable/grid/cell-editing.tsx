@@ -188,7 +188,7 @@ function EditableCell({ cell: drawn, editor, session, watch }: EditableCellProps
   const getSnapshot = () =>
     `${session.versionOf({ rowId, columnId })} ${cellChanges.versionOf(rowId, columnId)}`
   useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
-  const { notSaved, saveFailed } = useLocale(gridLocale)
+  const { changedByAgent, notSaved, saveFailed } = useLocale(gridLocale)
   const errors: Record<string, string> = useLocale(editorErrorsLocale)
   const rejection = cellChanges.rejectionOf(rowId, columnId)
   const edit = session.get({ rowId, columnId })
@@ -211,6 +211,14 @@ function EditableCell({ cell: drawn, editor, session, watch }: EditableCellProps
         <CellMessage side='top' isQuiet>
           {errors[rejection] ?? rejection}
         </CellMessage>
+      )}
+      {!edit && cellChanges.isHighlighted(rowId, columnId) && (
+        <span
+          data-slot='data-grid-agent-change'
+          className='pointer-events-none absolute inset-0 border-2 border-primary/50 bg-primary/10'
+        >
+          <span className='sr-only'>{changedByAgent}</span>
+        </span>
       )}
       {cellChanges.isUnsaved(rowId, columnId) && (
         <span

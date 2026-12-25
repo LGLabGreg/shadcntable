@@ -117,6 +117,7 @@ export function multiSelectFilter(options?: MultiSelectFilterOptions & FilterTex
         Array.isArray(json) && json.length > 0 && json.every(isOptionValue)
           ? json
           : undefined,
+      jsonHint: 'a list of values, e.g. ["a", "b"]',
     },
     options,
   )

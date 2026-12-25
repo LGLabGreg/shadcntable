@@ -53,6 +53,7 @@ export function textFilter(options?: TextFilterOptions & FilterText) {
         is: filterFn_equalsString,
       },
       parse: (json) => (typeof json === 'string' && json !== '' ? json : undefined),
+      jsonHint: '"text"',
     },
     options,
   )

@@ -57,6 +57,8 @@ export interface DataTableFilter extends FilterText {
   toRequest?: (value: unknown, rule: string) => unknown
   /** Reads a value from a link or a saved view, or returns `undefined` if it isn't one. */
   parse?: (json: unknown) => unknown
+  /** What `parse` reads, for an agent. */
+  jsonHint?: string
 }
 
 type InjectedProps = keyof FilterComponentProps<unknown>
@@ -177,6 +179,8 @@ export function defineFilter<TVariant extends string, TProps extends AnyFilterPr
      * filter, because people can edit a link.
      */
     parse?: (json: unknown) => TProps['value'] | undefined
+    /** Tells an agent what `parse` reads, e.g. `[10, 50]`. */
+    jsonHint?: string
   } & (
     | { filterFn?: FilterFunction; rules?: undefined }
     | { rules: Record<string, FilterFunction>; filterFn?: undefined }
