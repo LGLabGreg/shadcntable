@@ -57,6 +57,7 @@ Write numbers and dates with `usePageLocale()`, and numbers in an English string
 ## The grid
 
 - `DataGrid` is one UI SDK primitive, `grid/primitive.ts`. New behavior, such as cell ranges, is a `GridExtension` in its own file, passed to `createGridPrimitive`. `test/grid-extension.test.tsx` has an example.
+- The first extension that returns `true` from `onKeyDown` keeps the key from the ones after it. Put the extension that adds to another one before it, as in `grid/range-editing.ts`.
 - Name cells by row and column id (`GridPlace`). UI SDK's behaviors use positions, and `positionOf` translates. Positions change with a sort.
 - Keep the slot props of a cell the same for its whole life. When one changes, UI SDK checks every cell again. Pass what changes as element props.
 - Only rows are virtual, from 100 rows. Rendering only the columns in view was tried: it helped slow computers a little and made scrolling sideways worse.

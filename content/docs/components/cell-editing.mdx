@@ -80,7 +80,7 @@ Every editor takes these options:
 
 `dateEditor` keeps the time of a `Date`. A cell with text gets a day such as `2026-03-14`. An empty cell gets a `Date`, or text with `emptyAs: 'text'`.
 
-A date or an option can be changed, but not emptied. For a list, add an option such as "None".
+The editors of a date and a list can't empty a cell. Add an option such as "None" to a list, or use [range editing](/docs/components/range-editing), where <kbd>Delete</kbd> clears a cell.
 
 ## Keys
 
@@ -125,6 +125,37 @@ Without `onCellsChange`, every cell is read-only.
 
 With `editing`, the table stays on its page when the data changes. A sort, a filter or a new group still goes to the first page.
 
+## Saving together
+
+By default, each change is saved right away. To save many changes with one button, set `collectCellChanges`. Changed cells get a mark in their corner until they are saved:
+
+```tsx
+import { useUnsavedChanges } from '@/components/shadcntable/lib/use-unsaved-changes'
+
+const table = useDataTable({
+  // ...
+  collectCellChanges: true,
+  onCellsChange: saveTrips,
+})
+
+const { count, isSaving, save, discard } = useUnsavedChanges(table)
+
+return (
+  <>
+    <Button onClick={save} disabled={count === 0 || isSaving}>
+      Save changes
+    </Button>
+    <Button onClick={discard} disabled={count === 0 || isSaving}>
+      Discard
+    </Button>
+  </>
+)
+```
+
+`save` calls `onCellsChange` once, with every changed cell. When that fails, the changes stay in the table so people can try again. Undo and redo work before and after a save.
+
+The table sorts, filters and adds up the values in your data, so a row moves after the save and not before. The changes are lost when the page closes. `count` tells you when to warn people.
+
 ## With server data
 
 With [`useServerTable`](/docs/examples/server-side), save the changes and load the page again before the promise ends:
@@ -165,7 +196,7 @@ const isSaved = await table.cellChanges.change([
 ])
 ```
 
-This doesn't run the schemas or `canEdit`.
+This doesn't run the schemas or `canEdit`. To run them, use `setCells` from `grid/edit-cells.ts`, which changes every selected cell. It comes with [range editing](/docs/components/range-editing).
 
 ## With cell selection
 
@@ -179,6 +210,8 @@ import { createGridPrimitive } from '@/components/shadcntable/grid/primitive'
 const features = dataTableFeatures(cellSelection, editing)
 const grid = createGridPrimitive(cellSelectionExtension, cellEditingExtension)
 ```
+
+To paste, fill and clear cells too, use [range editing](/docs/components/range-editing) in place of both.
 
 ## Your own editor
 
@@ -214,5 +247,7 @@ export const codeEditor = defineEditor({
 ```
 
 Call `onSave` to save right away, such as when someone chooses an option.
+
+Pasted text is the draft when `emptyDraft` is text. For another kind of draft, add `fromText: (text) => ({ draft })`, or return an `error` for text that doesn't fit.
 
 To change the words, use `gridLocale` from `grid/locale.ts` and `editorErrorsLocale` from `lib/editor.ts`.

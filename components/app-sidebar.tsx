@@ -55,6 +55,7 @@ const navigation: NavigationSectionItem[] = [
       { title: 'Cards', href: '/docs/components/cards' },
       { title: 'Cell Selection', href: '/docs/components/cell-selection' },
       { title: 'Cell Editing', href: '/docs/components/cell-editing' },
+      { title: 'Range Editing', href: '/docs/components/range-editing' },
       { title: 'Merged Cells', href: '/docs/components/merged-cells' },
       { title: 'Expanding Rows', href: '/docs/components/expanding-rows' },
       { title: 'Grouping', href: '/docs/components/grouping' },
