@@ -23,7 +23,8 @@ export const totalsLocale = createLocaleSection('totals', {
   count: 'Count',
 })
 
-function formatTotal(value: unknown, locale: string | undefined) {
+/** A total in the way the language of the page writes it. */
+export function formatTotal(value: unknown, locale: string | undefined) {
   // Enough for an average. Rounding also hides errors such as 0.1 + 0.2.
   if (typeof value === 'number') {
     return value.toLocaleString(locale, { maximumFractionDigits: 2 })

@@ -45,8 +45,8 @@ interface DataTableViewsProps<TFeatures extends ViewFeatures, TData extends RowD
 }
 
 /**
- * A list of named views. A view has the filters, search, sorting, groups and columns
- * of the table: the parts it has a feature for.
+ * A list of named views. A view has the filters, search, sorting, groups, pivot and
+ * columns of the table: the parts it has a feature for.
  */
 export function DataTableViews<TFeatures extends ViewFeatures, TData extends RowData>({
   table,

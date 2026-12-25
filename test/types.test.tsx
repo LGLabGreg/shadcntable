@@ -35,6 +35,7 @@ import {
 import { DataTableGroupItems } from '@/registry/components/shadcntable/data-table-grouping'
 import { DataTablePagination } from '@/registry/components/shadcntable/data-table-pagination'
 import { DataTablePinItems } from '@/registry/components/shadcntable/data-table-pinning'
+import { DataTablePivotPanel } from '@/registry/components/shadcntable/data-table-pivot'
 import {
   DataTableRowMoveItems,
   type createRowOrderColumn,
@@ -69,6 +70,7 @@ import {
   paginationLocale,
 } from '@/registry/components/shadcntable/features/pagination'
 import { pinning } from '@/registry/components/shadcntable/features/pinning'
+import { type PivotState, pivot } from '@/registry/components/shadcntable/features/pivot'
 import { rangeEditing } from '@/registry/components/shadcntable/features/range-editing'
 import { rowPinning } from '@/registry/components/shadcntable/features/row-pinning'
 import { search } from '@/registry/components/shadcntable/features/search'
@@ -100,6 +102,10 @@ import type {
 import { useCellHistory } from '@/registry/components/shadcntable/lib/use-cell-history'
 import { useUnsavedChanges } from '@/registry/components/shadcntable/lib/use-unsaved-changes'
 import { useCellClipboard } from '@/registry/components/shadcntable/use-cell-clipboard'
+import {
+  type PivotRow,
+  usePivotTable,
+} from '@/registry/components/shadcntable/use-pivot-table'
 
 // `pnpm typecheck` checks this file. The functions are never called: each
 // `@ts-expect-error` fails the check when the line under it has no type error.
@@ -112,6 +118,7 @@ const fuzzySearchable = dataTableFeatures(fuzzySearch)
 const filterable = dataTableFeatures(filtering)
 const selectable = dataTableFeatures(selection)
 const dense = dataTableFeatures(density)
+const pivotable = dataTableFeatures(pivot)
 const hideable = dataTableFeatures(visibility)
 const resizable = dataTableFeatures(sizing)
 const pinnable = dataTableFeatures(pinning)
@@ -154,6 +161,8 @@ describe('components need their feature', () => {
       <DataTableDensityItems key={13} table={table} />,
       // @ts-expect-error needs `selection`
       <DataTableBulkActions key={14} table={table} />,
+      // @ts-expect-error needs `pivot`
+      <DataTablePivotPanel key={17} table={table} />,
       // Cards and a context menu need no feature.
       <DataTableCards key={15} table={table}>
         <DataTable table={table} />
@@ -189,6 +198,7 @@ describe('components need their feature', () => {
         expandTable: Table<typeof expandable>,
         denseTable: Table<typeof dense>,
         selectTable: Table<typeof selectable>,
+        pivotTable: Table<typeof pivotable>,
       ) => [
         <DataTablePagination key={0} table={pagedTable} />,
         <DataTableSearch key={1} table={searchTable} />,
@@ -198,6 +208,7 @@ describe('components need their feature', () => {
         <DataTableFilterDrawer key={9} table={filterTable} />,
         <DataTableDensity key={10} table={denseTable} />,
         <DataTableBulkActions key={11} table={selectTable} />,
+        <DataTablePivotPanel key={12} table={pivotTable} />,
         <DataTableViewOptions key={3} table={hideTable} />,
         // @ts-expect-error `visibility` is not `pagination`
         <DataTablePagination key={4} table={hideTable} />,
@@ -613,6 +624,30 @@ describe('a table with rows from a server', () => {
       // @ts-expect-error needs to know whether the response is of the last request
       return getTableOptions({ rows: [] })
     }).toBeFunction()
+  })
+})
+
+describe('pivot tables', () => {
+  it('have the state and the methods only with the feature', () => {
+    expectTypeOf<Table<typeof pivotable>['state']['pivot']>().toEqualTypeOf<PivotState>()
+    expectTypeOf<Table<typeof pivotable>>().toHaveProperty('setPivot')
+    expectTypeOf<Table<typeof base>>().not.toHaveProperty('setPivot')
+    expectTypeOf<Table<typeof base>['state']>().not.toHaveProperty('pivot')
+  })
+
+  it('have a result with a type of its own', () => {
+    expectTypeOf(function useResult(
+      source: Table<typeof pivotable>,
+      table: Table<typeof base>,
+    ) {
+      // @ts-expect-error needs `pivot`
+      usePivotTable(table, { features: expandable })
+      // @ts-expect-error the result needs `expanding`
+      usePivotTable(source, { features: base })
+      // @ts-expect-error makes its own columns
+      usePivotTable(source, { features: expandable, columns: [] })
+      return usePivotTable(source, { features: expandable })
+    }).returns.toEqualTypeOf<DataTableInstance<typeof expandable, PivotRow>>()
   })
 })
 

@@ -66,6 +66,7 @@ Write numbers and dates with `usePageLocale()`, and numbers in an English string
 - Take rows from `getRowSections`, which has the pinned rows apart. Only the ones in the middle are virtual, so their index in the virtual list isn't their index in the grid.
 - `grid/items.ts` turns rows into the grid's rows: open panels and the footer count too, so an item may have no table row to read.
 - `lib/reorder.tsx` moves both columns and rows. It finds them by `data-column-id` and `data-row-id`, and draws only a line during a drag. UI SDK's `createReorder` counts rendered items, so it doesn't fit virtual rows.
+- A pivot table is a second table. Its columns come from the filtered rows, and filters need the columns of your data, so one table can't have both.
 - Take columns from the last header row. `getVisibleLeafColumns` isn't in pinned order.
 - A cell must never show old content. Only `valueCell` and cells without a `cell` renderer skip changes in the rest of their row.
 - A component in a cell that redraws on its own can have a cell of old data, because the grid skips a value it showed already. Take the latest with `findCell` from `grid/edit-session.ts`.

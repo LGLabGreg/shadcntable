@@ -17,6 +17,13 @@ import {
 import { parseColumnFilters, toJson } from './saved-filters'
 import type { DataTableInstance, WithFeatures } from './types'
 
+// The table's own type is in `data-table-pivot`, which people may not have.
+interface SavedPivot {
+  rows: string[]
+  columns: string[]
+  values: Array<{ field: string; fn: string }>
+}
+
 /** What people chose in a table, as plain JSON. */
 export interface SavedTableState extends SavedColumns {
   sorting?: SortingState
@@ -24,6 +31,7 @@ export interface SavedTableState extends SavedColumns {
   globalFilter?: string
   grouping?: string[]
   density?: Density
+  pivot?: SavedPivot
 }
 
 type SavedTable = DataTableInstance<
@@ -34,7 +42,11 @@ type SavedTable = DataTableInstance<
     | 'columnGroupingFeature'
   > & { columnMeta: FilterColumnMeta },
   RowData
-> & { setDensity: (density: Density) => void }
+> & {
+  setDensity: (density: Density) => void
+  parsePivot?: (json: unknown) => SavedPivot
+  setPivot: (pivot: SavedPivot) => void
+}
 
 /** Items such as `{ id: 'price' }` of the columns that the table has. */
 const parseItems = (json: unknown, ids: string[]) =>
@@ -46,7 +58,8 @@ const parseItems = (json: unknown, ids: string[]) =>
 
 /** The choices in JSON as this table can use them: without columns that don't exist. */
 function parseChoices(table: object, json: object) {
-  const { columnFilters, density, globalFilter, grouping, sorting } = asRecord(json)
+  const { columnFilters, density, globalFilter, grouping, pivot, sorting } =
+    asRecord(json)
   const ids = getColumnIds(table)
   const filters = new Map(
     ids.map((id) => {
@@ -71,6 +84,7 @@ function parseChoices(table: object, json: object) {
     globalFilter: typeof globalFilter === 'string' ? globalFilter : '',
     grouping: parseIds(grouping, ids),
     density: DENSITIES.find((name) => name === density) ?? 'normal',
+    pivot: narrowFeatures<SavedTable>(table).parsePivot?.(pivot),
   })
 }
 
@@ -95,7 +109,7 @@ export const readTableState = (table: object): SavedTableState =>
 /** Puts saved state back in the table. Parts that aren't in `json` stay as they are. */
 export function applyTableState(table: object, json: object) {
   const target = narrowFeatures<SavedTable>(table)
-  const { sorting, columnFilters, globalFilter, grouping, density } = parseChoices(
+  const { sorting, columnFilters, globalFilter, grouping, density, pivot } = parseChoices(
     table,
     json,
   )
@@ -104,5 +118,6 @@ export function applyTableState(table: object, json: object) {
   if (globalFilter !== undefined) target.setGlobalFilter(globalFilter)
   if (grouping) target.setGrouping(grouping)
   if (density) target.setDensity(density)
+  if (pivot) target.setPivot(pivot)
   applyColumns(table, json)
 }
