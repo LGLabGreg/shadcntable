@@ -10,7 +10,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Label } from '@/components/ui/label'
@@ -158,12 +157,19 @@ const columns = columnHelper.columns([
           <DropdownMenuGroup>
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuItem
+              onSelect={() =>
+                void navigator.clipboard.writeText(
+                  `${row.original.firstName} ${row.original.lastName}`,
+                )
+              }
+            >
+              Copy name
+            </DropdownMenuItem>
+            <DropdownMenuItem
               onSelect={() => void navigator.clipboard.writeText(row.original.email)}
             >
               Copy email
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem>View person</DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>

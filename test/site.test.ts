@@ -50,3 +50,14 @@ describe('the sidebar', () => {
     expect(links.toSorted()).toEqual(pages.toSorted())
   })
 })
+
+it('lists every component and hook of the table in the reference', () => {
+  const reference = readFileSync('content/docs/components/data-table.mdx', 'utf8')
+  const names = globSync('registry/components/shadcntable/*.{ts,tsx}').flatMap((file) =>
+    [
+      ...readFileSync(file, 'utf8').matchAll(/^export function (DataTable\w*|use\w+)/gm),
+    ].map(([, name]) => name),
+  )
+  expect(names).toContain('useDataTable')
+  expect(names.filter((name) => !reference.includes(`\`${name}\``))).toEqual([])
+})
