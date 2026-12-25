@@ -14,6 +14,7 @@ import { createFilterTests } from './filter-tests.mjs'
 import { createGroupTests } from './group-tests.mjs'
 import { createLayoutTests } from './layout-tests.mjs'
 import { createOrderTests } from './order-tests.mjs'
+import { createRangeTests } from './range-tests.mjs'
 import { createServerTests } from './server-tests.mjs'
 import { createViewTests } from './view-tests.mjs'
 
@@ -115,6 +116,7 @@ const tests = {
   ...createGroupTests({ open, settle, near, checkAxe }),
   ...createCellTests({ open, settle, near, checkAxe }),
   ...createEditTests({ open, settle, near, checkAxe }),
+  ...createRangeTests({ open, settle, near, checkAxe }),
   ...createServerTests({ open, settle, near, checkAxe }),
   ...createViewTests({ open, settle, checkAxe }),
   ...createLayoutTests({ open, settle, checkAxe }),
@@ -625,6 +627,34 @@ async function takeScreenshots(folder) {
     await cell('I-1', 6).dblclick()
     await page.waitForTimeout(200)
     await save('-calendar')
+    await page.close()
+  }
+  for (const [name, search] of Object.entries({
+    'ranges-light': '',
+    'ranges-dark': 'dark&pin',
+    'ranges-rtl': 'dir=rtl',
+    'ranges-phone': '',
+  })) {
+    const phone = { viewport: { width: 390, height: 700 }, hasTouch: true }
+    const page = await open(
+      `collect&${search}`,
+      'ranges',
+      name === 'ranges-phone' ? phone : {},
+    )
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    const cell = (id, column) =>
+      page.locator(`[data-row-id="${id}"] > [aria-colindex="${column}"]`)
+    await cell('I-2', 3).click()
+    await page.evaluate(() => navigator.clipboard.writeText('New\t7\nNewer\tmany'))
+    await page.keyboard.press('Control+v')
+    await cell('I-4', 3).click()
+    await cell('I-6', 4).click({ modifiers: ['Shift'] })
+    await cell('I-3', 4).hover()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    await page.getByRole('button', { name: 'Edit cells' }).click()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: path.join(folder, `${name}-bulk.png`) })
     await page.close()
   }
   for (const [name, search] of Object.entries({

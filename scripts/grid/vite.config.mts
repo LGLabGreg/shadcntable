@@ -24,6 +24,7 @@ export default defineConfig({
         'filters.html',
         'groups.html',
         'layout.html',
+        'ranges.html',
         'rows.html',
         'server.html',
         'test.html',
