@@ -4,21 +4,21 @@ A shadcn registry of data table components, plus the Next.js website that docume
 
 ## Commands
 
-| Command               | What it does                                                        |
-| --------------------- | ------------------------------------------------------------------- |
-| `pnpm dev`            | Starts the website                                                  |
-| `pnpm build`          | Builds the website                                                  |
-| `pnpm test`           | Runs the tests (`pnpm test:coverage` adds coverage)                 |
-| `pnpm typecheck`      | Generates the Next.js route types and runs `tsc`                    |
-| `pnpm lint`           | Runs oxlint (`pnpm lint:fix` fixes)                                 |
-| `pnpm format`         | Formats with oxfmt (`pnpm format:check` only checks)                |
-| `pnpm registry:build` | Writes `public/r` from `registry.json`. Commit the result.          |
-| `pnpm test:install`   | Installs each item into new apps and builds them. Takes item names. |
-| `pnpm test:grid`      | Checks both tables in Chromium: layout, scrolling, focus, axe.      |
-| `pnpm bench:grid`     | Measures `DataGrid` with 10,000 rows against its targets.           |
-| `pnpm changeset`      | Describes a change for the changelog                                |
+| Command               | What it does                                                                    |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `pnpm dev`            | Starts the website                                                              |
+| `pnpm build`          | Builds the website                                                              |
+| `pnpm test`           | Runs the tests (`pnpm test:coverage` adds coverage)                             |
+| `pnpm typecheck`      | Generates the Next.js route types and runs `tsc`                                |
+| `pnpm lint`           | Runs oxlint (`pnpm lint:fix` fixes)                                             |
+| `pnpm format`         | Formats with oxfmt (`pnpm format:check` only checks)                            |
+| `pnpm registry:build` | Writes `public/r` from `registry.json`. Commit the result.                      |
+| `pnpm test:install`   | Installs each item into new apps and builds them. Takes item names and `--app`. |
+| `pnpm test:grid`      | Checks both tables in Chromium: layout, scrolling, focus, axe.                  |
+| `pnpm bench:grid`     | Measures `DataGrid` with 10,000 rows against its targets.                       |
+| `pnpm changeset`      | Describes a change for the changelog                                            |
 
-`pnpm dev` and `pnpm build` need `NEXT_PUBLIC_APP_URL` and `NEXT_PUBLIC_BASE_URL`, for example in `.env.local`. The build fails without `NEXT_PUBLIC_APP_URL`.
+`pnpm dev` and `pnpm build` need `NEXT_PUBLIC_APP_URL`, for example in `.env.local`. The build fails without it.
 
 ## Where things are
 

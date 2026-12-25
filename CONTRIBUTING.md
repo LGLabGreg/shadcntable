@@ -28,22 +28,26 @@ registry
       └── shadcntable
           ├── features
           ├── filters
+          ├── grid
           └── lib
 scripts
+  ├── grid
   └── test-install
 test
 ```
 
-| Path                              | Description                                                   |
-| --------------------------------- | ------------------------------------------------------------- |
-| `app`                             | The Next.js routes for the website.                           |
-| `components`                      | The React components for the website. `ui` comes from shadcn. |
-| `content/docs`                    | The documentation pages, in MDX.                              |
-| `public/r`                        | The built registry. `pnpm registry:build` writes it.          |
-| `registry/components/shadcntable` | The source of the components that people install.             |
-| `registry.json`                   | The registry items, with their files and dependencies.        |
-| `scripts/test-install`            | Installs every item into new apps and builds them.            |
-| `test`                            | The tests.                                                    |
+| Path                                   | Description                                                   |
+| -------------------------------------- | ------------------------------------------------------------- |
+| `app`                                  | The Next.js routes for the website.                           |
+| `components`                           | The React components for the website. `ui` comes from shadcn. |
+| `content/docs`                         | The documentation pages, in MDX.                              |
+| `public/r`                             | The built registry. `pnpm registry:build` writes it.          |
+| `registry/components/shadcntable`      | The source of the components that people install.             |
+| `registry/components/shadcntable/grid` | The parts of `DataGrid`, and all its UI SDK calls.            |
+| `registry.json`                        | The registry items, with their files and dependencies.        |
+| `scripts/grid`                         | Tests both tables in a browser, and measures `DataGrid`.      |
+| `scripts/test-install`                 | Installs every item into new apps and builds them.            |
+| `test`                                 | The tests.                                                    |
 
 ## Development
 
@@ -83,7 +87,6 @@ The site needs its own URL. Create a `.env.local` file:
 
 ```bash
 NEXT_PUBLIC_APP_URL=http://localhost:3000
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
 ```
 
 Then start the website:
@@ -163,6 +166,16 @@ When registry files change, CI also installs every item into new Next.js and Vit
 
 ```bash
 pnpm test:install data-table-sorting
+```
+
+Add `--app=next`, `--app=next-src` or `--app=vite` to use only one app.
+
+CI then also checks both tables in Chromium: layout, scrolling, focus and accessibility. This needs Playwright on your machine:
+
+```bash
+npm install -g playwright
+playwright install chromium
+pnpm test:grid
 ```
 
 Please ensure that they all pass when submitting a pull request. If you're adding new features, please include tests.

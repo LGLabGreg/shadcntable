@@ -5,6 +5,17 @@ on:
     branches:
       - main
       - feature/v1
+  # For the coverage of `main` on Codecov. Only the `test` job runs.
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -19,25 +30,10 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install latest npm
-        run: npm install -g npm@latest
-
       - name: Install pnpm
         uses: pnpm/action-setup@v6
-
-      - name: Get pnpm store directory
-        id: store-path
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
-
-      - uses: actions/cache@v6
-        name: Setup pnpm cache
         with:
-          path: ${{ steps.store-path.outputs.STORE_PATH}}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          cache: true
 
       - name: Install dependencies
         run: pnpm install
@@ -58,7 +54,6 @@ jobs:
         run: pnpm build
         env:
           NEXT_PUBLIC_APP_URL: https://shadcntable.com
-          NEXT_PUBLIC_BASE_URL: https://shadcntable.com
 
       - name: Check that the built registry is up to date
         run: |
@@ -71,9 +66,13 @@ jobs:
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
-  test-install:
+  # The jobs below take long, so they run only when files they test have changed.
+  changes:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    outputs:
+      install: ${{ steps.changes.outputs.install }}
+      grid: ${{ steps.changes.outputs.grid }}
 
     steps:
       - name: Checkout code
@@ -81,51 +80,82 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check if registry files changed
+      - name: Check which files changed
         id: changes
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if git diff --quiet "$BASE_SHA...HEAD" -- registry registry.json scripts/test-install; then
-            echo "registry=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "registry=true" >> "$GITHUB_OUTPUT"
-          fi
+          check() {
+            local name=$1
+            shift
+            if git diff --quiet "$BASE_SHA...HEAD" -- "$@"; then
+              echo "$name=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "$name=true" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          both=(registry package.json pnpm-lock.yaml .github/workflows/ci.yml)
+          check install "${both[@]}" registry.json scripts/test-install
+          check grid "${both[@]}" scripts/grid components/ui app/globals.css
+
+  test-install:
+    needs: changes
+    if: needs.changes.outputs.install == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [next, next-src, vite]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        if: steps.changes.outputs.registry == 'true'
         uses: actions/setup-node@v7
         with:
           node-version: 24
 
-      - name: Install latest npm
-        if: steps.changes.outputs.registry == 'true'
-        run: npm install -g npm@latest
-
       - name: Install pnpm
-        if: steps.changes.outputs.registry == 'true'
         uses: pnpm/action-setup@v6
-
-      - name: Get pnpm store directory
-        if: steps.changes.outputs.registry == 'true'
-        id: store-path
-        shell: bash
-        run: |
-          echo "STORE_PATH=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
-
-      - uses: actions/cache@v6
-        if: steps.changes.outputs.registry == 'true'
-        name: Setup pnpm cache
         with:
-          path: ${{ steps.store-path.outputs.STORE_PATH}}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          cache: true
 
       - name: Install dependencies
-        if: steps.changes.outputs.registry == 'true'
         run: pnpm install
 
       - name: Install every item into new apps
-        if: steps.changes.outputs.registry == 'true'
-        run: pnpm test:install
+        run: pnpm test:install --app=${{ matrix.app }}
+
+  test-grid:
+    needs: changes
+    if: needs.changes.outputs.grid == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          cache: true
+
+      - name: Install dependencies
+        run: pnpm install
+
+      # `scripts/grid/browser.mjs` finds the Playwright of the machine.
+      - name: Install Playwright and Chromium
+        run: |
+          npm install -g playwright@1.63.0
+          playwright install --with-deps chromium
+
+      - name: Test both tables in Chromium
+        run: pnpm test:grid

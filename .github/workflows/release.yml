@@ -8,7 +8,6 @@ on:
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 permissions:
-  id-token: write
   contents: write
   pull-requests: write
 
@@ -27,16 +26,13 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install latest npm
-        run: npm install -g npm@latest
-
       - name: Install pnpm
         uses: pnpm/action-setup@v6
 
       - name: Install Dependencies
         run: pnpm install
 
-      - name: Create Release Pull Request or Publish to npm
+      - name: Create the release pull request, or tag the release
         id: changesets
         uses: changesets/action@v2
         with:
@@ -45,4 +41,5 @@ jobs:
           pr-title: 'chore(release): version'
           publish-script: pnpm ci:publish
         env:
+          # `@changesets/changelog-github` reads it to link pull requests.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -34,6 +34,18 @@
             "name": "next/link",
             "message": "Use the Link in @/components/link, which never prefetches."
           }
+        ],
+        "patterns": [
+          {
+            "group": [
+              "radix-ui",
+              "radix-ui/**",
+              "@radix-ui/**",
+              "@base-ui/**",
+              "@base-ui-components/**"
+            ],
+            "message": "Use UI SDK only. Don't add Radix or Base UI."
+          }
         ]
       }
     ]
