@@ -1,12 +1,14 @@
 // Installs every registry item on its own into new Next.js and Vite apps with the
 // shadcn CLI, then checks the files, types, lint and build. Run: pnpm test:install
-// Pass item names to test only those. KEEP_APPS=1 keeps the apps for debugging.
+// Pass item names to test only those, and --app=next, next-src or vite to use one
+// app. KEEP_APPS=1 keeps the apps for debugging.
 import { spawn } from 'node:child_process'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { availableParallelism, tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseArgs } from 'node:util'
 
 const SITE_REGISTRY = 'https://shadcntable.com/r/'
 const SOURCE_DIR = 'registry/components/shadcntable'
@@ -130,6 +132,24 @@ function withDependencies(name, items, seen = new Set()) {
 }
 
 const packageName = (spec) => spec.replace(/(?<=.)@.*$/, '')
+/** The UI SDK packages have to be the exact version that an item names. */
+async function checkUiSdk({ app, item, items }) {
+  const specs = new Set(
+    [...withDependencies(item, items)]
+      .flatMap((name) => items.get(name).dependencies ?? [])
+      .filter((spec) => spec.startsWith('@ui-sdk/')),
+  )
+  const problems = []
+  for (const spec of specs) {
+    const name = packageName(spec)
+    const file = path.join(app, 'node_modules', name, 'package.json')
+    const { version } = JSON.parse(await readFile(file, 'utf8'))
+    if (spec !== `${name}@${version}`)
+      problems.push(`installed ${name}@${version}, not ${spec}`)
+  }
+  return problems
+}
+
 const isImported = (name, contents) =>
   contents.some((content) => content.includes(`/ui/${name}"`))
 
@@ -223,6 +243,7 @@ async function testItem({ layout, item, items, url }) {
     files: async () => {
       const after = await listFiles(app)
       const problems = checkFiles({ before: result.before, after, layout, item, items })
+      problems.push(...(await checkUiSdk({ app, item, items })))
       if (problems.length > 0) throw new Error(problems.join('\n'))
       await writeExample(app, layout, item)
     },
@@ -311,20 +332,26 @@ async function main() {
       if (target !== expected) throw new Error(`${file} must have target ${expected}`)
     }
   }
-  const names = process.argv.slice(2).filter((name) => name !== '--')
+  const { values, positionals: names } = parseArgs({
+    args: process.argv.slice(2).filter((arg) => arg !== '--'),
+    options: { app: { type: 'string' } },
+    allowPositionals: true,
+  })
   const unknown = names.filter((name) => !items.has(name))
   if (unknown.length > 0) throw new Error(`Unknown items: ${unknown.join(', ')}`)
+  const layouts = LAYOUTS.filter(({ name }) => !values.app || name === values.app)
+  if (layouts.length === 0) throw new Error(`Unknown app: ${values.app}`)
 
   const server = await serveRegistry()
   try {
     console.log('Creating the apps...')
     const templates = path.join(work, 'templates')
     await mkdir(templates)
-    await Promise.all(LAYOUTS.map((layout) => layout.create(templates)))
+    await Promise.all(layouts.map((layout) => layout.create(templates)))
 
     const url = `http://localhost:${server.address().port}`
     const queue = (names.length > 0 ? names : [...items.keys()]).flatMap((item) =>
-      LAYOUTS.map((layout) => ({ item, layout })),
+      layouts.map((layout) => ({ item, layout })),
     )
     const order = queue.map(({ item, layout }) => `${item} ${layout.name}`)
     const results = []

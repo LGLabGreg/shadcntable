@@ -20,6 +20,11 @@ const { values: args } = parseArgs({
 const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
 const { browser, url, close } = await openBrowser()
 
+/** Tests that may log errors in the browser, by name, with the reason. */
+const mayLogErrors = {}
+/** The pages that the current test opened. */
+let pages = []
+
 async function open(search = '', name = 'test', options = {}) {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
@@ -36,7 +41,8 @@ async function open(search = '', name = 'test', options = {}) {
   await page.locator('[role=gridcell], td').first().waitFor()
   // Two frames, for the first measurement and the render after it.
   await settle(page)
-  return Object.assign(page, { errors })
+  pages.push(Object.assign(page, { errors }))
+  return page
 }
 
 const settle = (page) =>
@@ -668,8 +674,13 @@ try {
   if (args.tree) await printTree()
   if (args.screenshots) await takeScreenshots(args.screenshots)
   for (const [name, test] of Object.entries(tests)) {
+    pages = []
     try {
       await test()
+      if (!(name in mayLogErrors)) {
+        const errors = pages.flatMap(({ errors }) => errors)
+        assert.deepEqual(errors, [], 'errors in the browser')
+      }
       console.log(`✓ ${name}`)
     } catch (error) {
       failed++
