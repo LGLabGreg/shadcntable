@@ -1,0 +1,218 @@
+---
+title: Cell editing
+description: Change values in a DataGrid, with checks, undo and redo
+---
+
+## Overview
+
+Double click a cell to change it, or start typing on it. It works in `DataGrid` only. In this demo, a trip to "Atlantis" can't be saved:
+
+<ComponentPreview>
+  <CellEditingDemo />
+</ComponentPreview>
+
+## Installation
+
+`data-table-editing` brings the feature. Add the editors you need:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-editing.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-text-editor.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-number-editor.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-date-editor.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-select-editor.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-boolean-editor.json
+```
+
+## Usage
+
+Add the feature, pass `cellEditingGrid` to the grid, and set `meta.editor` on the columns that can change:
+
+```tsx
+import { DataGrid } from '@/components/shadcntable/data-grid'
+import { textEditor } from '@/components/shadcntable/editors/text-editor'
+import { editing } from '@/components/shadcntable/features/editing'
+import { cellEditingGrid } from '@/components/shadcntable/grid/cell-editing'
+
+const features = dataTableFeatures(editing)
+
+const columns = columnHelper.columns([
+  columnHelper.accessor('city', {
+    header: 'City',
+    meta: { label: 'City', editor: textEditor() },
+  }),
+])
+
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  getRowId: (trip) => trip.id,
+  onCellsChange: async (changes) => {
+    await saveTrips(changes)
+    setData((rows) => applyChanges(rows, changes))
+  },
+})
+
+return <DataGrid table={table} grid={cellEditingGrid} aria-label='Trips' />
+```
+
+Your app keeps the data. Give rows an id with `getRowId`, and set `meta.label`, which screen readers hear as the name of the field.
+
+Column headers, groups and totals can't be edited. A change to a merged cell changes every row it covers.
+
+## Editors
+
+| Function        | Starts with                                   | Saves                                |
+| --------------- | --------------------------------------------- | ------------------------------------ |
+| `textEditor`    | A field                                       | `string`                             |
+| `numberEditor`  | A field, in the format of the page's language | `number`, or `null` when it is empty |
+| `dateEditor`    | A calendar                                    | A `Date` or text, like the cell had  |
+| `selectEditor`  | A list of `options`                           | The `value` of the option            |
+| `booleanEditor` | A checkbox that is always there               | `boolean`                            |
+
+Every editor takes these options:
+
+| Option    | What it does                                                                |
+| --------- | --------------------------------------------------------------------------- |
+| `schema`  | Checks the value before it saves                                            |
+| `canEdit` | Gets the row of your data, and returns `false` for a cell that can't change |
+
+`dateEditor` keeps the time of a `Date`. A cell with text gets a day such as `2026-03-14`. An empty cell gets a `Date`, or text with `emptyAs: 'text'`.
+
+A date or an option can be changed, but not emptied. For a list, add an option such as "None".
+
+## Keys
+
+On a Mac, use <kbd>⌘</kbd> + <kbd>Z</kbd> and <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd>.
+
+| Key                                                                                  | What it does                                                                 |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| <kbd>Enter</kbd> or <kbd>F2</kbd>                                                    | Opens the editor                                                             |
+| Any character                                                                        | Replaces the text or number                                                  |
+| <kbd>Space</kbd>                                                                     | Changes a checkbox, or opens the editor                                      |
+| <kbd>Enter</kbd> in a field                                                          | Saves, and goes down. With <kbd>Shift</kbd>, up                              |
+| <kbd>Tab</kbd> in a field                                                            | Saves, and goes to the next cell. With <kbd>Shift</kbd>, to the previous one |
+| <kbd>Escape</kbd>                                                                    | Puts the old value back                                                      |
+| <kbd>Ctrl</kbd> + <kbd>Z</kbd>                                                       | Undoes the last change                                                       |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd>, or <kbd>Ctrl</kbd> + <kbd>Y</kbd> | Makes it again                                                               |
+
+On a touch screen, tap a cell to go to it, and tap it again to edit it. A click outside the field saves too.
+
+## Checking values
+
+Pass a schema from any library that follows [Standard Schema](https://standardschema.dev), such as Zod, Valibot or ArkType. It can be async:
+
+```tsx
+numberEditor({ schema: z.number().min(1, 'Enter at least 1 night.') })
+```
+
+A wrong value isn't saved. It stays in the cell with the message of the schema, also when you leave the cell. To edit another cell, correct it first, or press <kbd>Escape</kbd>. While an async schema checks a value, other cells don't open either.
+
+The value that is saved is the one the schema returns, so a schema can trim or convert it.
+
+## Saving
+
+`onCellsChange` gets a list of changes, each with a `rowId`, `columnId`, `value` and `previousValue`. The list has every cell of one step, so save them together.
+
+- **While it saves.** Return a promise, and the cell shows the new value until your data has it. Update your data before the promise ends. A cell shows the data again one second after the save.
+- **When it fails.** Let the promise reject. The cells get their old values back, and a message says so.
+- **Twice in a row.** Two changes of the same cell are saved one after the other.
+
+A `cell` renderer gets the new value from `getValue()`. `row.original` is your data, so there it changes after the save.
+
+Without `onCellsChange`, every cell is read-only.
+
+With `editing`, the table stays on its page when the data changes. A sort, a filter or a new group still goes to the first page.
+
+## With server data
+
+With [`useServerTable`](/docs/examples/server-side), save the changes and load the page again before the promise ends:
+
+```tsx
+const table = useDataTable({
+  features,
+  columns,
+  getRowId: (trip) => trip.id,
+  ...getTableOptions(query.data),
+  onCellsChange: async (changes) => {
+    await saveTrips(changes)
+    await queryClient.invalidateQueries({ queryKey: ['trips'] })
+  },
+})
+```
+
+The row ids have to come from your data. Without `getRowId` they are the places on the page, and a change would show on the next page too. If the server sorts or filters by the value, the row can move to another page after the save.
+
+Undo also works for a row on another page.
+
+## Undo and redo
+
+Undo and redo call `onCellsChange` too. The table remembers the last 100 steps, without the ones that failed. For buttons, use `useCellHistory`:
+
+```tsx
+import { useCellHistory } from '@/components/shadcntable/lib/use-cell-history'
+
+const { undo, redo, canUndo, canRedo } = useCellHistory(table)
+```
+
+To change cells from code, as one step:
+
+```tsx
+const isSaved = await table.cellChanges.change([
+  { rowId: '1', columnId: 'city', value: 'Porto' },
+  { rowId: '2', columnId: 'city', value: 'Porto' },
+])
+```
+
+This doesn't run the schemas or `canEdit`.
+
+## With cell selection
+
+To edit cells and [select them](/docs/components/cell-selection), make a grid with both. Do it once, outside your component:
+
+```tsx
+import { cellEditingExtension } from '@/components/shadcntable/grid/cell-editing'
+import { cellSelectionExtension } from '@/components/shadcntable/grid/cell-selection'
+import { createGridPrimitive } from '@/components/shadcntable/grid/primitive'
+
+const features = dataTableFeatures(cellSelection, editing)
+const grid = createGridPrimitive(cellSelectionExtension, cellEditingExtension)
+```
+
+## Your own editor
+
+An editor has a component, and functions that turn the value into a draft and back. Spread `field` on the element that takes focus:
+
+```tsx
+import {
+  type CellEditorProps,
+  defineEditor,
+  editorField,
+} from '@/components/shadcntable/lib/editor'
+
+function CodeField({ draft, onDraftChange, field }: CellEditorProps<string>) {
+  return (
+    <input
+      {...field}
+      className={editorField}
+      value={draft}
+      onChange={(event) => onDraftChange(event.target.value.toUpperCase())}
+    />
+  )
+}
+
+export const codeEditor = defineEditor({
+  variant: 'code',
+  component: CodeField,
+  toDraft: (value: string) => value,
+  parse: (draft) =>
+    draft.length === 3 ? { value: draft } : { error: 'Enter 3 letters.' },
+  // Lets people start by typing.
+  emptyDraft: '',
+})
+```
+
+Call `onSave` to save right away, such as when someone chooses an option.
+
+To change the words, use `gridLocale` from `grid/locale.ts` and `editorErrorsLocale` from `lib/editor.ts`.

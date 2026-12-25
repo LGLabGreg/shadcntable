@@ -187,7 +187,8 @@ export const propsTables = {
     {
       name: 'grid',
       type: 'GridPrimitive',
-      description: 'A grid with more behavior, such as cellSelectionGrid.',
+      description:
+        'A grid with more behavior, such as cellSelectionGrid or cellEditingGrid.',
     },
     {
       name: 'className',
