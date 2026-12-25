@@ -21,7 +21,7 @@
     },
     {
       "path": "registry/components/shadcntable/features/selection.ts",
-      "content": "import { rowSelectionFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/** Selecting rows. */\nexport const selection = { rowSelectionFeature }\n\nexport const selectionLocale = createLocaleSection('selection', {\n  selectAll: 'Select all',\n  selectRow: 'Select row',\n})\n",
+      "content": "import { rowSelectionFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection, inEnglish } from '../lib/locale'\n\n/** Selecting rows. */\nexport const selection = { rowSelectionFeature }\n\nexport const selectionLocale = createLocaleSection('selection', {\n  selectAll: 'Select all',\n  selectRow: 'Select row',\n})\n\nexport const bulkActionsLocale = createLocaleSection('bulkActions', {\n  /** What a screen reader calls the bar. */\n  selectedRows: 'Selected rows',\n  rowsSelected: (count: number) =>\n    count === 1 ? '1 row selected' : `${inEnglish(count)} rows selected`,\n  clear: 'Clear selection',\n  cleared: 'Selection cleared',\n})\n",
       "type": "registry:component",
       "target": "@components/shadcntable/features/selection.ts"
     }

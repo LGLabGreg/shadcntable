@@ -1,5 +1,7 @@
 'use client'
 
+import { Suspense } from 'react'
+
 import { DataTable } from '@/registry/components/shadcntable/data-table'
 import { LocaleCalendar } from '@/registry/components/shadcntable/lib/calendar'
 import {
@@ -28,7 +30,10 @@ export function Example() {
 
   return (
     <>
-      <LocaleCalendar mode='single' />
+      {/* It reads today's date, which Next.js doesn't prerender with Cache Components. */}
+      <Suspense>
+        <LocaleCalendar mode='single' />
+      </Suspense>
       <DataTable table={table} />
     </>
   )

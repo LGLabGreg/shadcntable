@@ -1,0 +1,32 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-density",
+  "title": "Data Table Density",
+  "description": "Compact, normal or roomy rows, with a button or menu items to switch.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "button",
+    "dropdown-menu"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-density.tsx",
+      "content": "'use client'\n\nimport type { RowData } from '@tanstack/react-table'\nimport { Rows3 } from 'lucide-react'\n\nimport { Button } from '@/components/ui/button'\nimport {\n  DropdownMenu,\n  DropdownMenuContent,\n  DropdownMenuGroup,\n  DropdownMenuLabel,\n  DropdownMenuRadioGroup,\n  DropdownMenuRadioItem,\n  DropdownMenuTrigger,\n} from '@/components/ui/dropdown-menu'\n\nimport { cn } from '@/lib/utils'\n\nimport { type Density, type DensityFeatures, densityLocale } from './features/density'\nimport { DENSITIES, getDensity } from './lib/density'\nimport { narrowFeatures } from './lib/features'\nimport { useLocale } from './lib/locale'\nimport type { DataTableInstance } from './lib/types'\n\ninterface DataTableDensityProps<\n  TFeatures extends DensityFeatures,\n  TData extends RowData,\n> {\n  table: DataTableInstance<TFeatures, TData>\n}\n\n/** The row heights as items for a menu, such as `DataTableViewOptions`. */\nexport function DataTableDensityItems<\n  TFeatures extends DensityFeatures,\n  TData extends RowData,\n>(props: DataTableDensityProps<TFeatures, TData>) {\n  'use no memo'\n  const table = narrowFeatures<DataTableInstance<DensityFeatures, RowData>>(props.table)\n  const locale = useLocale(densityLocale)\n  return (\n    <DropdownMenuGroup>\n      <DropdownMenuLabel>{locale.density}</DropdownMenuLabel>\n      <DropdownMenuRadioGroup\n        value={getDensity(table)}\n        onValueChange={(density) => table.setDensity(density as Density)}\n      >\n        {DENSITIES.map((density) => (\n          <DropdownMenuRadioItem\n            key={density}\n            value={density}\n            className='pointer-coarse:py-2.5'\n          >\n            {locale[density]}\n          </DropdownMenuRadioItem>\n        ))}\n      </DropdownMenuRadioGroup>\n    </DropdownMenuGroup>\n  )\n}\n\n/** A button for a toolbar that changes the height of the rows. */\nexport function DataTableDensity<\n  TFeatures extends DensityFeatures,\n  TData extends RowData,\n>({\n  table,\n  className,\n}: DataTableDensityProps<TFeatures, TData> & { className?: string }) {\n  'use no memo'\n  const locale = useLocale(densityLocale)\n  return (\n    <DropdownMenu>\n      <DropdownMenuTrigger\n        render={\n          <Button\n            variant='outline'\n            size='icon-sm'\n            aria-label={locale.density}\n            className={cn('pointer-coarse:size-10', className)}\n          />\n        }\n      >\n        <Rows3 />\n      </DropdownMenuTrigger>\n      <DropdownMenuContent align='end'>\n        <DataTableDensityItems table={table} />\n      </DropdownMenuContent>\n    </DropdownMenu>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-density.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/features/density.ts",
+      "content": "import {\n  type OnChangeFn,\n  type RowData,\n  type TableFeature,\n  type TableFeatures,\n  type Updater,\n  assignTableAPIs,\n  makeStateUpdater,\n} from '@tanstack/react-table'\n\nimport type { Density } from '../lib/density'\nimport { narrowFeatures } from '../lib/features'\nimport { createLocaleSection } from '../lib/locale'\n\nexport type { Density } from '../lib/density'\n\ninterface DensityState {\n  /** How much room the rows have. */\n  density: Density\n}\n\ninterface DensityOptions {\n  /** Needed with your own `state.density`. */\n  onDensityChange?: OnChangeFn<Density>\n}\n\ninterface DensityTable {\n  setDensity: (density: Updater<Density>) => void\n}\n\n// TypeScript only merges interfaces with the same type parameters.\n/* eslint-disable @typescript-eslint/no-unused-vars */\ndeclare module '@tanstack/react-table' {\n  interface Plugins {\n    densityFeature: TableFeature\n  }\n  interface TableState_FeatureMap {\n    densityFeature: DensityState\n  }\n  interface TableOptions_FeatureMap<\n    in out TFeatures extends TableFeatures,\n    in out TData extends RowData,\n  > {\n    densityFeature: DensityOptions\n  }\n  interface Table_FeatureMap<\n    in out TFeatures extends TableFeatures,\n    in out TData extends RowData,\n  > {\n    densityFeature: DensityTable\n  }\n}\n/* eslint-enable @typescript-eslint/no-unused-vars */\n\n/** Pick `density` for `dataTableFeatures`, and the table has these. */\nexport type DensityFeatures = { densityFeature: TableFeature }\n\nconst densityFeature: TableFeature = {\n  getInitialState: (initialState) => ({ density: 'normal', ...initialState }),\n  getDefaultTableOptions: (table) => ({\n    onDensityChange: makeStateUpdater('density', table),\n  }),\n  constructTableAPIs(table) {\n    assignTableAPIs('densityFeature', table, {\n      table_setDensity: {\n        fn: (density: Updater<Density>) =>\n          narrowFeatures<{ options: DensityOptions }>(table).options.onDensityChange?.(\n            density,\n          ),\n      },\n    })\n  },\n}\n\n/** Rows with less or more room. */\nexport const density = { densityFeature }\n\nexport const densityLocale = createLocaleSection('density', {\n  density: 'Row height',\n  compact: 'Compact',\n  normal: 'Normal',\n  roomy: 'Roomy',\n})\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/density.ts"
+    }
+  ],
+  "type": "registry:block"
+}

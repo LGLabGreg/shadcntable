@@ -23,7 +23,7 @@
     },
     {
       "path": "registry/components/shadcntable/features/row-order.ts",
-      "content": "import { createLocaleSection } from '../lib/locale'\n\nexport const rowOrderLocale = createLocaleSection('rowOrder', {\n  moveRow: 'Move row',\n  moveUp: 'Move up',\n  moveDown: 'Move down',\n  moved: (position: number, count: number) =>\n    `Row moved to position ${position} of ${count}`,\n})\n",
+      "content": "import { createLocaleSection, inEnglish } from '../lib/locale'\n\nexport const rowOrderLocale = createLocaleSection('rowOrder', {\n  moveRow: 'Move row',\n  moveUp: 'Move up',\n  moveDown: 'Move down',\n  moved: (position: number, count: number) =>\n    `Row moved to position ${inEnglish(position)} of ${inEnglish(count)}`,\n})\n",
       "type": "registry:component",
       "target": "@components/shadcntable/features/row-order.ts"
     }

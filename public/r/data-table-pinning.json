@@ -22,7 +22,7 @@
     },
     {
       "path": "registry/components/shadcntable/features/pinning.ts",
-      "content": "import { columnPinningFeature, columnSizingFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/** Pinning columns to either side. A pinned column is placed by the widths before it. */\nexport const pinning = { columnPinningFeature, columnSizingFeature }\n\nexport const pinningLocale = createLocaleSection('pinning', {\n  pinStart: 'Pin left',\n  pinEnd: 'Pin right',\n  unpin: 'Unpin',\n})\n",
+      "content": "import { columnPinningFeature, columnSizingFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/** Pinning columns to either side. A pinned column is placed by the widths before it. */\nexport const pinning = { columnPinningFeature, columnSizingFeature }\n\nexport const pinningLocale = createLocaleSection('pinning', {\n  pinStart: 'Pin to start',\n  pinEnd: 'Pin to end',\n  unpin: 'Unpin',\n})\n",
       "type": "registry:component",
       "target": "@components/shadcntable/features/pinning.ts"
     }

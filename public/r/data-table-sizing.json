@@ -20,7 +20,7 @@
     },
     {
       "path": "registry/components/shadcntable/features/sizing.ts",
-      "content": "import { columnResizingFeature, columnSizingFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/** Column widths. `enableResizing: false` on a column takes its handle away. */\nexport const sizing = { columnSizingFeature, columnResizingFeature }\n\nexport const sizingLocale = createLocaleSection('sizing', {\n  resizeColumn: (title: string) => `Resize ${title}`,\n  width: (pixels: number) => `${pixels} pixels`,\n})\n",
+      "content": "import { columnResizingFeature, columnSizingFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection, inEnglish } from '../lib/locale'\n\n/** Column widths. `enableResizing: false` on a column takes its handle away. */\nexport const sizing = { columnSizingFeature, columnResizingFeature }\n\nexport const sizingLocale = createLocaleSection('sizing', {\n  resizeColumn: (title: string) => `Resize ${title}`,\n  width: (pixels: number) => `${inEnglish(pixels)} pixels`,\n})\n",
       "type": "registry:component",
       "target": "@components/shadcntable/features/sizing.ts"
     }

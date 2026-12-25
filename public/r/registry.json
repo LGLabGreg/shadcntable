@@ -75,6 +75,16 @@
           "path": "registry/components/shadcntable/lib/types.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/lib/types.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/density.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/density.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/row-props.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/row-props.ts"
         }
       ]
     },
@@ -278,6 +288,35 @@
           "path": "registry/components/shadcntable/features/sizing.ts",
           "type": "registry:component",
           "target": "@components/shadcntable/features/sizing.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-density",
+      "type": "registry:block",
+      "title": "Data Table Density",
+      "description": "Compact, normal or roomy rows, with a button or menu items to switch.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-density.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-density.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/density.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/density.ts"
         }
       ]
     },
@@ -572,8 +611,8 @@
       ],
       "registryDependencies": [
         "https://shadcntable.com/r/data-table-editing.json",
+        "https://shadcntable.com/r/data-table-calendar.json",
         "button",
-        "calendar",
         "popover"
       ],
       "files": [
@@ -784,6 +823,79 @@
       ]
     },
     {
+      "name": "data-table-bulk-actions",
+      "type": "registry:block",
+      "title": "Data Table Bulk Actions",
+      "description": "A bar with your actions that shows while rows are selected.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-selection.json",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-bulk-actions.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-bulk-actions.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-context-menu",
+      "type": "registry:block",
+      "title": "Data Table Context Menu",
+      "description": "A menu with your items for the row or cell below the pointer, or with focus.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "context-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-context-menu.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-context-menu.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/context-menu.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/context-menu.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-cards",
+      "type": "registry:block",
+      "title": "Data Table Cards",
+      "description": "Shows rows as cards on a phone, and your table on wider screens.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "skeleton",
+        "spinner"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-cards.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-cards.tsx"
+        }
+      ]
+    },
+    {
       "name": "data-table-search",
       "type": "registry:block",
       "title": "Data Table Search",
@@ -878,6 +990,49 @@
           "path": "registry/components/shadcntable/lib/filter-count.tsx",
           "type": "registry:component",
           "target": "@components/shadcntable/lib/filter-count.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-filter-drawer",
+      "type": "registry:block",
+      "title": "Data Table Filter Drawer",
+      "description": "A button that opens every column filter in a drawer, for phones.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "button",
+        "drawer"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-filter-drawer.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-filter-drawer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-calendar",
+      "type": "registry:block",
+      "title": "Data Table Calendar",
+      "description": "The calendar of the date filter and the date editor, with labels that you can translate.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json", "calendar"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/calendar.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/calendar.tsx"
         }
       ]
     },
@@ -988,7 +1143,7 @@
       ],
       "registryDependencies": [
         "https://shadcntable.com/r/data-table-filtering.json",
-        "calendar"
+        "https://shadcntable.com/r/data-table-calendar.json"
       ],
       "files": [
         {
@@ -1223,7 +1378,7 @@
       "name": "data-table-full",
       "type": "registry:block",
       "title": "Data Table Full",
-      "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection, data-table-server, views, export and links are separate.",
+      "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection, data-table-server, views, export, links, cards, the filter drawer, context menus and bulk actions are separate.",
       "dependencies": [
         "@tanstack/react-table@^9.3.7",
         "@ui-sdk/core@0.1.0-beta.26",
@@ -1234,6 +1389,7 @@
         "https://shadcntable.com/r/data-table-sorting.json",
         "https://shadcntable.com/r/data-table-visibility.json",
         "https://shadcntable.com/r/data-table-sizing.json",
+        "https://shadcntable.com/r/data-table-density.json",
         "https://shadcntable.com/r/data-table-pinning.json",
         "https://shadcntable.com/r/data-table-column-order.json",
         "https://shadcntable.com/r/data-table-row-order.json",

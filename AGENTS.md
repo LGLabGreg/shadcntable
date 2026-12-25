@@ -52,6 +52,8 @@ A shadcn registry of data table components, plus the Next.js website that docume
 
 A filter is a file in `filters` that returns `defineFilter(...)`. It needs no change anywhere else.
 
+Write numbers and dates with `usePageLocale()`, and numbers in an English string with `inEnglish()`. `toLocaleString()` alone uses the language of the server in server-rendered HTML. `test/locale.test.tsx` finds English that isn't in a locale section.
+
 ## The grid
 
 - `DataGrid` is one UI SDK primitive, `grid/primitive.ts`. New behavior, such as cell ranges, is a `GridExtension` in its own file, passed to `createGridPrimitive`. `test/grid-extension.test.tsx` has an example.
@@ -90,6 +92,7 @@ A filter is a file in `filters` that returns `defineFilter(...)`. It needs no ch
 - shadcn's UI SDK Slider draws every thumb at the first position.
 - In `Command`, `aria-selected` and `data-highlighted` mark the highlighted option. Use `data-checked` and `aria-checked` for the chosen ones.
 - `Select` uses `null` for no value, and needs `items` to show the label in server-rendered HTML.
+- A menu controller's `open({ event })` warns about a `contextmenu` event. Pass only the `anchor` and `focus`.
 - `Calendar` takes ISO date strings, not `Date` objects. In range mode it reports a value only after the second day.
 - jsdom has no popover API. `vitest.setup.ts` stubs it.
 

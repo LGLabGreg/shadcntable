@@ -23,7 +23,7 @@
     },
     {
       "path": "registry/components/shadcntable/features/column-order.ts",
-      "content": "import { columnOrderingFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/** Moving columns. */\nexport const columnOrder = { columnOrderingFeature }\n\nexport const columnOrderLocale = createLocaleSection('columnOrder', {\n  moveColumn: (title: string) => `Move ${title}`,\n  movePrevious: 'Move left',\n  moveNext: 'Move right',\n  moved: (title: string, position: number, count: number) =>\n    `${title} moved to position ${position} of ${count}`,\n})\n",
+      "content": "import { columnOrderingFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/** Moving columns. */\nexport const columnOrder = { columnOrderingFeature }\n\nexport const columnOrderLocale = createLocaleSection('columnOrder', {\n  moveColumn: (title: string) => `Move ${title}`,\n  movePrevious: 'Move toward start',\n  moveNext: 'Move toward end',\n  moved: (title: string, position: number, count: number) =>\n    `${title} moved to position ${position} of ${count}`,\n})\n",
       "type": "registry:component",
       "target": "@components/shadcntable/features/column-order.ts"
     }
