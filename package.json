@@ -1,6 +1,7 @@
 {
   "name": "shadcntable",
   "version": "0.3.0",
+  "private": true,
   "license": "MIT",
   "packageManager": "pnpm@10.34.10",
   "scripts": {
@@ -23,7 +24,6 @@
     "ci:publish": "pnpm changeset git-tag"
   },
   "dependencies": {
-    "@faker-js/faker": "^10.6.0",
     "@tailwindcss/typography": "^0.5.20",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-table": "^9.3.7",

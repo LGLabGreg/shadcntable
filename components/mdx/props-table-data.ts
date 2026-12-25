@@ -116,6 +116,11 @@ export const propsTables = {
       description:
         'Keeps the header in view in a table with its own height, or on the page.',
     },
+    {
+      name: 'className',
+      type: 'string',
+      description: 'Classes for the frame around the table, such as its height.',
+    },
   ],
   dataGrid: [
     {

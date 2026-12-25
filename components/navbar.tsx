@@ -145,7 +145,7 @@ const MenuItem = ({ item }: { item: MenuItem }) => {
   return (
     <NavigationMenuItem key={item.title}>
       <NavigationMenuLink
-        href={item.url}
+        render={<Link href={item.url} />}
         className='bg-background hover:bg-muted hover:text-accent-foreground group inline-flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors'
       >
         {item.title}
@@ -171,9 +171,9 @@ const MobileMenuItem = ({ item }: { item: MenuItem }) => {
   }
 
   return (
-    <a key={item.title} href={item.url} className='text-md font-semibold'>
+    <Link key={item.title} href={item.url} className='text-md font-semibold'>
       {item.title}
-    </a>
+    </Link>
   )
 }
 
@@ -181,9 +181,9 @@ const SubMenuLink = ({
   item,
   className,
   ...props
-}: { item: MenuItem } & React.ComponentProps<'a'>) => {
+}: { item: MenuItem } & Omit<React.ComponentProps<typeof Link>, 'href'>) => {
   return (
-    <a
+    <Link
       {...props}
       className={cn(
         'hover:bg-muted hover:text-accent-foreground flex min-w-80 select-none flex-row gap-4 rounded-md p-3 leading-none no-underline outline-none transition-colors',
@@ -198,6 +198,6 @@ const SubMenuLink = ({
           <p className='text-muted-foreground text-sm leading-snug'>{item.description}</p>
         )}
       </div>
-    </a>
+    </Link>
   )
 }

@@ -10,6 +10,9 @@ import { getAllDocs, getDocBySlug } from '@/lib/docs'
 
 const mdxComponents = createMdxComponents()
 
+// Every page is built in advance, so an unknown address is a 404 without a function.
+export const dynamicParams = false
+
 export async function generateStaticParams() {
   const docs = getAllDocs()
   return docs.map((doc) => ({

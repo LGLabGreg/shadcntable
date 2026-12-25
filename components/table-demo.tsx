@@ -1,6 +1,5 @@
 'use client'
 
-import { faker } from '@faker-js/faker'
 import { MoreHorizontal } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -16,7 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Label } from '@/components/ui/label'
 
-import { type Person, makeData } from '@/lib/makeData'
+import { type Person, demoPeople } from '@/lib/demo-people'
 
 import { DataTable } from '@/registry/components/shadcntable/data-table'
 import {
@@ -40,11 +39,11 @@ import {
 } from '@/registry/components/shadcntable/lib/filter'
 import { useDataTable } from '@/registry/components/shadcntable/use-data-table'
 
-faker.seed(123)
-const data = makeData(100)
-
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
-const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' })
+const dateFormat = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+})
 
 function AdultsCheckbox({ value, onChange }: FilterComponentProps<boolean>) {
   return (
@@ -173,7 +172,7 @@ const columns = columnHelper.columns([
 ])
 
 export function TableDemo() {
-  const table = useDataTable({ features: fullFeatures, columns, data })
+  const table = useDataTable({ features: fullFeatures, columns, data: demoPeople })
 
   return (
     <div className='space-y-4'>

@@ -10,6 +10,7 @@ import {
 } from '@/components/filter-demos'
 import { GridDemo } from '@/components/grid-demo'
 import { DetailDemo, GroupingDemo, TotalsDemo, TreeDemo } from '@/components/group-demos'
+import Link from '@/components/link'
 import { CodeBlock } from '@/components/mdx/code-block'
 import { ComponentPreview } from '@/components/mdx/component-preview'
 import { PropsTable } from '@/components/mdx/props-table'
@@ -155,12 +156,20 @@ export function createMdxComponents() {
         <pre className='overflow-x-auto rounded-lg bg-muted p-4 mb-4'>{children}</pre>
       )
     },
-    a: ({ className, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
-      <a
-        className={cn('text-primary underline underline-offset-4', className)}
-        {...props}
-      />
-    ),
+    a: ({
+      className,
+      href = '',
+      ...props
+    }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
+      const Anchor = href.startsWith('/') ? Link : 'a'
+      return (
+        <Anchor
+          href={href}
+          className={cn('text-primary underline underline-offset-4', className)}
+          {...props}
+        />
+      )
+    },
     blockquote: ({ className, ...props }: React.HTMLAttributes<HTMLQuoteElement>) => (
       <blockquote
         className={cn('border-l-4 border-muted-foreground pl-4 italic mb-4', className)}

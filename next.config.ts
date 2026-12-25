@@ -1,8 +1,9 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
-  /* config options here */
   reactCompiler: true,
+  // Vercel bills for each image it optimizes.
+  images: { unoptimized: true },
 }
 
 export default nextConfig
