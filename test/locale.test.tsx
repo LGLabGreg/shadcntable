@@ -13,6 +13,7 @@ import {
 import { DataGrid } from '@/registry/components/shadcntable/data-grid'
 import { DataTable } from '@/registry/components/shadcntable/data-table'
 import { DataTableBulkActions } from '@/registry/components/shadcntable/data-table-bulk-actions'
+import { DataTableBulkEdit } from '@/registry/components/shadcntable/data-table-bulk-edit'
 import { DataTableCards } from '@/registry/components/shadcntable/data-table-cards'
 import { DataTableContextMenu } from '@/registry/components/shadcntable/data-table-context-menu'
 import { DataTableDensity } from '@/registry/components/shadcntable/data-table-density'
@@ -32,6 +33,7 @@ import {
 } from '@/registry/components/shadcntable/data-table-row-order'
 import { DataTableRowPinItems } from '@/registry/components/shadcntable/data-table-row-pinning'
 import { createSelectionColumn } from '@/registry/components/shadcntable/data-table-selection-column'
+import { DataTableStatusBar } from '@/registry/components/shadcntable/data-table-status-bar'
 import { DataTableTotals } from '@/registry/components/shadcntable/data-table-totals'
 import { DataTableViews } from '@/registry/components/shadcntable/data-table-views'
 import { booleanEditor } from '@/registry/components/shadcntable/editors/boolean-editor'
@@ -39,18 +41,15 @@ import { dateEditor } from '@/registry/components/shadcntable/editors/date-edito
 import { numberEditor } from '@/registry/components/shadcntable/editors/number-editor'
 import { selectEditor } from '@/registry/components/shadcntable/editors/select-editor'
 import { textEditor } from '@/registry/components/shadcntable/editors/text-editor'
-import { cellSelection } from '@/registry/components/shadcntable/features/cell-selection'
-import { editing } from '@/registry/components/shadcntable/features/editing'
 import { fullFeatures } from '@/registry/components/shadcntable/features/full'
+import { rangeEditing } from '@/registry/components/shadcntable/features/range-editing'
 import { booleanFilter } from '@/registry/components/shadcntable/filters/boolean-filter'
 import { dateRangeFilter } from '@/registry/components/shadcntable/filters/date-range-filter'
 import { multiSelectFilter } from '@/registry/components/shadcntable/filters/multi-select-filter'
 import { numberRangeFilter } from '@/registry/components/shadcntable/filters/number-range-filter'
 import { selectFilter } from '@/registry/components/shadcntable/filters/select-filter'
 import { textFilter } from '@/registry/components/shadcntable/filters/text-filter'
-import { cellEditingExtension } from '@/registry/components/shadcntable/grid/cell-editing'
-import { cellSelectionExtension } from '@/registry/components/shadcntable/grid/cell-selection'
-import { createGridPrimitive } from '@/registry/components/shadcntable/grid/primitive'
+import { rangeEditingGrid } from '@/registry/components/shadcntable/grid/range-editing'
 import {
   createDataTableColumnHelper,
   dataTableFeatures,
@@ -126,7 +125,7 @@ const cities: City[] = [
   },
 ]
 
-const features = dataTableFeatures(fullFeatures, cellSelection, editing)
+const features = dataTableFeatures(fullFeatures, rangeEditing)
 type Features = typeof features
 const helper = createDataTableColumnHelper<Features, City>()
 const onOrderChange = () => {}
@@ -198,7 +197,6 @@ const brokenStorage: ViewStorage = {
   save: () => Promise.reject(new Error('broken')),
 }
 
-const grid = createGridPrimitive(cellSelectionExtension, cellEditingExtension)
 let table: DataTableInstance<Features, City>
 
 interface CitiesProps extends TableStateProps {
@@ -215,6 +213,7 @@ function Cities({ view, ...states }: CitiesProps) {
     getRowId: ({ id }) => id,
     getRowCanExpand: () => true,
     onCellsChange: () => {},
+    collectCellChanges: true,
     initialState: { rowSelection: { 1: true } },
   })
   useLayoutEffect(() => {
@@ -223,6 +222,7 @@ function Cities({ view, ...states }: CitiesProps) {
   const renderDetail = () => 'Πληροφορίες'
   return (
     <DataTableLocaleProvider sections={sections}>
+      <DataTableBulkEdit table={instance} />
       <DataTableFullToolbar table={instance}>
         <DataTableDensity table={instance} />
         <DataTableExport table={instance} fileName='πόλεις' />
@@ -238,7 +238,7 @@ function Cities({ view, ...states }: CitiesProps) {
         {view === 'grid' ? (
           <DataGrid
             table={instance}
-            grid={grid}
+            grid={rangeEditingGrid}
             aria-label='Πόλεις'
             renderDetail={renderDetail}
             {...states}
@@ -254,6 +254,7 @@ function Cities({ view, ...states }: CitiesProps) {
           </DataTableCards>
         )}
       </DataTableContextMenu>
+      <DataTableStatusBar table={instance} />
       <DataTableBulkActions table={instance} />
       <DataTablePagination table={instance} />
     </DataTableLocaleProvider>
@@ -275,7 +276,12 @@ const SPOKEN = [
 function findEnglish() {
   const texts: string[] = []
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
-  while (walker.nextNode()) texts.push(walker.currentNode.textContent ?? '')
+  while (walker.nextNode()) {
+    const { parentElement, textContent } = walker.currentNode
+    // UI SDK keeps the value of a select in a form here. Nobody sees or hears it.
+    if (parentElement?.dataset.slot === 'select-form-input') continue
+    texts.push(textContent ?? '')
+  }
   for (const name of SPOKEN) {
     for (const element of document.querySelectorAll(`[${name}]`)) {
       texts.push(element.getAttribute(name) ?? '')
@@ -312,10 +318,10 @@ describe('another language', () => {
       expect(findEnglish()).toEqual([])
 
       // Everything that opens: headers, filters, menus, lists and the drawer.
-      const count = document.querySelectorAll('[aria-haspopup]').length
+      const count = document.querySelectorAll('[aria-haspopup]:not(:disabled)').length
       expect(count).toBeGreaterThan(view === 'cards' ? 8 : 20)
       for (let index = 0; index < count; index++) {
-        const trigger = document.querySelectorAll('[aria-haspopup]')[index]
+        const trigger = document.querySelectorAll('[aria-haspopup]:not(:disabled)')[index]
         await user.click(trigger)
         expect(trigger).toHaveAttribute('data-open')
         expect({ trigger: trigger.outerHTML, found: findEnglish() }).toMatchObject({
@@ -379,6 +385,42 @@ describe('another language', () => {
       expect(findEnglish()).toEqual([])
       await user.keyboard('{Escape}{Escape}')
     }
+  })
+
+  it('leaves no English after a paste, in the status bar and in the bulk edit', async () => {
+    const { user } = render(<Cities view='grid' />)
+    act(() => {
+      screen
+        .getAllByText('Αθήνα')
+        .at(-1)
+        ?.closest<HTMLElement>('[role=gridcell]')
+        ?.focus()
+      table.setCellSelection([
+        {
+          anchorRowId: '1',
+          anchorColumnId: 'region',
+          focusRowId: '2',
+          focusColumnId: 'isCapital',
+        },
+      ])
+    })
+    const paste = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+      clipboardData: { getData: () => 'ξ' },
+    })
+    await act(async () => {
+      document.activeElement?.dispatchEvent(paste)
+    })
+    expect(document.querySelectorAll('[data-slot=data-grid-message]')).toHaveLength(8)
+    act(() => {
+      void table.cellChanges.change([{ rowId: '2', columnId: 'people', value: 1000.5 }])
+    })
+    expect(document.querySelectorAll('[data-slot=data-grid-unsaved]')).toHaveLength(1)
+    expect(screen.getByText(/644\.453/)).toBeInTheDocument()
+    expect(findEnglish()).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: inGreek('Edit cells') }))
+    expect(screen.getByRole('textbox', { name: inGreek('Value') })).toBeVisible()
+    expect(findEnglish()).toEqual([])
   })
 
   it('writes numbers and dates as the page does', () => {

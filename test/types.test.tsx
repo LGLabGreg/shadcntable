@@ -6,6 +6,7 @@ import type { Product } from './harness'
 import { DataGrid } from '@/registry/components/shadcntable/data-grid'
 import { DataTable } from '@/registry/components/shadcntable/data-table'
 import { DataTableBulkActions } from '@/registry/components/shadcntable/data-table-bulk-actions'
+import { DataTableBulkEdit } from '@/registry/components/shadcntable/data-table-bulk-edit'
 import { DataTableCards } from '@/registry/components/shadcntable/data-table-cards'
 import { DataTableColumnFilter } from '@/registry/components/shadcntable/data-table-column-filter'
 import {
@@ -44,6 +45,7 @@ import type { createSelectionColumn } from '@/registry/components/shadcntable/da
 import { DataTableResizeHandle } from '@/registry/components/shadcntable/data-table-sizing'
 import { DataTableSortHeader } from '@/registry/components/shadcntable/data-table-sort-header'
 import { DataTableSortItems } from '@/registry/components/shadcntable/data-table-sort-items'
+import { DataTableStatusBar } from '@/registry/components/shadcntable/data-table-status-bar'
 import { DataTableTotals } from '@/registry/components/shadcntable/data-table-totals'
 import { DataTableViews } from '@/registry/components/shadcntable/data-table-views'
 import {
@@ -67,6 +69,7 @@ import {
   paginationLocale,
 } from '@/registry/components/shadcntable/features/pagination'
 import { pinning } from '@/registry/components/shadcntable/features/pinning'
+import { rangeEditing } from '@/registry/components/shadcntable/features/range-editing'
 import { rowPinning } from '@/registry/components/shadcntable/features/row-pinning'
 import { search } from '@/registry/components/shadcntable/features/search'
 import { selection } from '@/registry/components/shadcntable/features/selection'
@@ -80,6 +83,7 @@ import { textFilter } from '@/registry/components/shadcntable/filters/text-filte
 import { cellEditingGrid } from '@/registry/components/shadcntable/grid/cell-editing'
 import { cellSelectionGrid } from '@/registry/components/shadcntable/grid/cell-selection'
 import { createGridPrimitive } from '@/registry/components/shadcntable/grid/primitive'
+import { rangeEditingGrid } from '@/registry/components/shadcntable/grid/range-editing'
 import {
   createDataTableColumnHelper,
   dataTableFeatures,
@@ -94,6 +98,8 @@ import type {
   DataTableRow,
 } from '@/registry/components/shadcntable/lib/types'
 import { useCellHistory } from '@/registry/components/shadcntable/lib/use-cell-history'
+import { useUnsavedChanges } from '@/registry/components/shadcntable/lib/use-unsaved-changes'
+import { useCellClipboard } from '@/registry/components/shadcntable/use-cell-clipboard'
 
 // `pnpm typecheck` checks this file. The functions are never called: each
 // `@ts-expect-error` fails the check when the line under it has no type error.
@@ -509,6 +515,61 @@ describe('editing', () => {
     })
     // @ts-expect-error `options` is required
     expectTypeOf(() => selectEditor({})).toBeFunction()
+  })
+})
+
+describe('range editing', () => {
+  const withRanges = dataTableFeatures(rangeEditing)
+  const withCells = dataTableFeatures(cellSelection)
+  const withEditing = dataTableFeatures(editing)
+
+  it('needs the feature for the grid, the hooks and the bulk edit button', () => {
+    const show = (
+      full: DataTableInstance<typeof withRanges, Product>,
+      selecting: DataTableInstance<typeof withCells, Product>,
+      editable: DataTableInstance<typeof withEditing, Product>,
+    ) => [
+      <DataGrid key='a' table={full} grid={rangeEditingGrid} aria-label='A' />,
+      // @ts-expect-error the table has no `rangeEditing`
+      <DataGrid key='b' table={selecting} grid={rangeEditingGrid} aria-label='B' />,
+      // @ts-expect-error the table has no `rangeEditing`
+      <DataGrid key='c' table={editable} grid={rangeEditingGrid} aria-label='C' />,
+      <DataTableBulkEdit key='d' table={full} />,
+      // @ts-expect-error the table has no `rangeEditing`
+      <DataTableBulkEdit key='e' table={selecting} />,
+      () => useCellClipboard(full),
+      // @ts-expect-error the table has no `rangeEditing`
+      () => useCellClipboard(editable),
+    ]
+    expectTypeOf(show).toBeFunction()
+
+    type Options<TFeatures extends typeof withEditing> = UseDataTableOptions<
+      TFeatures,
+      Product
+    >
+    expectTypeOf<Options<typeof withRanges>>().toHaveProperty('onRowsPaste')
+    expectTypeOf<Options<typeof withEditing>>().not.toHaveProperty('onRowsPaste')
+  })
+
+  it('needs only cell selection for the status bar, and editing for unsaved changes', () => {
+    const show = (
+      selecting: DataTableInstance<typeof withCells, Product>,
+      editable: DataTableInstance<typeof withEditing, Product>,
+    ) => [
+      <DataTableStatusBar key='a' table={selecting} />,
+      // @ts-expect-error the table has no `cellSelection`
+      <DataTableStatusBar key='b' table={editable} />,
+      () => useUnsavedChanges(editable),
+      // @ts-expect-error the table has no `editing`
+      () => useUnsavedChanges(selecting),
+    ]
+    expectTypeOf(show).toBeFunction()
+    expectTypeOf<UseDataTableOptions<typeof withEditing, Product>>().toHaveProperty(
+      'collectCellChanges',
+    )
+    expectTypeOf<UseDataTableOptions<typeof withCells, Product>>().not.toHaveProperty(
+      'collectCellChanges',
+    )
   })
 })
 
