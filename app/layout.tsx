@@ -78,10 +78,17 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <a
+            href='#content'
+            className='sr-only z-60 rounded-md border bg-background px-4 py-2 focus:not-sr-only focus:fixed focus:start-4 focus:top-4'
+          >
+            Skip to content
+          </a>
           {children}
         </ThemeProvider>
         {IS_PRODUCTION && (
           <Script
+            strategy='lazyOnload'
             src='https://cloud.umami.is/script.js'
             data-website-id={process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID}
           />

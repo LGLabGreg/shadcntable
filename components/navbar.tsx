@@ -54,11 +54,11 @@ export const Navbar = ({ className }: { className?: string }) => {
     <header className={cn('bg-background sticky top-0 z-50 w-full', className)}>
       <div className='px-5 py-4'>
         {/* Desktop Menu */}
-        <nav className='hidden items-center justify-between lg:flex'>
+        <div className='hidden items-center justify-between lg:flex'>
           <div className='flex items-center gap-6'>
             <Logo />
             <div className='flex items-center'>
-              <NavigationMenu>
+              <NavigationMenu aria-label='Main'>
                 <NavigationMenuList>
                   {menu.map((item) => (
                     <MenuItem key={item.title} item={item} />
@@ -78,7 +78,7 @@ export const Navbar = ({ className }: { className?: string }) => {
             </Button>
             <ModeToggle />
           </div>
-        </nav>
+        </div>
 
         {/* Mobile Menu */}
         <div className='block lg:hidden'>

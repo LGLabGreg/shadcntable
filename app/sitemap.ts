@@ -4,6 +4,8 @@ import path from 'path'
 
 import { siteConfig } from '@/lib/config'
 
+export const dynamic = 'force-static'
+
 // Get all MDX files recursively from a directory
 function getMDXFiles(dir: string): string[] {
   const files: string[] = []

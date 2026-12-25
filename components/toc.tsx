@@ -88,7 +88,7 @@ export function DashboardTableOfContents({ items }: TocProps) {
   }
 
   return (
-    <div className='space-y-2'>
+    <nav aria-label='On this page' className='space-y-2'>
       <p className='font-medium text-sm'>On This Page</p>
       <ul className='m-0 list-none'>
         {items.map((item) => (
@@ -108,6 +108,6 @@ export function DashboardTableOfContents({ items }: TocProps) {
           </li>
         ))}
       </ul>
-    </div>
+    </nav>
   )
 }

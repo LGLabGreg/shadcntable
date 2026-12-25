@@ -10,7 +10,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
       <Navbar className='border-b' />
       <SidebarProvider defaultOpen>
         <AppSidebar />
-        <SidebarInset className='min-w-0'>
+        <SidebarInset id='content' tabIndex={-1} className='min-w-0 outline-none'>
           <SidebarTrigger className='mb-4 md:hidden' />
           {children}
         </SidebarInset>
