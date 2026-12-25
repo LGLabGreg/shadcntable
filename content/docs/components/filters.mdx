@@ -13,10 +13,11 @@ Each filter is an input and the function that matches rows. Open one from the bu
 
 ## Installation
 
-`data-table-filtering` brings the popover and the text filter. Add the others you need:
+`data-table-filtering` brings the popover and the text filter, and `data-table-column-header` the header that shows its button. Add the filters you need:
 
 ```bash
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-filtering.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-column-header.json
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-select-filter.json
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-number-range-filter.json
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-date-range-filter.json
@@ -29,6 +30,7 @@ Set `meta.filter` on a column, and show its button in the header. `DataTableFull
 
 ```tsx
 import { DataTableColumnFilter } from '@/components/shadcntable/data-table-column-filter'
+import { DataTableColumnHeader } from '@/components/shadcntable/data-table-column-header'
 import { filtering } from '@/components/shadcntable/features/filtering'
 import { booleanFilter } from '@/components/shadcntable/filters/boolean-filter'
 

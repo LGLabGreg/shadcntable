@@ -21,6 +21,13 @@ This demo has a pretend server that runs in your browser. Turn on "Fail requests
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-server.json
 ```
 
+The examples below also use the full toolbar, features and pagination, and the infinite scroll one uses `DataGrid`:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-grid.json
+```
+
 ## The request
 
 `useServerTable` takes your columns and returns two things: the `request`, and `getTableOptions`, which turns the response into options for `useDataTable`.
@@ -46,6 +53,7 @@ The request is plain JSON:
 
 - **`filters`** always have a `rule`. [Filters](/docs/components/filters#rules) lists the ones each filter has. A filter of your own without rules has `is`.
 - **Dates** are ISO strings in UTC. A range runs from the start of its first day to the end of its last day, where the person is. An open end is left out.
+- **Number ranges** are `[min, max]`. An open end is `null`, so `[null, 5]` means 5 or less.
 - **`page`** starts at 1. It goes back to 1 when the sort, filters, search or page size change.
 - **`search`** waits until people stop typing for 300 ms, and so do text and number filters.
 

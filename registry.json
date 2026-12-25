@@ -872,7 +872,7 @@
       "name": "data-table-full",
       "type": "registry:block",
       "title": "Data Table Full",
-      "description": "Every feature, with a ready-made column header and toolbar.",
+      "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection and data-table-server are separate.",
       "dependencies": [
         "@tanstack/react-table@^9.3.7",
         "@ui-sdk/core@0.1.0-beta.26",

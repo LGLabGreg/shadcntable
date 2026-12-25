@@ -16,7 +16,7 @@ Everything is copied into your project, so you can change any piece.
 
 ## 1. Install and define your columns
 
-This page uses `data-table-full`, which has every feature. To install only the ones you need, see [installation](/docs/getting-started/installation#pick-your-features).
+This page uses `data-table-full`, which has every `DataTable` feature. `data-table-grid`, `data-table-cell-selection` and `data-table-server` are separate items. To install only the ones you need, see [installation](/docs/getting-started/installation#pick-your-features).
 
 ```bash
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
@@ -54,7 +54,7 @@ const columns = columnHelper.columns([
 ])
 ```
 
-`DataTableFullHeader` takes its title from `meta.label`. It gives the column a menu to sort and hide it.
+`DataTableFullHeader` takes its title from `meta.label`. It gives the column a menu to sort, group, pin, move and hide it.
 
 ## 2. Render the table
 
@@ -104,7 +104,7 @@ columnHelper.accessor('role', {
 })
 ```
 
-The filters are `textFilter`, `selectFilter`, `multiSelectFilter`, `numberRangeFilter` and `dateRangeFilter`. You can also make your own. See [filters](/docs/components/data-table#filters).
+The filters are `textFilter`, `selectFilter`, `multiSelectFilter`, `numberRangeFilter`, `dateRangeFilter` and `booleanFilter`. You can also make your own. See [filters](/docs/components/data-table#filters).
 
 ## 4. Add row selection
 
