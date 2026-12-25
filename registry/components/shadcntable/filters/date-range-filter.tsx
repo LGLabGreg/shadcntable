@@ -92,11 +92,14 @@ export function DateRangeFilter({
   )
 }
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
 function toTimestamp(value: unknown): number {
   if (value instanceof Date) return value.getTime()
   if (typeof value === 'number') return value
-  if (typeof value === 'string' && value !== '') return new Date(value).getTime()
-  return Number.NaN
+  if (typeof value !== 'string' || value === '') return Number.NaN
+  // `Date` reads a day without a time in UTC, which can be another day here.
+  return (DAY.test(value) ? parseISO(value) : new Date(value)).getTime()
 }
 
 const isEmpty = (value: DateRangeFilterValue | undefined) => !value?.from && !value?.to

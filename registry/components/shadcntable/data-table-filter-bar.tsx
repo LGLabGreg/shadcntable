@@ -234,7 +234,10 @@ export function DataTableFilterBar<
           column={column}
           filter={filter}
           draft={draft?.id === column.id ? draft : undefined}
-          onDraftChange={setDraft}
+          onDraftChange={(next) =>
+            // The draft can be the chip of another column.
+            setDraft((last) => next ?? (last?.id === column.id ? undefined : last))
+          }
           onRemove={() => remove(column, index)}
         />
       ))}

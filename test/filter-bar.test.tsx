@@ -311,6 +311,23 @@ describe.each([
     await waitFor(() => expect(announced()).toContain('Name filter removed'))
   })
 
+  it('keeps a filter without a value while another one changes', async () => {
+    const { user } = render(
+      <Page
+        grid={grid}
+        initialState={{ columnFilters: [{ id: 'inStock', value: true }] }}
+      />,
+    )
+    await user.click(bar().getByRole('button', { name: 'Add filter' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Name' }))
+    await user.keyboard('{Escape}')
+    await user.click(bar().getByRole('button', { name: /^In stock ?Yes$/ }))
+    const popover = screen.getByRole('dialog', { name: 'Filter In stock' })
+    await user.click(within(popover).getByRole('button', { name: /^No/ }))
+    expect(table.state.columnFilters).toEqual([{ id: 'inStock', value: false }])
+    expect(bar().getByRole('button', { name: 'Remove Name filter' })).toBeInTheDocument()
+  })
+
   it('moves focus to the next filter after a removal, and clears all', async () => {
     const { user } = render(
       <Page

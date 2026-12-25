@@ -2,7 +2,7 @@
 
 import { filterFn_inNumberRange } from '@tanstack/react-table'
 import { pageLocale } from '@ui-sdk/core'
-import { useId } from 'react'
+import { type ComponentProps, useId, useState } from 'react'
 
 import { Input } from '@/components/ui/input'
 
@@ -24,6 +24,34 @@ export const numberRangeFilterLocale = createLocaleSection('numberRangeFilter', 
 
 const formatNumber = (value = 0) => value.toLocaleString(pageLocale())
 
+const parse = (text: string) => (text === '' ? undefined : Number(text))
+
+interface NumberInputProps extends Omit<
+  ComponentProps<typeof Input>,
+  'value' | 'onChange'
+> {
+  value: number | undefined
+  onChange: (value: number | undefined) => void
+}
+
+function NumberInput({ value, onChange, ...props }: NumberInputProps) {
+  // "1.0" is the number 1, but has to stay as it is on the way to "1.05".
+  const [text, setText] = useState('')
+  return (
+    <Input
+      type='number'
+      inputMode='decimal'
+      className='h-8'
+      value={parse(text) === value ? text : String(value ?? '')}
+      onChange={(event) => {
+        setText(event.target.value)
+        onChange(parse(event.target.value))
+      }}
+      {...props}
+    />
+  )
+}
+
 export function NumberRangeFilter({
   value,
   onChange,
@@ -39,33 +67,25 @@ export function NumberRangeFilter({
   const update = (next: NumberRangeFilterValue) =>
     change(next[0] === undefined && next[1] === undefined ? undefined : next)
 
-  const parse = (input: string) => (input === '' ? undefined : Number(input))
-
   return (
     <div className='space-y-2'>
       <div className='flex items-center gap-2'>
-        <Input
-          type='number'
-          inputMode='decimal'
+        <NumberInput
           placeholder={locale.min}
           aria-label={locale.minOf(columnTitle)}
           aria-describedby={hasRange ? rangeId : undefined}
-          value={min === undefined ? '' : String(min)}
-          onChange={(event) => update([parse(event.target.value), max])}
+          value={min}
+          onChange={(next) => update([next, max])}
           onBlur={apply}
-          className='h-8'
         />
         <span className='text-muted-foreground'>–</span>
-        <Input
-          type='number'
-          inputMode='decimal'
+        <NumberInput
           placeholder={locale.max}
           aria-label={locale.maxOf(columnTitle)}
           aria-describedby={hasRange ? rangeId : undefined}
-          value={max === undefined ? '' : String(max)}
-          onChange={(event) => update([min, parse(event.target.value)])}
+          value={max}
+          onChange={(next) => update([min, next])}
           onBlur={apply}
-          className='h-8'
         />
       </div>
       {hasRange && (
@@ -89,6 +109,10 @@ function NumberRangeFilterSummary({
   return `${formatNumber(min)} – ${formatNumber(max)}`
 }
 
+// The table swaps a reversed range itself. A server would find nothing.
+const sortRange = ([min, max]: NumberRangeFilterValue): NumberRangeFilterValue =>
+  min != null && max != null && min > max ? [max, min] : [min, max]
+
 /** Keeps rows between two numbers, both included. Either one can be left out. */
 export function numberRangeFilter(options?: FilterText) {
   return defineFilter(
@@ -97,6 +121,7 @@ export function numberRangeFilter(options?: FilterText) {
       component: NumberRangeFilter,
       summary: NumberRangeFilterSummary,
       rules: { between: filterFn_inNumberRange },
+      toRequest: sortRange,
     },
     options,
   )

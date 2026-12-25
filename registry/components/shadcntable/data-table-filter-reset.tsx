@@ -39,7 +39,17 @@ export function DataTableFilterReset<
       variant='ghost'
       size='sm'
       className='h-8'
-      onClick={() => {
+      onClick={(event) => {
+        // The button goes away, so focus moves to the control next to it.
+        const button = (event.target as HTMLElement).closest('button')
+        const controls = [
+          ...(button?.parentElement?.querySelectorAll<HTMLElement>(
+            'input:enabled, button:enabled',
+          ) ?? []),
+        ]
+        const index = controls.findIndex((control) => control === button)
+        const neighbour = controls[index + 1] ?? controls[index - 1]
+        neighbour?.focus()
         search.resetGlobalFilter?.(true)
         table.resetColumnFilters(true)
       }}

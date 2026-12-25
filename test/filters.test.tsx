@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type Product, TestTable, getRenderedNames, products } from './harness'
 
@@ -201,9 +201,50 @@ describe('number range filter', () => {
     await user.clear(max)
     await waitFor(() => expect(getRenderedNames()).toHaveLength(products.length))
   })
+
+  it.each(['1.05', '0.05', '-0.5', '10.50'])('keeps %s as it is typed', async (typed) => {
+    const { user } = render(<TestTable columns={columns} data={products} />)
+    const popover = await openFilter(user, 'Price')
+    for (const name of ['Min Price', 'Max Price']) {
+      const input = within(popover).getByRole('spinbutton', { name })
+      await user.type(input, typed)
+      expect(input).toHaveDisplayValue(typed)
+    }
+  })
 })
 
 describe('date range filter', () => {
+  describe('west of UTC', () => {
+    beforeEach(() => void vi.stubEnv('TZ', 'America/New_York'))
+    afterEach(() => void vi.unstubAllEnvs())
+
+    it.each([
+      ['between', ['2024-05-01']],
+      ['before', ['2024-04-30']],
+      ['after', ['2024-05-02']],
+    ])('reads a date without a time as a day here: %s', (rule, expected) => {
+      const day = new Date(2024, 4, 1)
+      expect(day.getTimezoneOffset()).toBe(240)
+      const helper = createDataTableColumnHelper<FullFeatures, { at: string }>()
+      const dayColumns = helper.columns([
+        helper.accessor('at', {
+          cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
+          meta: { filter: dateRangeFilter() },
+        }),
+      ])
+      render(
+        <TestTable
+          columns={dayColumns}
+          data={[{ at: '2024-04-30' }, { at: '2024-05-01' }, { at: '2024-05-02' }]}
+          initialState={{
+            columnFilters: [{ id: 'at', value: { rule, value: { from: day, to: day } } }],
+          }}
+        />,
+      )
+      expect(getRenderedNames()).toEqual(expected)
+    })
+  })
+
   it('includes whole days at both ends of the range', () => {
     render(
       <TestTable
@@ -386,6 +427,21 @@ describe('combined filters', () => {
 
     expect(getRenderedNames()).toHaveLength(products.length)
     expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'View' })).toHaveFocus()
+  })
+
+  it('keeps focus in the popover after its filter is cleared', async () => {
+    const { user } = render(
+      <TestTable
+        columns={columns}
+        data={products}
+        initialState={{ columnFilters: [{ id: 'price', value: [100, undefined] }] }}
+      />,
+    )
+    const popover = await openFilter(user, 'Price')
+    await user.click(within(popover).getByRole('button', { name: 'Clear filter' }))
+    expect(getRenderedNames()).toHaveLength(products.length)
+    expect(popover).toHaveFocus()
   })
 })
 
