@@ -11,6 +11,13 @@ import {
 } from '@/components/filter-demos'
 import { GridDemo } from '@/components/grid-demo'
 import { DetailDemo, GroupingDemo, TotalsDemo, TreeDemo } from '@/components/group-demos'
+import {
+  BulkActionsDemo,
+  CardsDemo,
+  ContextMenuDemo,
+  DensityDemo,
+  FilterDrawerDemo,
+} from '@/components/layout-demos'
 import Link from '@/components/link'
 import { CodeBlock } from '@/components/mdx/code-block'
 import { ComponentPreview } from '@/components/mdx/component-preview'
@@ -242,13 +249,18 @@ export function createMdxComponents() {
       <ComponentPreview {...props} />
     ),
     CellEditingDemo,
+    BulkActionsDemo,
+    CardsDemo,
     CellSelectionDemo,
     ColumnMemoryDemo,
     ColumnOrderDemo,
+    ContextMenuDemo,
+    DensityDemo,
     DetailDemo,
     ExportDemo,
     FilterBarDemo,
     FilterCountsDemo,
+    FilterDrawerDemo,
     FiltersDemo,
     FuzzySearchDemo,
     GridDemo,

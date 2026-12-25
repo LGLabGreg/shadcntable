@@ -1,0 +1,63 @@
+---
+title: Cards
+description: Rows as cards on a phone
+---
+
+## Overview
+
+A wide table is hard to read on a phone. `DataTableCards` shows each row as a card there, and your `DataTable` or `DataGrid` on wider screens.
+
+Make this window narrow to see the cards:
+
+<ComponentPreview>
+  <CardsDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-cards.json
+```
+
+## Usage
+
+Put it around the table, with the same `table`:
+
+```tsx
+import { DataTableCards } from '@/components/shadcntable/data-table-cards'
+
+return (
+  <DataTableCards table={table} aria-label='Invoices'>
+    <DataTable table={table} />
+  </DataTableCards>
+)
+```
+
+It needs no feature. Cards show below 768px. Set `breakpoint` to `'sm'` (640px) or `'lg'` (1024px) to change that.
+
+The server renders both and CSS hides one, so nothing moves when the page loads.
+
+## What is in a card
+
+The first column with data is the title. Buttons, checkboxes and other columns without data go next to it. Each other column gets a line with its `meta.label`, or its header if that is text.
+
+Cards show the same cells as the table, in the same order, and without the hidden columns. Sorting, filters, pages, selection, [groups](/docs/components/grouping), [row order](/docs/components/row-order) and [density](/docs/components/density) work too. For filters on a phone, add the [filter drawer](/docs/components/filter-drawer).
+
+`isLoading`, `isFetching`, `emptyState`, `error`, `onRetry`, `infiniteScroll`, `onRowClick` and `renderDetail` are the same as on `DataTable`. Pass them to both:
+
+```tsx
+const shared = { isLoading, error, onRetry }
+
+return (
+  <DataTableCards table={table} {...shared}>
+    <DataTable table={table} {...shared} />
+  </DataTableCards>
+)
+```
+
+## What cards don't do
+
+- There are no headers, so sorting and selecting all rows need a control of your own.
+- Cells can't be selected, merged or edited.
+- Pinned rows come first or last, but scroll with the rest. Footers don't show.
+- Every row of the page is a card. Use pages or infinite scroll for long tables.

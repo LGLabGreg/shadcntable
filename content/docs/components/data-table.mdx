@@ -25,6 +25,9 @@ shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the 
 | `DataTableColumnMoveHandle`, `DataTableMoveItems`    | `data-table-column-order.tsx`     | `data-table-column-order`        |
 | `createRowOrderColumn`, `DataTableRowMoveItems`      | `data-table-row-order.tsx`        | `data-table-row-order`           |
 | `DataTableRowPinItems`                               | `data-table-row-pinning.tsx`      | `data-table-row-pinning`         |
+| `DataTableDensity`, `DataTableDensityItems`          | `data-table-density.tsx`          | `data-table-density`             |
+| `DataTableContextMenu`                               | `data-table-context-menu.tsx`     | `data-table-context-menu`        |
+| `DataTableCards`                                     | `data-table-cards.tsx`            | `data-table-cards`               |
 | `cellSelectionGrid`                                  | `grid/cell-selection.ts`          | `data-table-cell-selection`      |
 | `cellEditingGrid`                                    | `grid/cell-editing.tsx`           | `data-table-editing`             |
 | `DataTableExpandCell`, `createExpandColumn`          | `data-table-expanding.tsx`        | `data-table-expanding`           |
@@ -33,10 +36,12 @@ shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the 
 | `DataTableGroupItems`                                | `data-table-grouping.tsx`         | `data-table-grouping`            |
 | `DataTablePagination`                                | `data-table-pagination.tsx`       | `data-table-pagination`          |
 | `createSelectionColumn`                              | `data-table-selection-column.tsx` | `data-table-selection`           |
+| `DataTableBulkActions`                               | `data-table-bulk-actions.tsx`     | `data-table-bulk-actions`        |
 | `DataTableSearch`                                    | `data-table-search.tsx`           | `data-table-search`              |
 | `DataTableColumnFilter`, `DataTableFilterInput`      | `data-table-column-filter.tsx`    | `data-table-filtering`           |
 | `DataTableFilterReset`                               | `data-table-filter-reset.tsx`     | `data-table-filtering`           |
 | `DataTableFilterBar`                                 | `data-table-filter-bar.tsx`       | `data-table-filter-bar`          |
+| `DataTableFilterDrawer`                              | `data-table-filter-drawer.tsx`    | `data-table-filter-drawer`       |
 | `textFilter`                                         | `filters/text-filter.tsx`         | `data-table-filtering`           |
 | `selectFilter`                                       | `filters/select-filter.tsx`       | `data-table-select-filter`       |
 | `multiSelectFilter`                                  | `filters/multi-select-filter.tsx` | `data-table-select-filter`       |
@@ -130,7 +135,7 @@ const features = dataTableFeatures(sorting, { sortFns: { byLength } })
 
 ### State
 
-Each piece of state (`sorting`, `columnFilters`, `globalFilter`, `pagination`, `rowSelection`, `columnVisibility`, `columnSizing`, `columnPinning`, `columnOrder`, `rowPinning`, `grouping`, `expanded`, `cellSelection`) comes with its feature and has one owner:
+Each piece of state (`sorting`, `columnFilters`, `globalFilter`, `pagination`, `rowSelection`, `columnVisibility`, `columnSizing`, `columnPinning`, `columnOrder`, `rowPinning`, `grouping`, `expanded`, `density`, `cellSelection`) comes with its feature and has one owner:
 
 - **The table.** This is the default. Read state from `table.state` and change it with methods such as `table.setSorting` or `column.toggleVisibility`.
 - **The table, with a starting value.** Pass `initialState`, for example `{ pagination: { pageIndex: 0, pageSize: 25 } }`.
@@ -324,6 +329,18 @@ export function FrenchUsersTable({ users }: { users: User[] }) {
 ```
 
 The strings of a feature are next to it, in `features`. The table's own are in `tableLocale` in `lib/locale.ts`, and a filter's are in its file.
+
+Numbers and dates that the table writes itself, such as page numbers and the days of a filter, follow the `lang` of your page:
+
+```tsx
+<html lang='fr'>
+```
+
+The server can't read `lang`, so numbers and dates are in English until the page has loaded. A string with a number in it, such as `rowsSelected` above, gets the number and formats it itself. The values in your cells are yours to format.
+
+### Right to left
+
+Set `dir='rtl'` on your page, or around the table. The arrow keys, pinned columns, resizing and drags follow it. The header menus say "Pin to start" and "Move toward end", which fit both directions.
 
 ## Server-side data
 

@@ -1,0 +1,69 @@
+---
+title: Density
+description: Compact, normal or roomy rows
+---
+
+## Overview
+
+Density changes the height of the rows. It works in `DataTable` and `DataGrid`.
+
+Change it with the button:
+
+<ComponentPreview>
+  <DensityDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-density.json
+```
+
+## Usage
+
+Add the feature, and put the button in your toolbar:
+
+```tsx
+import { DataTableDensity } from '@/components/shadcntable/data-table-density'
+import { density } from '@/components/shadcntable/features/density'
+
+const features = dataTableFeatures(density)
+
+return (
+  <>
+    <DataTableDensity table={table} />
+    <DataTable table={table} />
+  </>
+)
+```
+
+`DataTableFullToolbar` already has the choice in its View menu. For another menu, use `DataTableDensityItems`.
+
+## Without a button
+
+Start with a height, or change it from code:
+
+```tsx
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  initialState: { density: 'compact' },
+})
+
+table.setDensity('roomy')
+```
+
+It is `'compact'`, `'normal'` or `'roomy'`. To keep it yourself, pass `state: { density }` and `onDensityChange`.
+
+## What it does
+
+| Height    | Space above and below | Row in a `DataGrid` with virtual rows |
+| --------- | --------------------- | ------------------------------------- |
+| `compact` | 4px                   | 8px lower than `rowHeight`            |
+| `normal`  | 8px, as in shadcn     | `rowHeight`, which is 40px            |
+| `roomy`   | 16px                  | 12px higher than `rowHeight`          |
+
+In a `DataGrid`, the first row in view stays there when the height changes. A row is never lower than what is in it, so a tall button keeps compact rows higher. In virtual rows, give the grid a `rowHeight` that fits your content.
+
+[Saved views](/docs/components/saved-views) include the density.
