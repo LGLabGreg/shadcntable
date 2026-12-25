@@ -14,7 +14,7 @@ const SKILL_URL =
 const SECTIONS = {
   'getting-started': 'Getting started',
   components: 'Components',
-  examples: 'Examples',
+  guides: 'Guides',
 }
 
 const CODE_BLOCK = /(^```[\s\S]*?^```$)/m

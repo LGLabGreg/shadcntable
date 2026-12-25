@@ -33,6 +33,7 @@ import { DataGrid } from '@/components/shadcntable/data-grid'
 import { textEditor } from '@/components/shadcntable/editors/text-editor'
 import { editing } from '@/components/shadcntable/features/editing'
 import { cellEditingGrid } from '@/components/shadcntable/grid/cell-editing'
+import { type CellChange } from '@/components/shadcntable/lib/cell-changes'
 
 const features = dataTableFeatures(editing)
 
@@ -42,6 +43,16 @@ const columns = columnHelper.columns([
     meta: { label: 'City', editor: textEditor() },
   }),
 ])
+
+/** Puts the changes in the rows. One edit can change several cells of a row. */
+function applyChanges(rows: Trip[], changes: CellChange[]): Trip[] {
+  return rows.map((row) => {
+    const own = changes.filter(({ rowId }) => rowId === row.id)
+    if (own.length === 0) return row
+    const values = own.map(({ columnId, value }) => [columnId, value])
+    return { ...row, ...Object.fromEntries(values) }
+  })
+}
 
 const table = useDataTable({
   features,
@@ -58,6 +69,8 @@ return <DataGrid table={table} grid={cellEditingGrid} aria-label='Trips' />
 ```
 
 Your app keeps the data. Give rows an id with `getRowId`, and set `meta.label`, which screen readers hear as the name of the field.
+
+`saveTrips` is yours: it sends the changes to your server. Each change is `{ rowId, columnId, value, previousValue }`.
 
 Column headers, groups and totals can't be edited. A change to a merged cell changes every row it covers.
 
@@ -158,7 +171,7 @@ The table sorts, filters and adds up the values in your data, so a row moves aft
 
 ## With server data
 
-With [`useServerTable`](/docs/examples/server-side), save the changes and load the page again before the promise ends:
+With [`useServerTable`](/docs/guides/server-mode), save the changes and load the page again before the promise ends:
 
 ```tsx
 const table = useDataTable({

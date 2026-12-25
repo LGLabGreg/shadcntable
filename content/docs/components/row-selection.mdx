@@ -1,0 +1,62 @@
+---
+title: Row Selection
+description: Select rows with checkboxes
+---
+
+## Overview
+
+A checkbox column selects rows. The checkbox in the header selects all rows of the page.
+
+<ComponentPreview>
+  <RowSelectionDemo />
+</ComponentPreview>
+
+A click with <kbd>Shift</kbd> on a checkbox, or <kbd>Shift</kbd> + <kbd>Space</kbd>, does the same to every row between the last one you changed and this one. It skips rows that can't be selected.
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-selection.json
+```
+
+`data-table-full` has it too.
+
+## Usage
+
+Add the feature, and make the checkboxes your first column:
+
+```tsx
+import { createSelectionColumn } from '@/components/shadcntable/data-table-selection-column'
+import { selection } from '@/components/shadcntable/features/selection'
+
+const features = dataTableFeatures(selection)
+const columnHelper = createDataTableColumnHelper<typeof features, User>()
+
+const columns = columnHelper.columns([
+  createSelectionColumn<typeof features, User>(),
+  columnHelper.accessor('name', { header: 'Name' }),
+])
+
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  getRowId: (user) => user.id,
+})
+
+const selectedUsers = table.getSelectedRowModel().rows.map((row) => row.original)
+```
+
+For a bar with buttons for the selected rows, add [bulk actions](/docs/components/bulk-actions).
+
+## Rows that can't be selected
+
+```tsx
+enableRowSelection: (row) => row.original.status === 'active'
+```
+
+## What stays selected
+
+Rows stay selected while people change page, sort or filter. This needs `getRowId`: without it a row's id is its position, so new data from your server would select other rows.
+
+With [server mode](/docs/guides/server-mode), `getSelectedRowModel` has only the rows that are loaded. `Object.keys(table.store.get().rowSelection)` has the ids of all of them.

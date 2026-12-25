@@ -17,7 +17,14 @@ pnpm dlx shadcn@latest init --base ui-sdk
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
 ```
 
-That installs every `DataTable` feature. The grid, cell selection, editing, server data, links, views, column memory and export are separate. To install only the ones you need, start with `data-table.json` and see the [installation guide](https://shadcntable.com/docs/getting-started/installation).
+`init` asks which look you want. In a script, or when a coding agent runs it, choose one:
+
+```bash
+npx shadcn@latest init --base ui-sdk --preset vega --yes
+npx shadcn@latest add --yes https://shadcntable.com/r/data-table-full.json
+```
+
+That installs every `DataTable` feature. The grid, cell selection, editing, pivot tables, server data, links, views, column memory, export, the filter drawer, cards, menus for rows and cells, bulk actions and the agent are separate. To install only the ones you need, start with `data-table.json` and see the [installation guide](https://shadcntable.com/docs/getting-started/installation).
 
 ## Coding agents
 

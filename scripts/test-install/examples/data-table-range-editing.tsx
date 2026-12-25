@@ -68,8 +68,9 @@ export function Example() {
     onCellsChange: (changes) =>
       setData((rows) =>
         rows.map((row) => {
-          const change = changes.find(({ rowId }) => rowId === row.id)
-          return change ? { ...row, [change.columnId]: change.value } : row
+          const own = changes.filter(({ rowId }) => rowId === row.id)
+          const values = own.map(({ columnId, value }) => [columnId, value])
+          return own.length > 0 ? { ...row, ...Object.fromEntries(values) } : row
         }),
       ),
     onRowsPaste: (rows) =>

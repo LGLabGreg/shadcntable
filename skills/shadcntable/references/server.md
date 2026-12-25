@@ -176,7 +176,7 @@ return (
 
 `useServerTable({ columns, paging: 'cursor' })` has a `cursor` in the request (`null` first) in place of `page`, typed `ServerCursorRequest`. Return `nextCursor` from the server, and pass `false`, or `query.isPlaceholderData`, as the second argument of `getTableOptions`.
 
-For infinite scroll, pass `infiniteScroll={{ hasMore, isLoading, error, onLoadMore }}` to `DataTable` or `DataGrid`, give it a height, and leave out `DataTablePagination`. The full example is in `https://shadcntable.com/docs/examples/server-side.md`.
+For infinite scroll, pass `infiniteScroll={{ hasMore, isLoading, error, onLoadMore }}` to `DataTable` or `DataGrid`, give it a height, and leave out `DataTablePagination`. The full example is in `https://shadcntable.com/docs/guides/server-mode.md`.
 
 ## On the server
 

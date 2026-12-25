@@ -1,0 +1,106 @@
+---
+title: Moving from 0.3
+description: What changed since shadcntable 0.3, and how to change your tables
+---
+
+## Overview
+
+In 0.3, one `DataTable` component had everything in its props. Now `useDataTable` makes the table, and each part of it is a component you place yourself. The files are different, so you install them again and change each table.
+
+This is a table with every feature today:
+
+<ComponentPreview>
+  <TableDemo />
+</ComponentPreview>
+
+A coding agent can do most of this for you. [Give it the skill](/docs/getting-started/coding-agents) and ask it to move your tables from 0.3.
+
+## 1. Move to the UI SDK base
+
+shadcntable now needs the UI SDK versions of the shadcn components. Look at `style` in your `components.json`. If it starts with `ui-sdk-`, skip this step.
+
+Commit your work first, because this **overwrites `components/ui`**:
+
+```bash
+echo y | npx shadcn@latest init --base ui-sdk --preset vega --force --reinstall
+```
+
+For `--preset`, take the look you have: `vega` when `style` is `radix-vega`. Then look at the diff for changes of your own, and run your type check. Code that uses props of the old base, such as `asChild`, has to change.
+
+## 2. Install the new files
+
+Save the changes you made in `components/shadcntable`, delete the folder, and install everything:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
+```
+
+## 3. Change each table
+
+Before:
+
+```tsx
+<DataTable columns={columns} data={users} pagination={{ pageSize: 25 }} />
+```
+
+After:
+
+```tsx
+const table = useDataTable({
+  features: fullFeatures,
+  columns,
+  data: users,
+  getRowId: (user) => user.id,
+  initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
+})
+
+return (
+  <div className='space-y-4'>
+    <DataTableFullToolbar table={table} />
+    <DataTable table={table} />
+    <DataTablePagination table={table} />
+  </div>
+)
+```
+
+The [quick start](/docs/getting-started/quick-start) has the imports and the columns.
+
+### Props
+
+| 0.3                                                                | Now                                                                                                                                                   |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<DataTable columns={columns} data={data} />`                      | `useDataTable({ features: fullFeatures, columns, data })`, then `<DataTable table={table} />`                                                         |
+| `ColumnDef<User>[]`                                                | `createDataTableColumnHelper<FullFeatures, User>()` and `columnHelper.columns([…])`                                                                   |
+| `<DataTableColumnHeader column={column} title='Name' />`           | `<DataTableFullHeader column={column} />` and `meta.label: 'Name'`                                                                                    |
+| The toolbar, on by default                                         | `<DataTableFullToolbar table={table} />` above the table                                                                                              |
+| `toolbar={{ search: false, viewOptions: false }}`                  | `showSearch={false}` and `showViewOptions={false}` on it                                                                                              |
+| The pagination, on by default                                      | `<DataTablePagination table={table} />` below the table                                                                                               |
+| `pagination={{ enabled: false }}`                                  | Leave it out, and [pick single features](/docs/getting-started/installation#pick-your-features) without `pagination`. `fullFeatures` always has pages |
+| `pagination.pageSize`                                              | `initialState: { pagination: { pageIndex: 0, pageSize: 25 } }`                                                                                        |
+| `pagination.pageSizeOptions`                                       | `pageSizeOptions` on `DataTablePagination`                                                                                                            |
+| `pagination.manual`, `pageIndex`, `rowCount`, `onPaginationChange` | `useServerTable`, see [server mode](/docs/guides/server-mode)                                                                                         |
+| `rowSelection={{ … }}`                                             | `createSelectionColumn<FullFeatures, User>()` as the first column                                                                                     |
+| `rowSelection.enableRowSelection`                                  | The `enableRowSelection` option of `useDataTable`                                                                                                     |
+| `rowSelection.onRowSelectionChange(rows)`                          | Read `table.getSelectedRowModel().rows`, with `row.original`                                                                                          |
+| `onRowClick={(user) => …}`                                         | `onRowClick={(row) => …}`, with `row.original`                                                                                                        |
+| `locale={{ … }}`                                                   | `DataTableLocaleProvider` with `sections`                                                                                                             |
+| `isLoading`, `isFetching`, `emptyState`                            | The same                                                                                                                                              |
+
+### Filters
+
+Filters moved from `meta.filterConfig` to `meta.filter`:
+
+| `filterConfig.variant`      | Now                                                       |
+| --------------------------- | --------------------------------------------------------- |
+| `'text'`                    | `textFilter({ title, placeholder, debounceMs })`          |
+| `'select'`                  | `selectFilter({ title, options })`                        |
+| `'multi-select'`            | `multiSelectFilter({ title, options })`                   |
+| `'number-range'`            | `numberRangeFilter({ title })`                            |
+| `'date-range'`              | `dateRangeFilter({ title })`                              |
+| `'custom'` with `component` | [`defineFilter`](/docs/components/filters#custom-filters) |
+
+Text filters now always ignore case.
+
+## 4. Check it
+
+Run your type check. Most of what is left from 0.3 shows up there. Then open each table and try the sort, the filters and the pages.

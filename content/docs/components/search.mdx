@@ -1,0 +1,55 @@
+---
+title: Search
+description: One search input for every column
+---
+
+## Overview
+
+Search keeps the rows that have the text in any of their columns. It ignores case.
+
+<ComponentPreview>
+  <SearchDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-search.json
+```
+
+`data-table-full` has it too.
+
+## Usage
+
+Add the feature, and put the input above your table:
+
+```tsx
+import { DataTable } from '@/components/shadcntable/data-table'
+import { DataTableSearch } from '@/components/shadcntable/data-table-search'
+import { search } from '@/components/shadcntable/features/search'
+
+const features = dataTableFeatures(search)
+
+export function BooksTable({ books }: { books: Book[] }) {
+  const table = useDataTable({ features, columns, data: books })
+
+  return (
+    <div className='space-y-4'>
+      <DataTableSearch table={table} />
+      <DataTable table={table} />
+    </div>
+  )
+}
+```
+
+`DataTableFullToolbar` already has the input. For search that forgives typing mistakes, see [fuzzy search](/docs/components/fuzzy-search).
+
+## Which columns it searches
+
+It searches the values of your data, not the text that a `cell` renderer shows. By default it takes the columns whose first value is text or a number. Change that for a column with `enableGlobalFilter`, which is `true` or `false`:
+
+```tsx
+columnHelper.accessor('internalCode', { enableGlobalFilter: false })
+```
+
+Hidden columns are searched too.

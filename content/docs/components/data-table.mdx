@@ -5,7 +5,13 @@ description: Reference for the data table hook, components, column options and f
 
 ## Overview
 
-shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the UI SDK base of [shadcn/ui](https://ui.shadcn.com). The hook owns the table state. Each component takes the table instance, so you can place, restyle or replace them one by one.
+shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the UI SDK base of [shadcn/ui](https://ui.shadcn.com). The hook owns the table state. Each component takes the table instance, so you can place, restyle or replace them one by one. This table has every `DataTable` feature:
+
+<ComponentPreview>
+  <TableDemo />
+</ComponentPreview>
+
+## Exports
 
 | Export                                               | File                              | Item                             |
 | ---------------------------------------------------- | --------------------------------- | -------------------------------- |
@@ -62,6 +68,12 @@ shadcntable is built on [TanStack Table v9](https://tanstack.com/table) and the 
 
 ```bash
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
+```
+
+That is every `DataTable` feature. The table alone is:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table.json
 ```
 
 To install only some features, see [installation](/docs/getting-started/installation#pick-your-features).
@@ -209,7 +221,11 @@ The header shows only the controls a column supports. Turn them off per column w
 
 ## DataTableColumnHeader
 
-Use `DataTableColumnHeader` to build a header from the features you installed. Its children are the menu items:
+Use `DataTableColumnHeader` to build a header from the features you installed. Its children are the menu items. `data-table-full` has it, or install it alone:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-column-header.json
+```
 
 ```tsx
 export function ColumnHeader<TData extends RowData, TValue extends CellData>({
@@ -255,32 +271,6 @@ meta: { label: 'Status', filter: selectFilter({ title: 'Status', options }) }
 ```
 
 See [filters](/docs/components/filters) for all of them and how to make your own, and the [filter bar](/docs/components/filter-bar) for a list of the active ones.
-
-## Sorting by several columns
-
-Once a column is sorted, the menu of the others has **Add to sort**, which sorts equal rows by that column too. Each sorted header then shows its place. A click with <kbd>Shift</kbd> on a `DataTableSortHeader` does the same.
-
-Set `enableMultiSort` to `false` to allow only one column, or `maxMultiSortColCount` to limit how many.
-
-## Row selection
-
-Add `createSelectionColumn<FullFeatures, TData>()` as the first column. It adds a checkbox for each row and a "select all" checkbox for the current page in the header.
-
-```tsx
-const table = useDataTable({
-  features: fullFeatures,
-  columns,
-  data,
-  getRowId: (user) => user.id,
-  enableRowSelection: (row) => row.original.status === 'active',
-})
-
-const selectedUsers = table.getSelectedRowModel().rows.map((row) => row.original)
-```
-
-A click with <kbd>Shift</kbd> on a checkbox, or <kbd>Shift</kbd> + <kbd>Space</kbd>, does the same to every row between the last one you changed and this one. It skips rows that can't be selected.
-
-Rows stay selected while people change page, sort or filter. This needs `getRowId`: without it a row's id is its position, so new data from your server would select other rows. With server-side data, `getSelectedRowModel` has only the rows that are loaded. `Object.keys(table.store.get().rowSelection)` has the ids of all of them.
 
 ## Row clicks
 
@@ -350,4 +340,4 @@ Set `dir='rtl'` on your page, or around the table. The arrow keys, pinned column
 
 ## Server-side data
 
-`useServerTable` turns the sort, filters, search and page into one request for your server. It also works with cursors and infinite scroll. See [server-side data](/docs/examples/server-side).
+`useServerTable` turns the sort, filters, search and page into one request for your server. It also works with cursors and infinite scroll. See [server mode](/docs/guides/server-mode).

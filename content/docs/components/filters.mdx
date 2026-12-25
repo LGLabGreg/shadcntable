@@ -62,6 +62,24 @@ A `filterFn` you set on the column yourself takes precedence over the filter's o
 
 Text ignores case. Both ends of a range are included, with whole days for dates, and a missing end leaves that side open. An array value, such as tags, matches `multiSelectFilter` when one of its items is selected.
 
+### Calendars in Next.js
+
+`dateRangeFilter` and `dateEditor` open a calendar, which starts at today's date. In a popup that is fine. `LocaleCalendar` from `lib/calendar.tsx` is that calendar for your own forms. If you show it straight on a page that Next.js prerenders with `cacheComponents`, put it in `Suspense`. Otherwise the build stops, because today's date is only known when someone opens the page:
+
+```tsx
+import { Suspense } from 'react'
+
+import { LocaleCalendar } from '@/components/shadcntable/lib/calendar'
+
+export function DeliveryDate() {
+  return (
+    <Suspense fallback={<div className='h-72 w-64' />}>
+      <LocaleCalendar mode='single' />
+    </Suspense>
+  )
+}
+```
+
 ## Rules
 
 Some filters can match in more than one way. The first rule is the default. People choose another one in the [filter bar](/docs/components/filter-bar).
@@ -86,7 +104,7 @@ initialState: {
 }
 ```
 
-If your server filters, [`useServerTable`](/docs/examples/server-side) sends each filter with its rule. In your own code, read both forms with `readFilterValue(value, column.columnDef.meta?.filter?.rules)` from `lib/filter.ts`.
+If your server filters, [`useServerTable`](/docs/guides/server-mode) sends each filter with its rule. In your own code, read both forms with `readFilterValue(value, column.columnDef.meta?.filter?.rules)` from `lib/filter.ts`.
 
 ## Custom filters
 

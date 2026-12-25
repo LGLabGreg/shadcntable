@@ -1,0 +1,52 @@
+---
+title: Column Visibility
+description: Let people hide columns and show them again
+---
+
+## Overview
+
+Hide a column from its header menu, and bring it back with the **View** button.
+
+<ComponentPreview>
+  <VisibilityDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-visibility.json
+```
+
+`data-table-full` has it too.
+
+## Usage
+
+Add the feature, and put the button in your toolbar:
+
+```tsx
+import { DataTableToolbar } from '@/components/shadcntable/data-table-toolbar'
+import { DataTableViewOptions } from '@/components/shadcntable/data-table-visibility'
+import { visibility } from '@/components/shadcntable/features/visibility'
+
+const features = dataTableFeatures(visibility)
+
+return (
+  <div className='space-y-4'>
+    <DataTableToolbar className='justify-end'>
+      <DataTableViewOptions table={table} />
+    </DataTableToolbar>
+    <DataTable table={table} />
+  </div>
+)
+```
+
+The menu shows the `meta.label` of each column. `DataTableFullToolbar` already has the button.
+
+To hide a column from its header, put `DataTableHideItem` in a [`DataTableColumnHeader`](/docs/components/data-table#datatablecolumnheader).
+
+## Options
+
+- `enableHiding: false` on a column keeps it in view.
+- `initialState: { columnVisibility: { year: false } }` starts with a column hidden.
+
+To remember the choice on the device of each person, add [column memory](/docs/components/column-memory).
