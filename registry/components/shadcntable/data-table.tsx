@@ -60,6 +60,26 @@ function getAriaSort(column: object) {
   return sorted ? ARIA_SORT[sorted] : undefined
 }
 
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]'
+
+/**
+ * Lets the arrow keys scroll a table with nothing in it to focus. Chrome and Firefox
+ * do that themselves, but Safari doesn't.
+ */
+function makeScrollable(table: HTMLTableElement | null) {
+  const container = table?.parentElement
+  if (!table || !container) return undefined
+  const observer = new ResizeObserver(() => {
+    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = container
+    const canScroll = scrollWidth > clientWidth || scrollHeight > clientHeight
+    if (canScroll && !table.querySelector(FOCUSABLE)) container.tabIndex = 0
+    else container.removeAttribute('tabindex')
+  })
+  observer.observe(container)
+  observer.observe(table)
+  return () => observer.disconnect()
+}
+
 export interface DataTableProps<TFeatures extends TableFeatures, TData extends RowData>
   extends ComponentProps<'div'>, TableStateProps {
   table: DataTableInstance<TFeatures, TData>
@@ -209,7 +229,7 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
     <div
       data-slot='data-table'
       className={cn(
-        'relative overflow-hidden rounded-md border',
+        'relative overflow-hidden rounded-md border *:data-[slot=table-container]:-outline-offset-2',
         // Sticky cells are solid, so the rest has to match them.
         isSeparate && 'isolate bg-background',
         layout &&
@@ -235,6 +255,8 @@ export function DataTable<TFeatures extends TableFeatures, TData extends RowData
         <RefreshError error={error} onRetry={onRetry} />
       )}
       <Table
+        // With a header that sticks to the page, the table doesn't scroll itself.
+        ref={stickyHeader === 'page' ? undefined : makeScrollable}
         aria-rowcount={
           rowTotal === undefined || rowTotal === -1
             ? rowTotal
