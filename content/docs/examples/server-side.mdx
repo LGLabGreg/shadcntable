@@ -163,8 +163,9 @@ const [answered, setAnswered] = useState<{
   request: ServerPageRequest
   failed: boolean
 }>()
+const [attempt, setAttempt] = useState(0)
 
-const load = useCallback(() => {
+useEffect(() => {
   let isCurrent = true
   fetchUsers(request).then(
     (users) => {
@@ -177,14 +178,13 @@ const load = useCallback(() => {
   return () => {
     isCurrent = false
   }
-}, [request])
-useEffect(load, [load])
+}, [request, attempt])
 
 const isFetching = answered?.request !== request
 const failed = !isFetching && answered.failed
 ```
 
-`isCurrent` drops an answer that arrives after a newer request. The table then gets:
+`isCurrent` drops an answer that arrives after a newer request, and a retry changes `attempt` to ask again. The table then gets:
 
 ```tsx
 <DataTable
@@ -194,7 +194,7 @@ const failed = !isFetching && answered.failed
   error={failed}
   onRetry={() => {
     setAnswered(undefined)
-    load()
+    setAttempt((count) => count + 1)
   }}
 />
 ```
