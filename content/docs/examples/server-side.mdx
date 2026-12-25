@@ -82,6 +82,8 @@ useServerTable({
 
 Keep `columns` outside your component.
 
+To keep the sort, filters, search and page in the URL, pass the result of [`useTableUrlState`](/docs/components/shareable-links#with-a-server).
+
 ## With TanStack Query
 
 ```tsx
@@ -543,3 +545,4 @@ The table sees only the rows it has. The server has to do the rest:
 - **Select all.** The checkbox in the header selects the rows that are loaded. Rows stay selected on other pages, if you set `getRowId`. `getSelectedRowModel` has only the loaded ones, and `Object.keys(table.store.get().rowSelection)` has the ids of all of them.
 - **Totals and groups.** They add up and group the loaded rows. Put [totals from your server](/docs/components/totals#trees-and-server-data) in the `footer` instead.
 - **Copying cells.** A selected column copies the loaded rows.
+- **Export.** The menu can save the loaded page, or [get all rows from your server](/docs/components/export#rows-from-a-server).

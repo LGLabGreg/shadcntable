@@ -1,0 +1,111 @@
+---
+title: Shareable links
+description: Keep the filters, sorting, search and page of a table in the URL
+---
+
+## Overview
+
+Filter, sort or search the table and look at the address bar. Copy the link, and it opens the same view.
+
+<ComponentPreview>
+  <LinksDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-url-state.json
+```
+
+It is the only item that installs [nuqs](https://nuqs.dev), which reads and writes the URL.
+
+nuqs needs an adapter for your framework, once around your app. In the Next.js app router:
+
+```tsx
+// app/layout.tsx
+import { NuqsAdapter } from 'nuqs/adapters/next/app'
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang='en'>
+      <body>
+        <NuqsAdapter>{children}</NuqsAdapter>
+      </body>
+    </html>
+  )
+}
+```
+
+A static page can't know the URL while it is built, so put the table in `<Suspense>`. This also works with `output: 'export'`:
+
+```tsx
+<Suspense fallback={<p>Loading…</p>}>
+  <UsersTable />
+</Suspense>
+```
+
+In a Vite app without a router, import the adapter from `nuqs/adapters/react`. nuqs has [one for each router](https://nuqs.dev/docs/adapters).
+
+## Usage
+
+Pass your columns to `useTableUrlState`, and spread the result into `useDataTable`:
+
+```tsx
+import { useTableUrlState } from '@/components/shadcntable/use-table-url-state'
+
+const url = useTableUrlState({ columns })
+const table = useDataTable({ features: fullFeatures, columns, data, ...url })
+```
+
+Keep `columns` outside your component.
+
+A new filter, sort or search goes back to the first page. The page stays the same when your data or the groups change.
+
+## With a server
+
+Pass it to `useServerTable` instead. The link then decides the first request:
+
+```tsx
+const url = useTableUrlState({ columns })
+const { request, getTableOptions } = useServerTable({ columns, ...url })
+```
+
+The rest is the same as in [server-side data](/docs/examples/server-side). With `paging: 'cursor'` the page isn't in the link, because a cursor only works after the pages before it.
+
+## What is in the URL
+
+```text
+/users?sort=createdAt.desc&filters={"status":["active"]}&q=ada&page=3&size=20
+```
+
+What is at its default isn't there. Your own parameters stay.
+
+To start with a sort, filter or page size, pass it as `initialState`:
+
+```tsx
+useTableUrlState({
+  columns,
+  initialState: { sorting: [{ id: 'createdAt', desc: true }], pageSize: 25 },
+})
+```
+
+Two tables on one page need a different `prefix`, such as `prefix: 'users-'` for `users-sort`.
+
+Anyone can edit a link. A column that doesn't exist and a value that its filter can't read are ignored.
+
+## Dates and custom filters
+
+A date is its day, such as `2026-01-15`, so a link shows the same day in every time zone.
+
+The filters of shadcntable read their values back from the URL. Your own filter gets plain JSON, which is enough for text, numbers and lists of them. For anything else, and to check the value, add `parse`:
+
+```tsx
+const cityFilter = defineFilter({
+  variant: 'city',
+  component: CityInput,
+  filterFn: isCity,
+  parse: (json) => cities.find(({ id }) => id === json),
+})
+```
+
+Return `undefined` for a value you don't know. [Saved views](/docs/components/saved-views) use `parse` too.

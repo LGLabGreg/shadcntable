@@ -54,6 +54,10 @@ const navigation: NavigationSectionItem[] = [
       { title: 'Expanding Rows', href: '/docs/components/expanding-rows' },
       { title: 'Grouping', href: '/docs/components/grouping' },
       { title: 'Totals', href: '/docs/components/totals' },
+      { title: 'Shareable Links', href: '/docs/components/shareable-links' },
+      { title: 'Saved Views', href: '/docs/components/saved-views' },
+      { title: 'Column Memory', href: '/docs/components/column-memory' },
+      { title: 'Export', href: '/docs/components/export' },
     ],
   },
   {

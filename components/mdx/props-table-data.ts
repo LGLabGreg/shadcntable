@@ -323,8 +323,47 @@ export const propsTables = {
     {
       name: 'exportValue',
       type: '(value, row: TData) => unknown',
-      description: 'What the column gives when its cells are copied.',
+      description: 'What the column gives when its cells are copied or exported.',
     },
+  ],
+  views: [
+    {
+      name: 'table',
+      type: 'DataTableInstance',
+      description: 'The table from useDataTable.',
+    },
+    {
+      name: 'storage',
+      type: 'string | ViewStorage',
+      description:
+        'A name for the table, to keep its views on this device. Or your own storage, with load and save.',
+    },
+    { name: 'className', type: 'string', description: 'Classes for the button.' },
+  ],
+  export: [
+    {
+      name: 'table',
+      type: 'DataTableInstance',
+      description: 'The table from useDataTable.',
+    },
+    {
+      name: 'fileName',
+      type: 'string',
+      description: 'The name of the file, without its extension.',
+    },
+    {
+      name: 'formats',
+      type: 'ExportFormat[]',
+      default: '[csvFormat]',
+      description: 'The files people can choose from.',
+    },
+    {
+      name: 'fetchRows',
+      type: "(rows: 'selected' | 'filtered' | 'all') => Promise<TData[]>",
+      description:
+        'Gets the rows from your server when the table has only a page of them.',
+    },
+    { name: 'className', type: 'string', description: 'Classes for the button.' },
   ],
   filterOptions: [
     {

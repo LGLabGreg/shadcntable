@@ -18,6 +18,12 @@ import { PropsTable } from '@/components/mdx/props-table'
 import { Tip } from '@/components/mdx/tip'
 import { ColumnOrderDemo, RowOrderDemo, RowPinningDemo } from '@/components/order-demos'
 import { PinningDemo } from '@/components/pinning-demo'
+import {
+  ColumnMemoryDemo,
+  ExportDemo,
+  LinksDemo,
+  ViewsDemo,
+} from '@/components/saved-demos'
 import { ServerSideDemo } from '@/components/server-side-demo'
 import { SizingDemo } from '@/components/sizing-demo'
 
@@ -237,14 +243,17 @@ export function createMdxComponents() {
     ),
     CellEditingDemo,
     CellSelectionDemo,
+    ColumnMemoryDemo,
     ColumnOrderDemo,
     DetailDemo,
+    ExportDemo,
     FilterBarDemo,
     FilterCountsDemo,
     FiltersDemo,
     FuzzySearchDemo,
     GridDemo,
     GroupingDemo,
+    LinksDemo,
     MergedCellsDemo,
     PinningDemo,
     RowOrderDemo,
@@ -253,6 +262,7 @@ export function createMdxComponents() {
     SizingDemo,
     TotalsDemo,
     TreeDemo,
+    ViewsDemo,
     PropsTable,
   }
 }
