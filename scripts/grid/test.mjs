@@ -12,6 +12,7 @@ import { createColumnTests } from './column-tests.mjs'
 import { createEditTests } from './edit-tests.mjs'
 import { createFilterTests } from './filter-tests.mjs'
 import { createGroupTests } from './group-tests.mjs'
+import { createLayoutTests } from './layout-tests.mjs'
 import { createOrderTests } from './order-tests.mjs'
 import { createServerTests } from './server-tests.mjs'
 import { createViewTests } from './view-tests.mjs'
@@ -40,7 +41,10 @@ async function open(search = '', name = 'test', options = {}) {
   )
   page.on('pageerror', (error) => errors.push(String(error)))
   await page.goto(`${url}/${name}.html?${search}`)
-  await page.locator('[role=gridcell], td').first().waitFor()
+  await page
+    .locator('[role=gridcell], td, [data-slot=data-table-card-list] li')
+    .first()
+    .waitFor()
   // Two frames, for the first measurement and the render after it.
   await settle(page)
   pages.push(Object.assign(page, { errors }))
@@ -113,6 +117,7 @@ const tests = {
   ...createEditTests({ open, settle, near, checkAxe }),
   ...createServerTests({ open, settle, near, checkAxe }),
   ...createViewTests({ open, settle, checkAxe }),
+  ...createLayoutTests({ open, settle, checkAxe }),
 
   async 'keeps the header and the pinned columns in place'() {
     for (const search of ['', 'dir=rtl', 'measure']) {
@@ -463,7 +468,7 @@ const tests = {
       said.join(' | '),
     )
     assert.ok(
-      said.some((text) => text === '3333 rows'),
+      said.some((text) => text === '3,333 rows'),
       said.join(' | '),
     )
     await page.close()
@@ -649,6 +654,36 @@ async function takeScreenshots(folder) {
     await page.getByText('ORD-6', { exact: true }).hover()
     await page.getByRole('separator', { name: 'Resize city' }).focus()
     await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    await page.close()
+  }
+  for (const [name, search] of Object.entries({
+    'layout-light': '',
+    'layout-dark': 'grid&dark&density=compact',
+    'layout-rtl': 'grid&dir=rtl&density=roomy',
+    'layout-phone': 'detail&move',
+    'layout-phone-dark': 'detail&dark',
+    'layout-phone-rtl': 'detail&move&dir=rtl',
+  })) {
+    const isPhone = name.includes('phone')
+    const phone = {
+      viewport: { width: 390, height: 700 },
+      hasTouch: true,
+      isMobile: true,
+    }
+    const page = await open(search, 'layout', isPhone ? phone : {})
+    await page.evaluate(() => window.table.setRowSelection({ 'T-1': true, 'T-2': true }))
+    if (!isPhone) {
+      await page
+        .locator('[data-row-id="T-2"] [aria-colindex="3"]')
+        .click({ button: 'right' })
+    }
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: path.join(folder, `${name}.png`) })
+    if (isPhone) {
+      await page.getByRole('button', { name: /^Filters/ }).tap()
+      await page.waitForTimeout(600)
+      await page.screenshot({ path: path.join(folder, `${name}-filters.png`) })
+    }
     await page.close()
   }
   for (const [name, search] of Object.entries({

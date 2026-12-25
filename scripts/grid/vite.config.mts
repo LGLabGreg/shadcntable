@@ -23,6 +23,7 @@ export default defineConfig({
         'edit.html',
         'filters.html',
         'groups.html',
+        'layout.html',
         'rows.html',
         'server.html',
         'test.html',
