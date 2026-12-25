@@ -115,6 +115,13 @@ export function createGridModel(source: GridModelSource): GridModel {
   return model
 }
 
+/** The cell at a position, or the first header below an empty space. */
+export function findCell(model: GridModel, row: number, column: number) {
+  let at = row
+  while (model.spanAt(at, column)?.isPlaceholder) at++
+  return model.placeAt(at, column)
+}
+
 /**
  * Where to go when a cell is gone: the next row that is still there, then the
  * one before, then the same position. A hidden column works the same way.
@@ -140,7 +147,7 @@ export function findNeighbour(
     after.totalRows,
     before.headers.length,
   )
-  return after.placeAt(row, column)
+  return findCell(after, row, column)
 }
 
 function surviving(

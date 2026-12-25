@@ -2,6 +2,8 @@
 // grid keeps one Tab stop, and are reached from their cell.
 
 const CONTROL = 'data-grid-control'
+// A message or a loading row has the role of a cell too, but isn't one of these.
+const CELL = '[data-slot=data-grid-cell]'
 const FOCUSABLE =
   'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]'
 // Popups render inside the cell that opens them. What they hold isn't the cell's.
@@ -25,9 +27,8 @@ const PRESSABLE =
 export function removeControlsFromTabOrder(grid: HTMLElement) {
   const remove = (element: Element) => {
     if (!(element instanceof HTMLElement) || element.tabIndex < 0) return
-    if (!element.closest('[role=gridcell], [role=columnheader]')) return
-    if (element.closest(POPUP)) return
-    if (element.matches('[role=gridcell], [role=columnheader]')) return
+    if (!element.closest('[role=gridcell], [role=columnheader]')?.matches(CELL)) return
+    if (element.closest(POPUP) || element.matches(CELL)) return
     element.setAttribute(CONTROL, '')
     element.tabIndex = -1
   }

@@ -354,6 +354,30 @@ describe('DataGrid focus', () => {
     await waitFor(() => expect(header('Category')).toHaveFocus())
   })
 
+  it('stays on a group header when its first column moves or its columns hide', async () => {
+    const columns = helper.columns([
+      helper.group({
+        id: 'details',
+        header: 'Details',
+        columns: helper.columns([
+          helper.accessor('category', { header: 'Category' }),
+          helper.accessor('price', { header: 'Price' }),
+        ]),
+      }),
+      helper.accessor('name', { header: 'Name' }),
+    ])
+    render(<Grid columns={columns} />)
+    act(() => header('Details').focus())
+    act(() => table.setColumnOrder(['price', 'category', 'name']))
+    await waitFor(() => expect(header('Details')).toHaveFocus())
+    expect(tabStops()).toEqual([header('Details')])
+
+    // Above the next column is an empty space, which takes no focus.
+    act(() => table.setColumnVisibility({ price: false, category: false }))
+    await waitFor(() => expect(header('Name')).toHaveFocus())
+    expect(tabStops()).toEqual([header('Name')])
+  })
+
   it('is never taken from outside the grid', async () => {
     const { user } = render(<Grid />)
     await user.click(cell('Office Chair'))
@@ -528,6 +552,16 @@ describe('DataGrid states', () => {
     rerender(<Grid data={[]} grid={{ isFetching: true, emptyState: 'Nothing' }} />)
     expect(screen.getByText('Nothing')).toBeInTheDocument()
     expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
+  })
+
+  it('leaves the buttons of a message in the Tab order', async () => {
+    const emptyState = <button type='button'>Add a product</button>
+    const { user } = render(<Grid data={[]} grid={{ emptyState }} />)
+    act(() => header('Name').focus())
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Add a product' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus()
   })
 
   it('runs onRowClick for a click, Enter and Space, but not from a control', async () => {

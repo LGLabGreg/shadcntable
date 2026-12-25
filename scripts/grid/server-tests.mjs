@@ -183,6 +183,50 @@ export function createServerTests({ open: openPage, settle, near, checkAxe }) {
       }
     },
 
+    async 'reaches the buttons of its messages with Tab'() {
+      const focused = (page) => page.evaluate(() => document.activeElement.textContent)
+      const header = (page) => page.locator('[role=columnheader][aria-colindex="1"]')
+
+      for (const paging of ['page', 'infinite']) {
+        const page = await open(`grid&fail&paging=${paging}`)
+        await header(page).focus()
+        await page.keyboard.press('Tab')
+        assert.equal(await focused(page), 'Try again', `${paging} first load`)
+        await setFailing(page, false)
+        await page.keyboard.press('Enter')
+        await waitForRows(page, 20)
+        await page.close()
+      }
+
+      const page = await open('grid')
+      await setFailing(page, true)
+      await toEnd(page)
+      await page.locator('[data-slot=data-table-load-more] [role=alert]').waitFor()
+      await row(page, 'I-19').locator('[aria-colindex="1"]').focus()
+      await page.keyboard.press('Tab')
+      assert.equal(await focused(page), 'Try again', 'next page')
+      await page.keyboard.press('Tab')
+      assert.equal(await focused(page), 'After')
+      await setFailing(page, false)
+      await page.keyboard.press('Shift+Tab')
+      await page.keyboard.press('Enter')
+      await waitForRows(page, 40)
+      await page.close()
+
+      const empty = await open('grid&paging=page')
+      await empty.evaluate(() => window.table.setGlobalFilter('nothing'))
+      await empty
+        .locator('[data-slot=data-grid-container]')
+        .getByRole('button', { name: 'Clear filters' })
+        .waitFor()
+      await header(empty).focus()
+      await empty.keyboard.press('Tab')
+      assert.equal(await focused(empty), 'Clear filters')
+      await empty.keyboard.press('Enter')
+      await waitForRows(empty, 20)
+      await empty.close()
+    },
+
     async 'starts at the top again after a sort'() {
       for (const table of TABLES) {
         const page = await open(table)

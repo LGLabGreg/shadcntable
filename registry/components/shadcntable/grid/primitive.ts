@@ -23,6 +23,7 @@ import type { gridLocale } from './locale'
 import {
   type GridModel,
   type GridPlace,
+  findCell,
   findNeighbour,
   placeKey,
   samePlace,
@@ -82,7 +83,6 @@ export interface GridExtension<TState extends object = object> {
     onKeyDown?: (event: KeyboardEvent, place: GridPlace) => boolean
     onPointerDown?: (event: PointerEvent, place: GridPlace) => void
     attrs?(state: GridState & TState, place: GridPlace): Attrs
-    bind?: (element: HTMLElement, place: GridPlace) => (() => void) | void
     /** Runs once, for the element with the grid's role. */
     bindRoot?: (element: HTMLElement) => () => void
   }
@@ -286,14 +286,19 @@ function createGridApi(
     entry: () => context.options().entry,
     getActive: () => store.get().active,
 
-    /** Hands over the rows and columns on the page. Moves on if the active cell is gone. */
+    /** Hands over the rows and columns on the page. Moves on if the active cell is gone or covered. */
     sync(next: GridModel) {
       const previous = model
       model = next
       const { active } = store.get()
-      if (!previous || !active || positionOf(active)) return
+      if (!previous || !active) return
+      const at = positionOf(active)
+      const place = at
+        ? findCell(next, at.row, at.col)
+        : findNeighbour(previous, next, active)
+      if (samePlace(place, active)) return
       origin = {}
-      setActive(findNeighbour(previous, next, active))
+      setActive(place)
     },
     setSource(next: GridSource) {
       source = next
@@ -309,11 +314,9 @@ function createGridApi(
       const isActive = samePlace(store.get().active, place)
       const position = isActive ? activeCell() : positionOf(place)
       const unbindFocus = focus.bind(element, position ?? { row: -1, col: -1 })
-      const unbinds = behaviors.map((behavior) => behavior.bind?.(element, place))
       return () => {
         if (cells.get(id)?.element === element) cells.delete(id)
         unbindFocus()
-        unbinds.forEach((unbind) => unbind?.())
         if (recovering?.element === element) {
           recovering.stop()
           recovering = undefined
@@ -347,6 +350,11 @@ function createGridApi(
           event.preventDefault()
           next.focus()
         } else if (controls.length === 1 && !takesArrowKeys(controls[0])) {
+          // Enter, Space and the rest are for the control.
+          const isMove = /^(Arrow|Page|Home|End)/.test(event.key)
+          if (isMove && behaviors.some(({ onKeyDown }) => onKeyDown?.(event, place))) {
+            return
+          }
           navigate(event)
         }
         return
