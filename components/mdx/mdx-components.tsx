@@ -25,6 +25,7 @@ import { PropsTable } from '@/components/mdx/props-table'
 import { Tip } from '@/components/mdx/tip'
 import { ColumnOrderDemo, RowOrderDemo, RowPinningDemo } from '@/components/order-demos'
 import { PinningDemo } from '@/components/pinning-demo'
+import { PivotDemo } from '@/components/pivot-demos'
 import { RangeEditingDemo } from '@/components/range-editing-demo'
 import {
   ColumnMemoryDemo,
@@ -274,6 +275,7 @@ export function createMdxComponents() {
     RowPinningDemo,
     ServerSideDemo,
     SizingDemo,
+    PivotDemo,
     TotalsDemo,
     TreeDemo,
     ViewsDemo,

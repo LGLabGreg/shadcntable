@@ -59,6 +59,7 @@ const navigation: NavigationSectionItem[] = [
       { title: 'Merged Cells', href: '/docs/components/merged-cells' },
       { title: 'Expanding Rows', href: '/docs/components/expanding-rows' },
       { title: 'Grouping', href: '/docs/components/grouping' },
+      { title: 'Pivot Tables', href: '/docs/components/pivot-tables' },
       { title: 'Totals', href: '/docs/components/totals' },
       { title: 'Shareable Links', href: '/docs/components/shareable-links' },
       { title: 'Saved Views', href: '/docs/components/saved-views' },
