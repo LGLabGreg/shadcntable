@@ -21,9 +21,9 @@ updates:
         patterns:
           - 'oxlint*'
           - 'oxfmt'
-      radix:
+      ui-sdk:
         patterns:
-          - '@radix-ui*'
+          - '@ui-sdk/*'
       tailwind:
         patterns:
           - '@tailwindcss*'

@@ -1,0 +1,147 @@
+---
+title: Pivot tables
+description: Add up rows by the values of any column, with fields people can drag
+---
+
+## Overview
+
+A pivot table turns the values of one column into rows, and those of another into columns. Each cell adds up the rows that have both. It works in `DataTable` and `DataGrid`.
+
+Drag Status to Columns, or change how the amount is added up from its menu:
+
+<ComponentPreview>
+  <PivotDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-pivot.json
+```
+
+This also installs [expanding rows](/docs/components/expanding-rows) and [totals](/docs/components/totals). Your other tables don't load any of it: `fullFeatures` doesn't include it.
+
+## Usage
+
+There are two tables. The first has your data and the fields. The second is the result, and the one you show:
+
+```tsx
+import { DataTable } from '@/components/shadcntable/data-table'
+import { DataTablePivotPanel } from '@/components/shadcntable/data-table-pivot'
+import { expanding } from '@/components/shadcntable/features/expanding'
+import { pivot } from '@/components/shadcntable/features/pivot'
+import { usePivotTable } from '@/components/shadcntable/use-pivot-table'
+
+const sourceFeatures = dataTableFeatures(pivot)
+const resultFeatures = dataTableFeatures(expanding)
+
+export function Orders({ data }: { data: Order[] }) {
+  const source = useDataTable({
+    features: sourceFeatures,
+    columns,
+    data,
+    initialState: {
+      pivot: {
+        rows: ['region', 'product'],
+        columns: ['quarter'],
+        values: [{ field: 'amount', fn: 'sum' }],
+      },
+    },
+  })
+  const table = usePivotTable(source, { features: resultFeatures })
+
+  return (
+    <>
+      <DataTablePivotPanel table={source} />
+      <DataTable table={table} />
+    </>
+  )
+}
+```
+
+Every column with a value is a field. Set `enablePivoting: false` on a column to leave it out. A field takes its name from `meta.label` or a text `header`.
+
+A value can be a `sum`, `count`, `mean`, `min` or `max`. The panel offers all of them for numbers, `count`, `min` and `max` for dates, and `count` for everything else. `count` counts the rows. The others leave out empty values.
+
+## Sorting, pinning and export
+
+The result is an ordinary table, so give it the features and components you want:
+
+```tsx
+const resultFeatures = dataTableFeatures(expanding, sorting, pinning)
+
+const table = usePivotTable(source, {
+  features: resultFeatures,
+  header: DataTableSortHeader,
+  initialState: { columnPinning: { start: ['region', 'product'], end: [] } },
+})
+```
+
+| Option        | What it does                                                          |
+| ------------- | --------------------------------------------------------------------- |
+| `header`      | The header of each column. It gets `column` and `title`.              |
+| `formatValue` | Shows a total, for example as money. It gets the total and its value. |
+| `formatGroup` | The text of a group, such as the name of a month.                     |
+
+It also takes the options of `useDataTable`, except the data and columns. Keep `header`, `formatValue` and `formatGroup` outside your component, like `columns`.
+
+Sorting by a column sorts the groups by their totals, and the rows in them too. The id of a row field is the id of its column. A generated column is `quarter:Q1>amount:sum`, and a total for all columns is `amount:sum`.
+
+[Export](/docs/components/export) saves every group, open or not, with its subtotal and the totals in the last line. The file has one line of titles, such as "Q1 / Sum of Amount".
+
+## Filters
+
+Give the filters and the search to the first table. Only the rows they keep are added up:
+
+```tsx
+const sourceFeatures = dataTableFeatures(filtering, search, pivot)
+
+<DataTableSearch table={source} />
+```
+
+## From code
+
+The state is plain JSON. Change it with `setPivot`, or keep it yourself with `state: { pivot }` and `onPivotChange`:
+
+```tsx
+source.setPivot({
+  rows: ['status'],
+  columns: [],
+  values: [
+    { field: 'amount', fn: 'sum' },
+    { field: 'amount', fn: 'mean' },
+  ],
+})
+```
+
+[Saved views](/docs/components/saved-views) of the first table include it. For its type, `DataTableViews` also needs a feature such as filtering or sorting. To put it in a link, use `parsePivot`. It leaves out anything that isn't valid:
+
+```tsx
+import { parseAsJson, useQueryState } from 'nuqs'
+
+import { parsePivot } from '@/components/shadcntable/lib/pivot'
+
+const [pivotState, setPivotState] = useQueryState(
+  'pivot',
+  parseAsJson(parsePivot).withDefault({ rows: [], columns: [], values: [] }),
+)
+```
+
+The rows behind a row of the result are in `row.original.sourceRows`, for example for a [detail dialog](/docs/components/context-menu).
+
+## Limits
+
+- **Columns.** The first 100 generated columns show, and the panel says how many are left out. Change it with `maxPivotColumns` on the first table. Only rows are virtual, so many more columns make a table slow.
+- **Dates.** Each date is a group of its own. To group by month or year, add a column with an `accessorFn` that returns it.
+- **Server data.** The totals come from the rows in the browser. With one page at a time from a server, they are the totals of that page.
+- **Editing.** The cells are totals, so they can't be edited.
+
+10,000 rows take well under 200 ms, and only when the rows or the fields change.
+
+## Keyboard and screen readers
+
+Each list of fields is a group with a name. Tab goes to the fields, and the arrow keys go between them. Space picks up a field, the arrow keys move it within and between the lists, Space drops it and Escape puts it back. Screen readers hear each step.
+
+The menu of a field does the same without dragging.
+
+The words are in `pivotLocale`, in `features/pivot.ts`. The names of the totals are in `totalsLocale`.

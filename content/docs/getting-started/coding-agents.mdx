@@ -1,0 +1,38 @@
+---
+title: Coding agents
+description: A skill and Markdown docs, so your coding agent uses shadcntable correctly
+---
+
+## Install the skill
+
+shadcntable has an [Agent Skill](https://agentskills.io). It tells a coding agent, such as Claude Code, Codex or Cursor, how to install the items, choose features and write the code. Add it to your project:
+
+```bash
+npx skills add LGLabGreg/shadcntable
+```
+
+The command asks which agents you use. You can also copy the [`skills/shadcntable`](https://github.com/LGLabGreg/shadcntable/tree/main/skills/shadcntable) folder yourself, for example to `.claude/skills/shadcntable` for Claude Code.
+
+Then ask for a table. The agent reads the skill when it needs it:
+
+```text
+Add a table of our orders with sorting, filters and an Excel export.
+```
+
+The skill covers:
+
+- installing items, and what each one needs
+- `DataTable` and `DataGrid`
+- [server mode](/docs/guides/server-mode)
+- [cell editing](/docs/components/cell-editing) and [range editing](/docs/components/range-editing)
+- [export](/docs/components/export), [links](/docs/components/shareable-links) and [saved views](/docs/components/saved-views)
+- [pivot tables](/docs/components/pivot-tables)
+- [the AI agent of your app](/docs/components/agent)
+- moving from another shadcn/ui or TanStack table, or from shadcntable 0.3
+
+## Docs as Markdown
+
+Add `.md` to the address of any page of these docs, such as `/docs/components/filters.md`. Two files have them together:
+
+- [`llms.txt`](https://shadcntable.com/llms.txt) lists every page.
+- [`llms-full.txt`](https://shadcntable.com/llms-full.txt) has every page in one file.

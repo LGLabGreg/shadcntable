@@ -1,0 +1,548 @@
+---
+title: Server Mode
+description: One typed request with the sort, filters, search and page, for any backend
+---
+
+## Overview
+
+When you have too many rows for the browser, let your server find them. `useServerTable` turns what people do with the table into one request. You send it to your server, and give the rows that come back to the table.
+
+It works with any backend, and with a plain `fetch` or a library such as TanStack Query.
+
+<ComponentPreview>
+  <ServerSideDemo />
+</ComponentPreview>
+
+This demo has a pretend server that runs in your browser. Turn on "Fail requests" and press "Refresh" to see the errors.
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-server.json
+```
+
+The examples below also use the full toolbar, features and pagination, and the infinite scroll one uses `DataGrid`:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-grid.json
+```
+
+## The request
+
+`useServerTable` takes your columns and returns two things: the `request`, and `getTableOptions`, which turns the response into options for `useDataTable`.
+
+```tsx
+const { request, getTableOptions } = useServerTable({ columns })
+```
+
+The request is plain JSON:
+
+```json
+{
+  "sort": [{ "id": "createdAt", "desc": true }],
+  "filters": [
+    { "id": "name", "rule": "contains", "value": "ada" },
+    { "id": "status", "rule": "anyOf", "value": ["active", "invited"] }
+  ],
+  "search": "",
+  "page": 1,
+  "pageSize": 10
+}
+```
+
+- **`filters`** always have a `rule`. [Filters](/docs/components/filters#rules) lists the ones each filter has. A filter of your own without rules has `is`.
+- **Dates** are ISO strings in UTC. A range runs from the start of its first day to the end of its last day, where the person is. An open end is left out.
+- **Number ranges** are `[min, max]`. An open end is `null`, so `[null, 5]` means 5 or less.
+- **`page`** starts at 1. It goes back to 1 when the sort, filters, search or page size change.
+- **`search`** waits until people stop typing for 300 ms, and so do text and number filters.
+
+The object stays the same until something in it changes, so you can use it as a query key or in the dependencies of an effect.
+
+Your server answers with the rows, and how many match in total:
+
+```ts
+interface ServerResponse<TData> {
+  rows: TData[]
+  rowCount?: number
+  nextCursor?: string | null
+}
+```
+
+Leave out `rowCount` when counting is slow. The pagination then shows "Page 2" without a total. A page with fewer rows than `pageSize` is the last one.
+
+To start with a sort, filter or page size, pass it as `initialState`:
+
+```tsx
+useServerTable({
+  columns,
+  initialState: { sorting: [{ id: 'createdAt', desc: true }], pageSize: 25 },
+})
+```
+
+Keep `columns` outside your component.
+
+To keep the sort, filters, search and page in the URL, pass the result of [`useTableUrlState`](/docs/components/shareable-links#with-a-server).
+
+## With TanStack Query
+
+```tsx
+'use client'
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+
+import { columns } from './columns'
+import type { User } from './user'
+
+import { DataTable } from '@/components/shadcntable/data-table'
+import { DataTableFullToolbar } from '@/components/shadcntable/data-table-full'
+import { DataTablePagination } from '@/components/shadcntable/data-table-pagination'
+import { fullFeatures } from '@/components/shadcntable/features/full'
+import type {
+  ServerPageRequest,
+  ServerResponse,
+} from '@/components/shadcntable/lib/server-request'
+import { useDataTable } from '@/components/shadcntable/use-data-table'
+import { useServerTable } from '@/components/shadcntable/use-server-table'
+
+async function fetchUsers(
+  request: ServerPageRequest,
+): Promise<ServerResponse<User> & { rowCount: number }> {
+  const response = await fetch('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  })
+  if (!response.ok) throw new Error('Could not load the users')
+  return response.json()
+}
+
+export function UsersTable() {
+  const { request, getTableOptions } = useServerTable({ columns })
+  const query = useQuery({
+    queryKey: ['users', request],
+    queryFn: () => fetchUsers(request),
+    placeholderData: keepPreviousData,
+  })
+  const table = useDataTable({
+    features: fullFeatures,
+    columns,
+    getRowId: (user) => user.id,
+    ...getTableOptions(query.data),
+  })
+
+  return (
+    <div className='space-y-4'>
+      <DataTableFullToolbar table={table} />
+      <DataTable
+        table={table}
+        isLoading={query.isLoading}
+        isFetching={query.isFetching}
+        error={query.isError}
+        onRetry={query.refetch}
+      />
+      <DataTablePagination table={table} />
+    </div>
+  )
+}
+```
+
+`keepPreviousData` keeps the last page on screen while the next one loads. If your server leaves out `rowCount`, also pass whether the rows are still the ones from before. Without it, Next can turn off while a page loads:
+
+```tsx
+...getTableOptions(query.data, query.isPlaceholderData),
+```
+
+## With fetch
+
+Without a library, the same component keeps the response itself. This replaces `useQuery` above:
+
+```tsx
+const [response, setResponse] = useState<ServerResponse<User>>()
+const [answered, setAnswered] = useState<{
+  request: ServerPageRequest
+  failed: boolean
+}>()
+const [attempt, setAttempt] = useState(0)
+
+useEffect(() => {
+  let isCurrent = true
+  fetchUsers(request).then(
+    (users) => {
+      if (!isCurrent) return
+      setResponse(users)
+      setAnswered({ request, failed: false })
+    },
+    () => isCurrent && setAnswered({ request, failed: true }),
+  )
+  return () => {
+    isCurrent = false
+  }
+}, [request, attempt])
+
+const isFetching = answered?.request !== request
+const failed = !isFetching && answered.failed
+```
+
+`isCurrent` drops an answer that arrives after a newer request, and a retry changes `attempt` to ask again. The table then gets:
+
+```tsx
+<DataTable
+  table={table}
+  isLoading={!response && isFetching}
+  isFetching={isFetching}
+  error={failed}
+  onRetry={() => {
+    setAnswered(undefined)
+    setAttempt((count) => count + 1)
+  }}
+/>
+```
+
+## Cursor paging
+
+With a cursor, your server says where the next page starts. It stays fast on large tables, and needs no total. Set `paging: 'cursor'`, and the request has a `cursor` in place of `page`. It is `null` for the first page.
+
+```tsx
+const { request, getTableOptions } = useServerTable({ columns, paging: 'cursor' })
+const query = useQuery({
+  queryKey: ['users', request],
+  queryFn: () => fetchUsersAfter(request),
+  placeholderData: keepPreviousData,
+})
+const table = useDataTable({
+  features: fullFeatures,
+  columns,
+  ...getTableOptions(query.data, query.isPlaceholderData),
+})
+```
+
+The response has a `nextCursor`, or `null` on the last page. The second argument of `getTableOptions` says that the rows are still those of the page before. Without a library that keeps old rows, pass `false`.
+
+`DataTablePagination` then has previous and next, and no last page.
+
+## Infinite scroll
+
+Pass `infiniteScroll` to `DataTable` or `DataGrid`, and it asks for the next page when the last rows come close to view. Give the table a height. This works with page numbers and with cursors:
+
+```tsx
+const joinPages = ({ pages }: InfiniteData<Awaited<ReturnType<typeof fetchUsers>>>) => ({
+  rows: pages.flatMap(({ rows }) => rows),
+  rowCount: pages[0].rowCount,
+})
+
+export function UsersGrid() {
+  const { request, getTableOptions } = useServerTable({
+    columns,
+    initialState: { pageSize: 50 },
+  })
+  const query = useInfiniteQuery({
+    queryKey: ['users', 'infinite', request],
+    queryFn: ({ pageParam }) => fetchUsers({ ...request, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: ({ rowCount }, pages) =>
+      pages.length * request.pageSize < rowCount ? pages.length + 1 : undefined,
+    placeholderData: keepPreviousData,
+    select: joinPages,
+  })
+  const table = useDataTable({
+    features: fullFeatures,
+    columns,
+    getRowId: (user) => user.id,
+    ...getTableOptions(query.data),
+  })
+
+  return (
+    <DataGrid
+      table={table}
+      aria-label='Users'
+      className='h-150'
+      isLoading={query.isLoading}
+      isFetching={query.isFetching}
+      error={query.isError}
+      onRetry={query.refetch}
+      infiniteScroll={{
+        hasMore: query.hasNextPage,
+        isLoading: query.isFetchingNextPage,
+        error: query.isFetchNextPageError,
+        onLoadMore: query.fetchNextPage,
+      }}
+    />
+  )
+}
+```
+
+With cursors, use `{ ...request, cursor: pageParam }`, and return `nextCursor` from `getNextPageParam`.
+
+- Keep `joinPages` outside the component, so the rows stay the same between renders.
+- Without a total, a screen reader hears how many rows are loaded, and that the number of rows isn't known.
+- `DataGrid` draws only the rows in view from 100 rows, so use it when people may scroll far.
+- Don't show `DataTablePagination` too.
+
+## Loading, empty and failed
+
+| Prop         | What it shows                                                                       |
+| ------------ | ----------------------------------------------------------------------------------- |
+| `isLoading`  | Skeleton rows, for the first load                                                   |
+| `isFetching` | A spinner over the rows that are there                                              |
+| `error`      | A message in place of the rows, or above them when there are some                   |
+| `onRetry`    | A "Try again" button in the message                                                 |
+| `emptyState` | Your own message for no rows. The default has a button to clear the filters, if any |
+
+Pass `true` as the `error` for the default message, or your own text. Don't show the text of an error from your server: it can hold details that aren't for people. Screen readers hear errors when they show.
+
+## Your server
+
+The hook sends a request, and anyone can send another one. So check it: allow only the columns and rules you know, and limit the page size. These examples use [Zod](https://zod.dev).
+
+```ts
+// lib/users-request.ts
+import { z } from 'zod'
+
+export const statuses = ['active', 'invited', 'suspended'] as const
+
+const date = z.iso.datetime().pipe(z.coerce.date()).optional()
+
+export const usersRequest = z.object({
+  sort: z
+    .array(
+      z.object({
+        id: z.enum(['name', 'email', 'status', 'createdAt']),
+        desc: z.boolean(),
+      }),
+    )
+    .max(4),
+  filters: z
+    .array(
+      z.discriminatedUnion('id', [
+        z.object({
+          id: z.literal('name'),
+          rule: z.literal('contains'),
+          value: z.string().max(100),
+        }),
+        z.object({
+          id: z.literal('status'),
+          rule: z.literal('anyOf'),
+          value: z.array(z.enum(statuses)),
+        }),
+        z.object({
+          id: z.literal('createdAt'),
+          rule: z.literal('between'),
+          value: z.object({ from: date, to: date }),
+        }),
+      ]),
+    )
+    .max(3),
+  search: z.string().max(100),
+  page: z.int().min(1).max(10_000),
+  pageSize: z.int().min(1).max(100),
+})
+
+export type UsersRequest = z.infer<typeof usersRequest>
+
+/** Text to find anywhere in a column. `%` and `_` in it are only text. */
+export const contains = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`
+```
+
+The database code goes in `getUsers`. The route has nothing in it that needs Next.js, so it also works in any server that uses `Request` and `Response`:
+
+```ts
+// app/api/users/route.ts
+import { getUsers } from '@/lib/users'
+import { usersRequest } from '@/lib/users-request'
+
+export async function POST(request: Request) {
+  // Check here who is asking, and what they may see.
+  const body: unknown = await request.json().catch(() => null)
+  const parsed = usersRequest.safeParse(body)
+  if (!parsed.success) {
+    return Response.json({ error: 'Unknown request' }, { status: 400 })
+  }
+  return Response.json(await getUsers(parsed.data))
+}
+```
+
+To use `GET`, send the request as one URL parameter with `encodeURIComponent(JSON.stringify(request))`.
+
+### Drizzle
+
+```ts
+// lib/users.ts
+import { and, asc, desc, gte, ilike, inArray, lte, or } from 'drizzle-orm'
+
+import { db } from './db'
+import { users } from './schema'
+import { type UsersRequest, contains } from './users-request'
+
+export async function getUsers({ sort, filters, search, page, pageSize }: UsersRequest) {
+  const where = and(
+    ...filters.map(({ id, value }) => {
+      if (id === 'name') return ilike(users.name, contains(value))
+      if (id === 'status') return inArray(users.status, value)
+      return and(
+        value.from && gte(users.createdAt, value.from),
+        value.to && lte(users.createdAt, value.to),
+      )
+    }),
+    search
+      ? or(ilike(users.name, contains(search)), ilike(users.email, contains(search)))
+      : undefined,
+  )
+  const [rows, rowCount] = await Promise.all([
+    db
+      .select()
+      .from(users)
+      .where(where)
+      .orderBy(
+        ...sort.map((by) => (by.desc ? desc(users[by.id]) : asc(users[by.id]))),
+        // Rows with the same value need an order too, or a page can repeat one.
+        asc(users.id),
+      )
+      .limit(pageSize)
+      .offset((page - 1) * pageSize),
+    db.$count(users, where),
+  ])
+  return { rows, rowCount }
+}
+```
+
+This is for PostgreSQL. `users` is your table:
+
+```ts
+// lib/schema.ts
+import { pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+export const users = pgTable('users', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull(),
+  status: text({ enum: ['active', 'invited', 'suspended'] }).notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull(),
+})
+```
+
+### Prisma
+
+```ts
+// lib/users.ts
+import { or } from '@prisma/orm-postgres/orm-client'
+
+import { type UsersRequest, contains } from './users-request'
+
+import { db } from '@/src/prisma/db'
+
+export async function getUsers({ sort, filters, search, page, pageSize }: UsersRequest) {
+  let users = db.orm.public.User.where({})
+  for (const { id, value } of filters) {
+    if (id === 'name') users = users.where((user) => user.name.ilike(contains(value)))
+    if (id === 'status') users = users.where((user) => user.status.in(value))
+    if (id === 'createdAt') {
+      const { from, to } = value
+      if (from) users = users.where((user) => user.createdAt.gte(from))
+      if (to) users = users.where((user) => user.createdAt.lte(to))
+    }
+  }
+  if (search) {
+    users = users.where((user) =>
+      or(user.name.ilike(contains(search)), user.email.ilike(contains(search))),
+    )
+  }
+
+  const [rows, { total }] = await Promise.all([
+    users
+      .orderBy(
+        sort.map(
+          ({ id, desc }) =>
+            (user) =>
+              desc ? user[id].desc() : user[id].asc(),
+        ),
+      )
+      // Rows with the same value need an order too, or a page can repeat one.
+      .orderBy((user) => user.id.asc())
+      .limit(pageSize)
+      .offset((page - 1) * pageSize)
+      .all(),
+    users.aggregate((users) => ({ total: users.count() })),
+  ])
+  return { rows, rowCount: total }
+}
+```
+
+This is Prisma 8 with PostgreSQL, and `db` is the client that `prisma orm init` writes. The model has the same fields as the Drizzle table.
+
+### Supabase
+
+```ts
+// lib/users.ts
+import { type UsersRequest, contains } from './users-request'
+
+import { createClient } from '@/lib/supabase/server'
+
+export async function getUsers({ sort, filters, search, page, pageSize }: UsersRequest) {
+  const supabase = await createClient()
+  let query = supabase.from('users').select('*', { count: 'exact' })
+  for (const { id, value } of filters) {
+    if (id === 'name') query = query.ilike('name', contains(value))
+    if (id === 'status') query = query.in('status', value)
+    if (id === 'createdAt') {
+      if (value.from) query = query.gte('createdAt', value.from.toISOString())
+      if (value.to) query = query.lte('createdAt', value.to.toISOString())
+    }
+  }
+  if (search) {
+    // `or` takes text, so the search has to be quoted.
+    const pattern = `"${contains(search).replace(/["\\]/g, '\\$&')}"`
+    query = query.or(`name.ilike.${pattern},email.ilike.${pattern}`)
+  }
+  for (const { id, desc } of sort) query = query.order(id, { ascending: !desc })
+
+  const start = (page - 1) * pageSize
+  const { data, count, error } = await query
+    // Rows with the same value need an order too, or a page can repeat one.
+    .order('id')
+    .range(start, start + pageSize - 1)
+  if (error) throw error
+  return { rows: data, rowCount: count ?? undefined }
+}
+```
+
+`createClient` is the server client from the Supabase guide for your framework. Turn on row level security, so people only get the rows they may see.
+
+### A cursor
+
+The simplest cursor is the id of the last row. This one is for a list with the newest rows first, with ids that go up over time:
+
+```ts
+import { desc, lt } from 'drizzle-orm'
+
+import { db } from './db'
+import { users } from './schema'
+
+export async function getUsersAfter(cursor: string | null, pageSize: number) {
+  // One more row than asked says whether there is a next page.
+  const found = await db
+    .select()
+    .from(users)
+    .where(cursor ? lt(users.id, cursor) : undefined)
+    .orderBy(desc(users.id))
+    .limit(pageSize + 1)
+  const rows = found.slice(0, pageSize)
+  return { rows, nextCursor: found.length > pageSize ? rows.at(-1)!.id : null }
+}
+```
+
+When people can sort by other columns, the cursor has to hold the value of those columns too, and the query has to compare all of them.
+
+### Dates without a time
+
+A date filter sends moments, such as `2026-01-15T00:00:00.000Z`, which fit a column with a time. For a column that has only a date, take the day out on your server, in the time zone your dates are in.
+
+## Only the loaded rows
+
+The table sees only the rows it has. The server has to do the rest:
+
+- **Search, sort and filters.** Your server applies them. The table shows what it gets.
+- **Filter counts.** The table can't count rows it doesn't have. Send the [counts from your server](/docs/components/filter-counts#counts-from-your-server).
+- **Select all.** The checkbox in the header selects the rows that are loaded. Rows stay selected on other pages, if you set `getRowId`. `getSelectedRowModel` has only the loaded ones, and `Object.keys(table.store.get().rowSelection)` has the ids of all of them.
+- **Totals and groups.** They add up and group the loaded rows. Put [totals from your server](/docs/components/totals#trees-and-server-data) in the `footer` instead.
+- **Copying cells.** A selected column copies the loaded rows.
+- **Export.** The menu can save the loaded page, or [get all rows from your server](/docs/components/export#rows-from-a-server).

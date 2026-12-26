@@ -1,0 +1,63 @@
+---
+title: Row order
+description: Move rows by drag or with the keyboard, and save the new order
+---
+
+## Overview
+
+A handle in each row moves it, in `DataTable` and `DataGrid`. Your app owns the data, so it gets the new order and decides what to save.
+
+Drag a handle, or focus one and press <kbd>↑</kbd> or <kbd>↓</kbd>:
+
+<ComponentPreview>
+  <RowOrderDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-row-order.json
+```
+
+## Usage
+
+`createRowOrderColumn` makes the column with the handles. `onOrderChange` gets all of `data` in the new order:
+
+```tsx
+import { createRowOrderColumn } from '@/components/shadcntable/data-table-row-order'
+
+const createColumns = (onOrderChange: (data: Task[]) => void) =>
+  columnHelper.columns([
+    createRowOrderColumn<typeof features, Task>({ onOrderChange }),
+    columnHelper.accessor('title', { header: 'Title' }),
+  ])
+
+export function Tasks() {
+  const [data, setData] = useState(tasks)
+  const [columns] = useState(() => createColumns(setData))
+  const table = useDataTable({ features, columns, data, getRowId: (task) => task.id })
+
+  return <DataTable table={table} />
+}
+```
+
+- Set `getRowId`. Without it a row is named by its place, so it becomes another row when it moves.
+- Show the new order right away and save it after. An arrow key moves a row one place at a time, so wait a moment before you send the order to a server.
+
+## A menu in the row
+
+`DataTableRowMoveItems` has "Move up" and "Move down" for a menu. Add it next to the handle: some screen readers use the arrow keys themselves, and the menu works in all of them.
+
+```tsx
+<DropdownMenuContent>
+  <DataTableRowMoveItems row={row} onOrderChange={onOrderChange} />
+</DropdownMenuContent>
+```
+
+## When a row can't move
+
+The handle is off while the table is sorted, for [pinned rows](/docs/components/row-pinning) and for rows inside another row. While rows are filtered, a row moves next to the ones you see, and the hidden ones keep their places. A row stays on its page.
+
+## Long tables
+
+In `DataGrid`, a drag to the edge scrolls. The arrow keys move a row past the ones in view, and the grid follows it.

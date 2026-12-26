@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-boolean-filter",
+  "title": "Data Table Yes/No Filter",
+  "description": "A column filter for values that are true or false.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table-filtering.json",
+    "button"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/filters/boolean-filter.tsx",
+      "content": "'use client'\n\nimport { filterFn_equals } from '@tanstack/react-table'\n\nimport { Button } from '@/components/ui/button'\n\nimport { type FilterComponentProps, type FilterText, defineFilter } from '../lib/filter'\nimport { FilterCount } from '../lib/filter-count'\nimport { createLocaleSection, useLocale } from '../lib/locale'\n\nexport const booleanFilterLocale = createLocaleSection('booleanFilter', {\n  yes: 'Yes',\n  no: 'No',\n})\n\nexport function BooleanFilter({\n  value,\n  onChange,\n  columnTitle,\n  facets,\n}: FilterComponentProps<boolean>) {\n  const locale = useLocale(booleanFilterLocale)\n\n  return (\n    <div role='group' aria-label={columnTitle} className='flex gap-2'>\n      {[true, false].map((choice) => (\n        <Button\n          key={String(choice)}\n          variant={value === choice ? 'secondary' : 'outline'}\n          size='sm'\n          aria-pressed={value === choice}\n          onClick={() => onChange(value === choice ? undefined : choice)}\n          className='flex-1 pointer-coarse:h-10'\n        >\n          {choice ? locale.yes : locale.no}\n          <FilterCount\n            count={\n              facets?.counts &&\n              (facets.counts.find((entry) => entry.value === choice)?.count ?? 0)\n            }\n          />\n        </Button>\n      ))}\n    </div>\n  )\n}\n\nfunction BooleanFilterSummary({ value }: { value: boolean | undefined }) {\n  const locale = useLocale(booleanFilterLocale)\n  return value ? locale.yes : locale.no\n}\n\n/** Keeps rows whose value is `true`, or those whose value is `false`. */\nexport function booleanFilter(options?: FilterText) {\n  return defineFilter(\n    {\n      variant: 'boolean',\n      component: BooleanFilter,\n      summary: BooleanFilterSummary,\n      rules: { is: filterFn_equals },\n      parse: (json) => (typeof json === 'boolean' ? json : undefined),\n      jsonHint: 'true or false',\n    },\n    options,\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/filters/boolean-filter.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

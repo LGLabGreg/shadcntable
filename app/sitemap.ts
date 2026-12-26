@@ -2,7 +2,9 @@ import fs from 'fs'
 import { type MetadataRoute } from 'next'
 import path from 'path'
 
-const BASE_URL = 'https://www.shadcntable.com'
+import { siteConfig } from '@/lib/config'
+
+export const dynamic = 'force-static'
 
 // Get all MDX files recursively from a directory
 function getMDXFiles(dir: string): string[] {
@@ -42,11 +44,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const docPages = mdxFiles.map((filePath) => {
     const slug = pathToSlug(filePath, contentDir)
-    const stats = fs.statSync(filePath)
 
     return {
-      url: `${BASE_URL}/docs/${slug}`,
-      lastModified: stats.mtime,
+      url: `${siteConfig.url}/docs/${slug}`,
       changeFrequency: 'weekly' as const,
       priority: slug === '' || slug === 'introduction' ? 1.0 : 0.8,
     }
@@ -55,8 +55,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Static pages
   const staticPages = [
     {
-      url: BASE_URL,
-      lastModified: new Date(),
+      url: siteConfig.url,
       changeFrequency: 'daily' as const,
       priority: 1.0,
     },

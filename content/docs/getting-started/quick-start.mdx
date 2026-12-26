@@ -8,17 +8,25 @@ description: Build your first data table in a few minutes
 shadcntable is a set of composable pieces on top of [TanStack Table v9](https://tanstack.com/table):
 
 - `useDataTable` creates the table instance and owns its state.
-- `DataTable` renders the rows. `DataTableToolbar` and `DataTablePagination` sit around it, and all three take the same `table`.
+- `DataTable` renders the rows. `DataTableFullToolbar` and `DataTablePagination` sit around it, and all three take the same `table`.
+- `features` lists what the table can do. The options of the table and its columns are typed from it.
 - Column definitions describe the data, and `meta` turns on labels and filters.
 
 Everything is copied into your project, so you can change any piece.
 
-## 1. Define your columns
+## 1. Install and define your columns
 
-Create a column helper for your row type. Keep `columns` outside the component so it stays the same between renders.
+This page uses `data-table-full`, which has every `DataTable` feature. The grid, server data, links, views and export are separate items. To see them, or to install only the features you need, go to [installation](/docs/getting-started/installation#pick-your-features).
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
+```
+
+Create a column helper for your features and row type. Keep `columns` outside the component so it stays the same between renders.
 
 ```tsx
-import { DataTableColumnHeader } from '@/components/shadcntable/data-table-column-header'
+import { DataTableFullHeader } from '@/components/shadcntable/data-table-full'
+import type { FullFeatures } from '@/components/shadcntable/features/full'
 import { createDataTableColumnHelper } from '@/components/shadcntable/lib/features'
 
 type User = {
@@ -28,25 +36,25 @@ type User = {
   role: 'admin' | 'editor' | 'viewer'
 }
 
-const columnHelper = createDataTableColumnHelper<User>()
+const columnHelper = createDataTableColumnHelper<FullFeatures, User>()
 
 const columns = columnHelper.columns([
   columnHelper.accessor('name', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Name' },
   }),
   columnHelper.accessor('email', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Email' },
   }),
   columnHelper.accessor('role', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Role' },
   }),
 ])
 ```
 
-`DataTableColumnHeader` takes its title from `meta.label`. It gives the column a menu to sort and hide it.
+`DataTableFullHeader` takes its title from `meta.label`. It gives the column a menu to sort, group, pin, move and hide it.
 
 ## 2. Render the table
 
@@ -54,16 +62,17 @@ const columns = columnHelper.columns([
 'use client'
 
 import { DataTable } from '@/components/shadcntable/data-table'
+import { DataTableFullToolbar } from '@/components/shadcntable/data-table-full'
 import { DataTablePagination } from '@/components/shadcntable/data-table-pagination'
-import { DataTableToolbar } from '@/components/shadcntable/data-table-toolbar'
+import { fullFeatures } from '@/components/shadcntable/features/full'
 import { useDataTable } from '@/components/shadcntable/use-data-table'
 
 export function UsersTable({ users }: { users: User[] }) {
-  const table = useDataTable({ columns, data: users })
+  const table = useDataTable({ features: fullFeatures, columns, data: users })
 
   return (
     <div className='space-y-4'>
-      <DataTableToolbar table={table} />
+      <DataTableFullToolbar table={table} />
       <DataTable table={table} />
       <DataTablePagination table={table} />
     </div>
@@ -78,23 +87,24 @@ You now have sorting, global search, column visibility and pagination.
 Give a column a `meta.filter` and its header gets a filter button:
 
 ```tsx
+import { multiSelectFilter } from '@/components/shadcntable/filters/multi-select-filter'
+
 columnHelper.accessor('role', {
-  header: ({ column }) => <DataTableColumnHeader column={column} />,
+  header: ({ column }) => <DataTableFullHeader column={column} />,
   meta: {
     label: 'Role',
-    filter: {
-      variant: 'multiSelect',
+    filter: multiSelectFilter({
       options: [
         { label: 'Admin', value: 'admin' },
         { label: 'Editor', value: 'editor' },
         { label: 'Viewer', value: 'viewer' },
       ],
-    },
+    }),
   },
 })
 ```
 
-The variants are `text`, `select`, `multiSelect`, `numberRange`, `dateRange` and `custom`. See [filters](/docs/components/data-table#filters).
+The filters are `textFilter`, `selectFilter`, `multiSelectFilter`, `numberRangeFilter`, `dateRangeFilter` and `booleanFilter`. You can also make your own. See [filters](/docs/components/filters).
 
 ## 4. Add row selection
 
@@ -104,7 +114,7 @@ Put the selection column first. The pagination bar then shows how many rows are 
 import { createSelectionColumn } from '@/components/shadcntable/data-table-selection-column'
 
 const columns = columnHelper.columns([
-  createSelectionColumn<User>(),
+  createSelectionColumn<FullFeatures, User>(),
   // ...your columns
 ])
 ```
@@ -114,4 +124,4 @@ Read the selection with `table.getSelectedRowModel().rows`. To own the state you
 ## Next steps
 
 - [DataTable reference](/docs/components/data-table): every component, option and filter.
-- [Server-side data](/docs/examples/server-side): pagination, sorting and search on the server with TanStack Query.
+- [Server mode](/docs/guides/server-mode): one request for any backend, with pages, cursors or infinite scroll.

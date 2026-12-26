@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-text-editor",
+  "title": "Data Table Text Editor",
+  "description": "A cell editor for text.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table-editing.json",
+    "input"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/editors/text-editor.tsx",
+      "content": "'use client'\n\nimport { Input } from '@/components/ui/input'\n\nimport {\n  type CellEditorOptions,\n  type CellEditorProps,\n  defineEditor,\n  editorField,\n} from '../lib/editor'\n\nexport function TextEditor({ draft, onDraftChange, field }: CellEditorProps<string>) {\n  return (\n    <Input\n      {...field}\n      type='text'\n      autoComplete='off'\n      className={editorField}\n      value={draft}\n      onChange={(event) => onDraftChange(event.target.value)}\n    />\n  )\n}\n\n/** Edits text in a field. */\nexport function textEditor<TData>(options?: CellEditorOptions<TData>) {\n  return defineEditor(\n    {\n      variant: 'text',\n      component: TextEditor,\n      toDraft: (value: string | null | undefined) => value ?? '',\n      parse: (draft) => ({ value: draft }),\n      emptyDraft: '',\n    },\n    options,\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/editors/text-editor.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

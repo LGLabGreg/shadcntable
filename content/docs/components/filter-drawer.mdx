@@ -1,0 +1,37 @@
+---
+title: Filter Drawer
+description: All filters in a drawer, for a phone
+---
+
+## Overview
+
+One button opens the filters of every column, in a drawer from the bottom of the screen. It works for `DataTable`, `DataGrid` and [cards](/docs/components/cards).
+
+<ComponentPreview>
+  <FilterDrawerDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-filter-drawer.json
+```
+
+## Usage
+
+Columns with a `meta.filter` are in the drawer:
+
+```tsx
+import { DataTableFilterDrawer } from '@/components/shadcntable/data-table-filter-drawer'
+import { filtering } from '@/components/shadcntable/features/filtering'
+
+const features = dataTableFeatures(filtering)
+
+return <DataTableFilterDrawer table={table} className='md:hidden' />
+```
+
+`md:hidden` shows the button on small screens only. On wider ones, use [filters in the headers](/docs/components/filters) or the [filter bar](/docs/components/filter-bar).
+
+The rows change as you filter. The button at the bottom says how many are left, and closes the drawer. With data from a server, the number is `rowCount`, and the button has none if you don't pass it.
+
+A drawer filter keeps the rule that the filter bar gave it, such as "is not", but can't change it.

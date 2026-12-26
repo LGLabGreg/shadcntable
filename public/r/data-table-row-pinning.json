@@ -1,0 +1,31 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-row-pinning",
+  "title": "Data Table Row Pinning",
+  "description": "Rows that stay in view at the top or bottom, with items for a row menu.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "dropdown-menu"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-row-pinning.tsx",
+      "content": "'use client'\n\nimport type { RowData } from '@tanstack/react-table'\nimport { announce } from '@ui-sdk/core'\nimport { ArrowDownToLine, ArrowUpToLine, PinOff } from 'lucide-react'\nimport { flushSync } from 'react-dom'\n\nimport { DropdownMenuItem } from '@/components/ui/dropdown-menu'\n\nimport { rowPinningLocale } from './features/row-pinning'\nimport { narrowFeatures } from './lib/features'\nimport { useLocale } from './lib/locale'\nimport type { DataTableRow, WithFeatures } from './lib/types'\n\ntype RowPinningFeatures = WithFeatures<'rowPinningFeature'>\n\ninterface DataTableRowPinItemsProps<\n  TFeatures extends RowPinningFeatures,\n  TData extends RowData,\n> {\n  row: DataTableRow<TFeatures, TData>\n}\n\n/** Pin items for a menu in the row. */\nexport function DataTableRowPinItems<\n  TFeatures extends RowPinningFeatures,\n  TData extends RowData,\n>(props: DataTableRowPinItemsProps<TFeatures, TData>) {\n  'use no memo'\n  const row = narrowFeatures<DataTableRow<RowPinningFeatures, RowData>>(props.row)\n  const locale = useLocale(rowPinningLocale)\n  if (!row.getCanPin()) return null\n  const pinned = row.getIsPinned()\n\n  const pin = (event: Event, position: 'top' | 'bottom' | false) => {\n    const item = event.target instanceof Element ? event.target : null\n    const cell = item?.closest('[data-row-id] > *')\n    const index = cell ? [...(cell.parentElement?.children ?? [])].indexOf(cell) : -1\n    const table = item?.closest('table, [role=grid], [role=treegrid]')\n\n    flushSync(() => row.pin(position))\n    announce(\n      position === 'top'\n        ? locale.pinnedTop\n        : position === 'bottom'\n          ? locale.pinnedBottom\n          : locale.unpinned,\n    )\n    // The row is now a new element in another place, so the menu can't give focus back.\n    table\n      ?.querySelector(`[data-row-id=\"${CSS.escape(row.id)}\"]`)\n      ?.children[index]?.querySelector('button')\n      ?.focus()\n  }\n\n  return (\n    <>\n      {pinned !== 'top' && (\n        <DropdownMenuItem onSelect={(event) => pin(event, 'top')}>\n          <ArrowUpToLine />\n          {locale.pinTop}\n        </DropdownMenuItem>\n      )}\n      {pinned !== 'bottom' && (\n        <DropdownMenuItem onSelect={(event) => pin(event, 'bottom')}>\n          <ArrowDownToLine />\n          {locale.pinBottom}\n        </DropdownMenuItem>\n      )}\n      {pinned && (\n        <DropdownMenuItem onSelect={(event) => pin(event, false)}>\n          <PinOff />\n          {locale.unpin}\n        </DropdownMenuItem>\n      )}\n    </>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-row-pinning.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/features/row-pinning.ts",
+      "content": "import { rowPinningFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/** Pinning rows to the top or bottom. */\nexport const rowPinning = { rowPinningFeature }\n\nexport const rowPinningLocale = createLocaleSection('rowPinning', {\n  pinTop: 'Pin to top',\n  pinBottom: 'Pin to bottom',\n  unpin: 'Unpin',\n  pinnedTop: 'Row pinned to the top',\n  pinnedBottom: 'Row pinned to the bottom',\n  unpinned: 'Row unpinned',\n})\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/row-pinning.ts"
+    }
+  ],
+  "type": "registry:block"
+}

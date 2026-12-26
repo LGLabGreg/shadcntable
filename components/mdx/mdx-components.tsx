@@ -1,11 +1,14 @@
+import { slug } from 'github-slugger'
 import Image from 'next/image'
 import { Children, isValidElement } from 'react'
 
+import Link from '@/components/link'
 import { CodeBlock } from '@/components/mdx/code-block'
 import { ComponentPreview } from '@/components/mdx/component-preview'
+import * as demos from '@/components/mdx/demos'
 import { PropsTable } from '@/components/mdx/props-table'
+import { ScrollArea } from '@/components/mdx/scroll-area'
 import { Tip } from '@/components/mdx/tip'
-import { ServerSideDemo } from '@/components/server-side-demo'
 
 import { cn } from '@/lib/utils'
 
@@ -53,21 +56,11 @@ function getTextContent(children: React.ReactNode): string {
   return ''
 }
 
-// Generate a slug from text - simple version without state
-function generateSlug(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '') // Remove special characters
-    .replace(/\s+/g, '-') // Replace spaces with hyphens
-    .replace(/-+/g, '-') // Replace multiple hyphens with single
-    .trim()
-}
-
 export function createMdxComponents() {
   return {
     h1: ({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
       const text = getTextContent(children)
-      const id = generateSlug(text)
+      const id = slug(text)
       return (
         <h1
           id={id}
@@ -83,11 +76,14 @@ export function createMdxComponents() {
     },
     h2: ({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
       const text = getTextContent(children)
-      const id = generateSlug(text)
+      const id = slug(text)
       return (
         <h2
           id={id}
-          className={cn('text-xl font-semibold tracking-tight mt-6 mb-3', className)}
+          className={cn(
+            'scroll-mt-20 text-xl font-semibold tracking-tight mt-6 mb-3',
+            className,
+          )}
           {...props}
         >
           {children}
@@ -96,11 +92,14 @@ export function createMdxComponents() {
     },
     h3: ({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
       const text = getTextContent(children)
-      const id = generateSlug(text)
+      const id = slug(text)
       return (
         <h3
           id={id}
-          className={cn('text-lg font-semibold tracking-tight mt-4 mb-2', className)}
+          className={cn(
+            'scroll-mt-20 text-lg font-semibold tracking-tight mt-4 mb-2',
+            className,
+          )}
           {...props}
         >
           {children}
@@ -125,7 +124,7 @@ export function createMdxComponents() {
     code: ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => (
       <code
         className={cn(
-          'relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm',
+          'relative rounded bg-muted text-foreground wrap-break-word px-[0.3rem] py-[0.2rem] font-mono text-sm',
           className,
         )}
         {...props}
@@ -143,12 +142,20 @@ export function createMdxComponents() {
         <pre className='overflow-x-auto rounded-lg bg-muted p-4 mb-4'>{children}</pre>
       )
     },
-    a: ({ className, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => (
-      <a
-        className={cn('text-primary underline underline-offset-4', className)}
-        {...props}
-      />
-    ),
+    a: ({
+      className,
+      href = '',
+      ...props
+    }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
+      const Anchor = href.startsWith('/') ? Link : 'a'
+      return (
+        <Anchor
+          href={href}
+          className={cn('text-primary underline underline-offset-4', className)}
+          {...props}
+        />
+      )
+    },
     blockquote: ({ className, ...props }: React.HTMLAttributes<HTMLQuoteElement>) => (
       <blockquote
         className={cn('border-l-4 border-muted-foreground pl-4 italic mb-4', className)}
@@ -156,9 +163,9 @@ export function createMdxComponents() {
       />
     ),
     table: ({ className, ...props }: React.HTMLAttributes<HTMLTableElement>) => (
-      <div className='my-6 w-full overflow-x-auto'>
+      <ScrollArea className='my-6 w-full'>
         <table className={cn('w-full border-collapse text-sm', className)} {...props} />
-      </div>
+      </ScrollArea>
     ),
     thead: ({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) => (
       <thead className={cn('border-b bg-muted/50', className)} {...props} />
@@ -213,7 +220,7 @@ export function createMdxComponents() {
     ComponentPreview: (props: React.ComponentProps<typeof ComponentPreview>) => (
       <ComponentPreview {...props} />
     ),
-    ServerSideDemo,
+    ...demos,
     PropsTable,
   }
 }

@@ -1,0 +1,65 @@
+---
+title: Bulk Actions
+description: A bar with actions for the selected rows
+---
+
+## Overview
+
+The bar shows while rows are selected. It has their number, your actions and a button that clears the selection. It works with `DataTable` and `DataGrid`.
+
+Select some rows:
+
+<ComponentPreview>
+  <BulkActionsDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-bulk-actions.json
+```
+
+This also installs the [checkbox column](/docs/components/row-selection).
+
+## Usage
+
+Put it after the table, with your buttons in it:
+
+```tsx
+import { Button } from '@/components/ui/button'
+
+import { DataTableBulkActions } from '@/components/shadcntable/data-table-bulk-actions'
+import { selection } from '@/components/shadcntable/features/selection'
+
+const features = dataTableFeatures(selection)
+
+return (
+  <div className='space-y-4'>
+    <DataTable table={table} />
+    <DataTableBulkActions table={table}>
+      <Button
+        variant='outline'
+        size='sm'
+        onClick={async () => {
+          await archive(Object.keys(table.state.rowSelection))
+          table.resetRowSelection(true)
+        }}
+      >
+        Archive
+      </Button>
+    </DataTableBulkActions>
+  </div>
+)
+```
+
+The bar stays at the bottom of the screen while the table is in view. Change that with `className`.
+
+## Rows from a server
+
+The table only has the rows of its page, but `table.state.rowSelection` has the ids of all selected rows. The bar counts those, and your action should use them too. Set `getRowId`, or the ids are only positions.
+
+Without a server, the bar doesn't count rows that a filter hides. `table.getFilteredSelectedRowModel()` has the rows it counts.
+
+## Accessibility
+
+A screen reader hears the number when it changes. After the bar goes away, focus returns to where it was, or to the table if that row is gone.

@@ -7,101 +7,1630 @@
       "name": "data-table",
       "type": "registry:block",
       "title": "Data Table",
-      "description": "Data Table",
-      "dependencies": ["@tanstack/react-table", "date-fns", "lucide-react"],
-      "registryDependencies": [
-        "badge",
-        "button",
-        "calendar",
-        "checkbox",
-        "command",
-        "dropdown-menu",
-        "empty",
-        "input",
-        "popover",
-        "select",
-        "table"
+      "description": "A plain table on TanStack Table v9, with loading, fetching and empty states. Features are separate items.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
       ],
+      "registryDependencies": ["button", "empty", "skeleton", "spinner", "table"],
       "files": [
         {
-          "path": "registry/components/shadcntable/data-table-body.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/data-table.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table.tsx"
         },
         {
-          "path": "registry/components/shadcntable/data-table-column-filter.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "registry/components/shadcntable/data-table-column-header.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "registry/components/shadcntable/data-table-header.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "registry/components/shadcntable/data-table-pagination.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "registry/components/shadcntable/data-table-row-selection.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/data-table-locale-provider.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-locale-provider.tsx"
         },
         {
           "path": "registry/components/shadcntable/data-table-toolbar.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-toolbar.tsx"
         },
         {
-          "path": "registry/components/shadcntable/data-table-view-options.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/use-data-table.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-data-table.ts"
         },
         {
-          "path": "registry/components/shadcntable/data-table.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/lib/cell-content.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/cell-content.tsx"
         },
         {
-          "path": "registry/components/shadcntable/filters/date-range-filter.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/lib/columns.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/columns.ts"
         },
         {
-          "path": "registry/components/shadcntable/filters/multi-select-filter.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/lib/features.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/features.ts"
         },
         {
-          "path": "registry/components/shadcntable/filters/number-range-filter.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/lib/locale.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/locale.ts"
         },
         {
-          "path": "registry/components/shadcntable/filters/select-filter.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/lib/rows.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/rows.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/spans.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/spans.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/table-states.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/table-states.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/types.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/types.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/density.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/density.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/row-props.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/row-props.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-grid",
+      "type": "registry:block",
+      "title": "Data Table Grid",
+      "description": "A data table that moves with the arrow keys, reads well in a screen reader and renders only the rows in view.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "skeleton",
+        "spinner"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-grid.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-grid.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-controls.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-controls.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-marks.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-marks.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-redraws.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-redraws.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/columns.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/columns.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/grid-body.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/grid-body.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/grid-header.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/grid-header.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/grid-root.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/grid-root.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/items.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/items.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/locale.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/locale.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/model.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/model.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/primitive.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/primitive.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/styles.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/styles.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/use-grid-announcements.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/use-grid-announcements.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/virtual-rows.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/virtual-rows.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-column-header",
+      "type": "registry:block",
+      "title": "Data Table Column Header",
+      "description": "A column title with a menu that other features add items to.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-column-header.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-column-header.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-sorting",
+      "type": "registry:block",
+      "title": "Data Table Sorting",
+      "description": "Sorting, with items for the column header menu and a click-to-sort header.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-sort-header.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-sort-header.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/data-table-sort-items.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-sort-items.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/sorting.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/sorting.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-visibility",
+      "type": "registry:block",
+      "title": "Data Table Column Visibility",
+      "description": "A menu to show and hide columns, and a hide item for the column header menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-visibility.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-visibility.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/visibility.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/visibility.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-sizing",
+      "type": "registry:block",
+      "title": "Data Table Column Sizing",
+      "description": "Column widths, with a handle to resize a column by drag or keyboard.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-sizing.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-sizing.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/sizing.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/sizing.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-density",
+      "type": "registry:block",
+      "title": "Data Table Density",
+      "description": "Compact, normal or roomy rows, with a button or menu items to switch.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-density.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-density.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/density.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/density.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-pinning",
+      "type": "registry:block",
+      "title": "Data Table Column Pinning",
+      "description": "Columns that stay in view on either side, with items for the column header menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-pinning.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-pinning.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/pinning.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/pinning.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-reorder",
+      "type": "registry:block",
+      "title": "Data Table Reorder",
+      "description": "The handle that column order and row order share.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/reorder.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/reorder.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-column-order",
+      "type": "registry:block",
+      "title": "Data Table Column Order",
+      "description": "Columns that move by drag, by keyboard or from the column header menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-reorder.json",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-column-order.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-column-order.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/column-order.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/column-order.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-row-order",
+      "type": "registry:block",
+      "title": "Data Table Row Order",
+      "description": "A handle column that moves rows by drag or keyboard, with items for a row menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-reorder.json",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-row-order.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-row-order.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/row-order.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/row-order.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-row-pinning",
+      "type": "registry:block",
+      "title": "Data Table Row Pinning",
+      "description": "Rows that stay in view at the top or bottom, with items for a row menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-row-pinning.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-row-pinning.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/row-pinning.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/row-pinning.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-cell-text",
+      "type": "registry:block",
+      "title": "Data Table Cell Text",
+      "description": "The value and text of a cell for a spreadsheet, which copying and export share.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/cell-text.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/cell-text.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-cell-selection",
+      "type": "registry:block",
+      "title": "Data Table Cell Selection",
+      "description": "Selecting cells by drag or keyboard in a data grid, and copying them to a spreadsheet.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-grid.json",
+        "https://shadcntable.com/r/data-table-cell-text.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/cell-selection.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/cell-selection.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-events.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-events.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-selection.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-selection.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/copy-cells.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/copy-cells.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-editing",
+      "type": "registry:block",
+      "title": "Data Table Editing",
+      "description": "Editing the cells of a data grid in place, with checks, failed saves, undo and redo.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table-grid.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/editing.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/editing.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-editing.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-editing.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/cell-message.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/cell-message.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/edit-session.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/edit-session.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/cell-changes.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/cell-changes.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/editor.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/editor.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/use-cell-history.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/use-cell-history.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/use-unsaved-changes.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/use-unsaved-changes.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-text-editor",
+      "type": "registry:block",
+      "title": "Data Table Text Editor",
+      "description": "A cell editor for text.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "input"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/text-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/text-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-number-editor",
+      "type": "registry:block",
+      "title": "Data Table Number Editor",
+      "description": "A cell editor for numbers, written the way the page's language does.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "input"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/number-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/number-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-date-editor",
+      "type": "registry:block",
+      "title": "Data Table Date Editor",
+      "description": "A cell editor with a calendar.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "date-fns"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "https://shadcntable.com/r/data-table-calendar.json",
+        "button",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/date-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/date-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-select-editor",
+      "type": "registry:block",
+      "title": "Data Table Select Editor",
+      "description": "A cell editor to choose one of a list of options.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "select"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/select-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/select-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-boolean-editor",
+      "type": "registry:block",
+      "title": "Data Table Boolean Editor",
+      "description": "A cell editor with a checkbox.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-editing.json",
+        "checkbox"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/editors/boolean-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/editors/boolean-editor.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-range-editing",
+      "type": "registry:block",
+      "title": "Data Table Range Editing",
+      "description": "Pasting, cutting, clearing and filling cells of a data grid like in a spreadsheet.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-cell-selection.json",
+        "https://shadcntable.com/r/data-table-editing.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/range-editing.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/range-editing.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/edit-cells.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/edit-cells.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/grid/range-editing.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/range-editing.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/use-cell-clipboard.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-cell-clipboard.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-bulk-edit",
+      "type": "registry:block",
+      "title": "Data Table Bulk Edit",
+      "description": "A button that sets one value in every selected cell, or changes numbers by a percentage.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-range-editing.json",
+        "button",
+        "input",
+        "popover",
+        "select"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-bulk-edit.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-bulk-edit.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-status-bar",
+      "type": "registry:block",
+      "title": "Data Table Status Bar",
+      "description": "The sum, average and number of the selected cells of a data grid.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-cell-selection.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-status-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-status-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-spanning",
+      "type": "registry:block",
+      "title": "Data Table Spanning",
+      "description": "Cells that span rows or columns.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/spanning.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/spanning.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-expanding",
+      "type": "registry:block",
+      "title": "Data Table Expanding",
+      "description": "Rows that open a detail panel, and nested data as a tree.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-expanding.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-expanding.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/expanding.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/expanding.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-pivot",
+      "type": "registry:block",
+      "title": "Data Table Pivot",
+      "description": "A pivot table of your rows, with a panel to choose its rows, columns and values.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-expanding.json",
+        "https://shadcntable.com/r/data-table-totals.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-pivot.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-pivot.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/use-pivot-table.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-pivot-table.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/pivot.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/pivot.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/pivot.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/pivot.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/field-lists.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/field-lists.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-totals",
+      "type": "registry:block",
+      "title": "Data Table Totals",
+      "description": "Sums, averages and other totals of a column, for its footer and for groups.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-totals.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-totals.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/totals.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/totals.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-grouping",
+      "type": "registry:block",
+      "title": "Data Table Grouping",
+      "description": "Rows in groups that open, with the totals of each group.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-expanding.json",
+        "https://shadcntable.com/r/data-table-totals.json",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-grouping.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-grouping.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/grouping.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/grouping.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-pagination",
+      "type": "registry:block",
+      "title": "Data Table Pagination",
+      "description": "Page navigation, page size and the number of selected rows.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "button",
+        "select"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-pagination.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-pagination.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/pagination.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/pagination.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-selection",
+      "type": "registry:block",
+      "title": "Data Table Row Selection",
+      "description": "A checkbox column to select rows.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json", "checkbox"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-selection-column.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-selection-column.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/selection.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/selection.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-bulk-actions",
+      "type": "registry:block",
+      "title": "Data Table Bulk Actions",
+      "description": "A bar with your actions that shows while rows are selected.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-selection.json",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-bulk-actions.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-bulk-actions.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-context-menu",
+      "type": "registry:block",
+      "title": "Data Table Context Menu",
+      "description": "A menu with your items for the row or cell below the pointer, or with focus.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "context-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-context-menu.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-context-menu.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/context-menu.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/context-menu.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-cards",
+      "type": "registry:block",
+      "title": "Data Table Cards",
+      "description": "Shows rows as cards on a phone, and your table on wider screens.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "skeleton",
+        "spinner"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-cards.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-cards.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-search",
+      "type": "registry:block",
+      "title": "Data Table Search",
+      "description": "One search input for every column.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json", "input"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-search.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-search.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/search.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/search.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-fuzzy-search",
+      "type": "registry:block",
+      "title": "Data Table Fuzzy Search",
+      "description": "Search that forgives typing mistakes, with the best match first.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table-search.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/fuzzy-search.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/fuzzy-search.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-filtering",
+      "type": "registry:block",
+      "title": "Data Table Filtering",
+      "description": "Column filters: a popover for the column header, a reset button and a text filter.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "button",
+        "input",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-column-filter.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-column-filter.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/data-table-filter-reset.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-filter-reset.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/filtering.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/filtering.ts"
         },
         {
           "path": "registry/components/shadcntable/filters/text-filter.tsx",
-          "type": "registry:component"
+          "type": "registry:component",
+          "target": "@components/shadcntable/filters/text-filter.tsx"
         },
         {
-          "path": "registry/components/shadcntable/types/locale.ts",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/filters/use-draft.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/filters/use-draft.ts"
         },
         {
-          "path": "registry/components/shadcntable/types/filters.ts",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/lib/filter.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/filter.ts"
         },
         {
-          "path": "registry/components/shadcntable/config/locale.ts",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/lib/filter-count.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/filter-count.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-filter-drawer",
+      "type": "registry:block",
+      "title": "Data Table Filter Drawer",
+      "description": "A button that opens every column filter in a drawer, for phones.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "button",
+        "drawer"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-filter-drawer.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-filter-drawer.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-calendar",
+      "type": "registry:block",
+      "title": "Data Table Calendar",
+      "description": "The calendar of the date filter and the date editor, with labels that you can translate.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json", "calendar"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/calendar.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/calendar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-faceting",
+      "type": "registry:block",
+      "title": "Data Table Faceting",
+      "description": "How many rows match each filter option, and the lowest and highest number.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table-filtering.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/features/faceting.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/faceting.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-filter-bar",
+      "type": "registry:block",
+      "title": "Data Table Filter Bar",
+      "description": "The active filters as chips, each with its rule and value, and a menu to add more.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "button",
+        "dropdown-menu",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-filter-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-filter-bar.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-select-filter",
+      "type": "registry:block",
+      "title": "Data Table Select Filter",
+      "description": "Column filters to choose one or several options.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "command",
+        "select"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/filters/multi-select-filter.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/filters/multi-select-filter.tsx"
         },
         {
-          "path": "registry/components/shadcntable/contexts/data-table-locale-context.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/filters/select-filter.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/filters/select-filter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-number-range-filter",
+      "type": "registry:block",
+      "title": "Data Table Number Range Filter",
+      "description": "A column filter with a minimum and a maximum.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "input"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/filters/number-range-filter.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/filters/number-range-filter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-date-range-filter",
+      "type": "registry:block",
+      "title": "Data Table Date Range Filter",
+      "description": "A column filter with a range calendar.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "date-fns"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "https://shadcntable.com/r/data-table-calendar.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/filters/date-range-filter.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/filters/date-range-filter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-boolean-filter",
+      "type": "registry:block",
+      "title": "Data Table Yes/No Filter",
+      "description": "A column filter for values that are true or false.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "button"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/filters/boolean-filter.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/filters/boolean-filter.tsx"
+        }
+      ]
+    },
+    {
+      "name": "data-table-server",
+      "type": "registry:block",
+      "title": "Data Table Server",
+      "description": "One typed request with the sort, filters, search and page of a table, for any backend.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-filtering.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/use-server-table.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-server-table.ts"
         },
         {
-          "path": "registry/components/shadcntable/utils/debounce.ts",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/lib/server-request.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/server-request.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-saved-filters",
+      "type": "registry:block",
+      "title": "Data Table Saved Filters",
+      "description": "Column filters as plain JSON, which links and saved views share.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-filtering.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/saved-filters.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/saved-filters.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-url-state",
+      "type": "registry:block",
+      "title": "Data Table URL State",
+      "description": "Filters, sorting, search and page in the URL, so a link opens the same view.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "nuqs@^2.10.3"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "https://shadcntable.com/r/data-table-saved-filters.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/use-table-url-state.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-table-url-state.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-column-memory",
+      "type": "registry:block",
+      "title": "Data Table Column Memory",
+      "description": "Column widths, order, pinning and visibility that stay on the device.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": ["https://shadcntable.com/r/data-table.json"],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/use-column-memory.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/use-column-memory.ts"
         },
         {
-          "path": "registry/components/shadcntable/hooks/use-shadcn-table.tsx",
-          "type": "registry:component"
+          "path": "registry/components/shadcntable/lib/saved-columns.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/saved-columns.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-views",
+      "type": "registry:block",
+      "title": "Data Table Views",
+      "description": "Named views of a table to save, switch between and delete.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "https://shadcntable.com/r/data-table-saved-filters.json",
+        "https://shadcntable.com/r/data-table-column-memory.json",
+        "button",
+        "input",
+        "popover"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-views.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-views.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/views.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/views.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/table-state.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/table-state.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/view-storage.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/view-storage.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-export",
+      "type": "registry:block",
+      "title": "Data Table Export",
+      "description": "A menu that saves the selected, filtered or all rows as a CSV file.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "button",
+        "dropdown-menu"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-export.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-export.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/export.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/export.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/export.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/export.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-excel",
+      "type": "registry:block",
+      "title": "Data Table Excel",
+      "description": "Excel files with real numbers and dates, for the export menu.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "write-excel-file@^4.1.23"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-export.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/lib/excel.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/excel.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-agent",
+      "type": "registry:block",
+      "title": "Data Table Agent",
+      "description": "Lets the AI agent of your app filter, sort, group, select and read a table, with your limits, and undo in one click.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "badge",
+        "button",
+        "https://shadcntable.com/r/data-table.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-column-memory.json",
+        "https://shadcntable.com/r/data-table-filtering.json",
+        "https://shadcntable.com/r/data-table-saved-filters.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-agent.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-agent.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/agent.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/agent.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/agent.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/agent.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/agent-read.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/agent-read.ts"
+        },
+        {
+          "path": "registry/components/shadcntable/lib/agent-turn.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/lib/agent-turn.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-agent-editing",
+      "type": "registry:block",
+      "title": "Data Table Agent Editing",
+      "description": "Lets the agent change cells of a data grid, through the editor of each column.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-agent.json",
+        "https://shadcntable.com/r/data-table-cell-text.json",
+        "https://shadcntable.com/r/data-table-column-memory.json",
+        "https://shadcntable.com/r/data-table-editing.json",
+        "https://shadcntable.com/r/data-table-range-editing.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/grid/agent-editing.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/grid/agent-editing.ts"
+        }
+      ]
+    },
+    {
+      "name": "data-table-full",
+      "type": "registry:block",
+      "title": "Data Table Full",
+      "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection, editing, bulk edit, the status bar, data-table-server, views, export, links, cards, the filter drawer, context menus and bulk actions are separate.",
+      "dependencies": [
+        "@tanstack/react-table@^9.3.7",
+        "@ui-sdk/core@0.1.0-beta.26",
+        "@ui-sdk/react@0.1.0-beta.26"
+      ],
+      "registryDependencies": [
+        "https://shadcntable.com/r/data-table-column-header.json",
+        "https://shadcntable.com/r/data-table-sorting.json",
+        "https://shadcntable.com/r/data-table-visibility.json",
+        "https://shadcntable.com/r/data-table-sizing.json",
+        "https://shadcntable.com/r/data-table-density.json",
+        "https://shadcntable.com/r/data-table-pinning.json",
+        "https://shadcntable.com/r/data-table-column-order.json",
+        "https://shadcntable.com/r/data-table-row-order.json",
+        "https://shadcntable.com/r/data-table-row-pinning.json",
+        "https://shadcntable.com/r/data-table-spanning.json",
+        "https://shadcntable.com/r/data-table-expanding.json",
+        "https://shadcntable.com/r/data-table-totals.json",
+        "https://shadcntable.com/r/data-table-grouping.json",
+        "https://shadcntable.com/r/data-table-pagination.json",
+        "https://shadcntable.com/r/data-table-selection.json",
+        "https://shadcntable.com/r/data-table-fuzzy-search.json",
+        "https://shadcntable.com/r/data-table-faceting.json",
+        "https://shadcntable.com/r/data-table-filter-bar.json",
+        "https://shadcntable.com/r/data-table-select-filter.json",
+        "https://shadcntable.com/r/data-table-number-range-filter.json",
+        "https://shadcntable.com/r/data-table-date-range-filter.json",
+        "https://shadcntable.com/r/data-table-boolean-filter.json"
+      ],
+      "files": [
+        {
+          "path": "registry/components/shadcntable/data-table-full.tsx",
+          "type": "registry:component",
+          "target": "@components/shadcntable/data-table-full.tsx"
+        },
+        {
+          "path": "registry/components/shadcntable/features/full.ts",
+          "type": "registry:component",
+          "target": "@components/shadcntable/features/full.ts"
         }
       ]
     }

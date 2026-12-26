@@ -1,0 +1,30 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-search",
+  "title": "Data Table Search",
+  "description": "One search input for every column.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "input"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-search.tsx",
+      "content": "'use client'\n\nimport type { RowData } from '@tanstack/react-table'\nimport type { ComponentProps } from 'react'\n\nimport { Input } from '@/components/ui/input'\n\nimport { cn } from '@/lib/utils'\n\nimport { searchLocale } from './features/search'\nimport { narrowFeatures } from './lib/features'\nimport { useLocale } from './lib/locale'\nimport type { DataTableInstance, WithFeatures } from './lib/types'\n\ntype SearchFeatures = WithFeatures<'columnFilteringFeature' | 'globalFilteringFeature'>\n\ninterface DataTableSearchProps<\n  TFeatures extends SearchFeatures,\n  TData extends RowData,\n> extends Omit<ComponentProps<typeof Input>, 'value' | 'onChange'> {\n  table: DataTableInstance<TFeatures, TData>\n}\n\n/** Searches every column of the table. */\nexport function DataTableSearch<TFeatures extends SearchFeatures, TData extends RowData>({\n  table,\n  className,\n  ...props\n}: DataTableSearchProps<TFeatures, TData>) {\n  'use no memo'\n  const { state, setGlobalFilter } =\n    narrowFeatures<DataTableInstance<SearchFeatures, TData>>(table)\n  const locale = useLocale(searchLocale)\n\n  return (\n    <Input\n      type='search'\n      value={(state.globalFilter as string | undefined) ?? ''}\n      placeholder={locale.placeholder}\n      aria-label={locale.placeholder}\n      onChange={(event) => setGlobalFilter(event.target.value)}\n      className={cn('h-8 w-40 lg:w-64', className)}\n      {...props}\n    />\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-search.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/features/search.ts",
+      "content": "import {\n  columnFilteringFeature,\n  createFilteredRowModel,\n  globalFilteringFeature,\n} from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/**\n * One search across every column. TanStack Table's global filter needs\n * `columnFilteringFeature`, so it is part of this fragment too.\n */\nexport const search = {\n  columnFilteringFeature,\n  globalFilteringFeature,\n  filteredRowModel: createFilteredRowModel(),\n}\n\nexport const searchLocale = createLocaleSection('search', {\n  placeholder: 'Search...',\n})\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/search.ts"
+    }
+  ],
+  "type": "registry:block"
+}

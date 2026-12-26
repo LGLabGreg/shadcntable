@@ -1,58 +1,70 @@
-import { act, screen, within } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { type Product, TestTable, getRenderedNames, products } from './harness'
 
-import { DataTableColumnHeader } from '@/registry/components/shadcntable/data-table-column-header'
+import { DataTableFullHeader } from '@/registry/components/shadcntable/data-table-full'
+import type { FullFeatures } from '@/registry/components/shadcntable/features/full'
+import { dateRangeFilter } from '@/registry/components/shadcntable/filters/date-range-filter'
+import { multiSelectFilter } from '@/registry/components/shadcntable/filters/multi-select-filter'
+import { numberRangeFilter } from '@/registry/components/shadcntable/filters/number-range-filter'
+import { selectFilter } from '@/registry/components/shadcntable/filters/select-filter'
+import { textFilter } from '@/registry/components/shadcntable/filters/text-filter'
 import { createDataTableColumnHelper } from '@/registry/components/shadcntable/lib/features'
+import {
+  type FilterComponentProps,
+  defineFilter,
+} from '@/registry/components/shadcntable/lib/filter'
 import { render } from '@/vitest.utils'
 
-const columnHelper = createDataTableColumnHelper<Product>()
+interface PremiumToggleProps extends FilterComponentProps<boolean> {
+  text: string
+}
+
+const columnHelper = createDataTableColumnHelper<FullFeatures, Product>()
 
 const nameColumn = columnHelper.accessor('name', {
-  header: ({ column }) => <DataTableColumnHeader column={column} />,
+  header: ({ column }) => <DataTableFullHeader column={column} />,
   cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
-  meta: { label: 'Name', filter: { variant: 'text', debounceMs: 0 } },
+  meta: { label: 'Name', filter: textFilter({ debounceMs: 0 }) },
 })
 
 const columns = columnHelper.columns([
   nameColumn,
   columnHelper.accessor('category', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: {
       label: 'Category',
-      filter: {
-        variant: 'select',
+      filter: selectFilter({
         title: 'Category',
         options: [
           { label: 'Electronics', value: 'Electronics' },
           { label: 'Furniture', value: 'Furniture' },
         ],
-      },
+      }),
     },
   }),
   columnHelper.accessor('status', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: {
       label: 'Status',
-      filter: {
-        variant: 'multiSelect',
+      filter: multiSelectFilter({
         options: [
           { label: 'Active', value: 'active' },
           { label: 'Inactive', value: 'inactive' },
           { label: 'Pending', value: 'pending' },
         ],
-      },
+      }),
     },
   }),
   columnHelper.accessor('price', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
-    meta: { label: 'Price', filter: { variant: 'numberRange' } },
+    header: ({ column }) => <DataTableFullHeader column={column} />,
+    meta: { label: 'Price', filter: numberRangeFilter() },
   }),
   columnHelper.accessor('createdAt', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     cell: ({ getValue }) => getValue().toDateString(),
-    meta: { label: 'Created', filter: { variant: 'dateRange' } },
+    meta: { label: 'Created', filter: dateRangeFilter() },
   }),
 ])
 
@@ -81,9 +93,9 @@ describe('text filter', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const debouncedColumns = columnHelper.columns([
       columnHelper.accessor('name', {
-        header: ({ column }) => <DataTableColumnHeader column={column} />,
+        header: ({ column }) => <DataTableFullHeader column={column} />,
         cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
-        meta: { label: 'Name', filter: { variant: 'text', debounceMs: 500 } },
+        meta: { label: 'Name', filter: textFilter({ debounceMs: 500 }) },
       }),
     ])
     const { user } = render(<TestTable columns={debouncedColumns} data={products} />, {
@@ -108,7 +120,7 @@ describe('select filter', () => {
     const popover = await openFilter(user, 'Category')
     expect(within(popover).getByText('Category')).toBeInTheDocument()
     await user.click(within(popover).getByRole('combobox'))
-    await user.click(screen.getByRole('option', { name: 'Furniture' }))
+    await user.click(screen.getByRole('option', { name: /^Furniture ?2$/ }))
 
     expect(getRenderedNames()).toEqual(['Office Chair', 'Standing Desk'])
   })
@@ -119,26 +131,28 @@ describe('multi-select filter', () => {
     const { user } = render(<TestTable columns={columns} data={products} />)
 
     const popover = await openFilter(user, 'Status')
-    await user.click(within(popover).getByRole('option', { name: 'Inactive' }))
-    await user.click(within(popover).getByRole('option', { name: 'Pending' }))
+    await user.click(within(popover).getByRole('option', { name: /^Inactive ?1$/ }))
+    await user.click(within(popover).getByRole('option', { name: /^Pending ?1$/ }))
     expect(getRenderedNames()).toEqual(['Office Chair', 'Standing Desk'])
+    expect(within(popover).getByRole('option', { name: /^Inactive ?1$/ })).toBeChecked()
+    expect(within(popover).getByRole('option', { name: /^Active ?3$/ })).not.toBeChecked()
 
-    await user.click(within(popover).getByRole('option', { name: 'Inactive' }))
+    await user.click(within(popover).getByRole('option', { name: /^Inactive ?1$/ }))
     expect(getRenderedNames()).toEqual(['Standing Desk'])
 
-    await user.click(within(popover).getByRole('option', { name: 'Pending' }))
+    await user.click(within(popover).getByRole('option', { name: /^Pending ?1$/ }))
     expect(getRenderedNames()).toHaveLength(products.length)
   })
 
   it('matches array cell values that contain a selected option', () => {
     type Tagged = { name: string; tags: string[] }
-    const helper = createDataTableColumnHelper<Tagged>()
+    const helper = createDataTableColumnHelper<FullFeatures, Tagged>()
     const taggedColumns = helper.columns([
       helper.accessor('name', {
         cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
       }),
       helper.accessor('tags', {
-        meta: { filter: { variant: 'multiSelect', options: [] } },
+        meta: { filter: multiSelectFilter({ options: [] }) },
       }),
     ])
 
@@ -163,29 +177,90 @@ describe('number range filter', () => {
     const { user } = render(<TestTable columns={columns} data={products} />)
 
     const popover = await openFilter(user, 'Price')
-    const min = within(popover).getByRole('spinbutton', { name: 'Min' })
-    const max = within(popover).getByRole('spinbutton', { name: 'Max' })
+    const min = within(popover).getByRole('spinbutton', { name: 'Min Price' })
+    const max = within(popover).getByRole('spinbutton', { name: 'Max Price' })
 
     await user.type(min, '400')
-    expect(getRenderedNames()).toEqual(['Laptop Pro', 'Standing Desk', 'Monitor'])
+    await waitFor(() =>
+      expect(getRenderedNames()).toEqual(['Laptop Pro', 'Standing Desk', 'Monitor']),
+    )
 
     await user.type(max, '600')
-    expect(getRenderedNames()).toEqual(['Standing Desk', 'Monitor'])
+    await waitFor(() => expect(getRenderedNames()).toEqual(['Standing Desk', 'Monitor']))
 
     await user.clear(min)
-    expect(getRenderedNames()).toEqual([
-      'Wireless Mouse',
-      'Office Chair',
-      'Standing Desk',
-      'Monitor',
-    ])
+    await waitFor(() =>
+      expect(getRenderedNames()).toEqual([
+        'Wireless Mouse',
+        'Office Chair',
+        'Standing Desk',
+        'Monitor',
+      ]),
+    )
 
     await user.clear(max)
-    expect(getRenderedNames()).toHaveLength(products.length)
+    await waitFor(() => expect(getRenderedNames()).toHaveLength(products.length))
+  })
+
+  it.each(['1.05', '0.05', '-0.5', '10.50'])('keeps %s as it is typed', async (typed) => {
+    const { user } = render(<TestTable columns={columns} data={products} />)
+    const popover = await openFilter(user, 'Price')
+    for (const name of ['Min Price', 'Max Price']) {
+      const input = within(popover).getByRole('spinbutton', { name })
+      await user.type(input, typed)
+      expect(input).toHaveDisplayValue(typed)
+    }
   })
 })
 
 describe('date range filter', () => {
+  describe('west of UTC', () => {
+    beforeEach(() => void vi.stubEnv('TZ', 'America/New_York'))
+    afterEach(() => void vi.unstubAllEnvs())
+
+    it.each([
+      ['between', ['2024-05-01']],
+      ['before', ['2024-04-30']],
+      ['after', ['2024-05-02']],
+    ])('reads a date without a time as a day here: %s', (rule, expected) => {
+      const day = new Date(2024, 4, 1)
+      expect(day.getTimezoneOffset()).toBe(240)
+      const helper = createDataTableColumnHelper<FullFeatures, { at: string }>()
+      const dayColumns = helper.columns([
+        helper.accessor('at', {
+          cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
+          meta: { filter: dateRangeFilter() },
+        }),
+      ])
+      render(
+        <TestTable
+          columns={dayColumns}
+          data={[{ at: '2024-04-30' }, { at: '2024-05-01' }, { at: '2024-05-02' }]}
+          initialState={{
+            columnFilters: [{ id: 'at', value: { rule, value: { from: day, to: day } } }],
+          }}
+        />,
+      )
+      expect(getRenderedNames()).toEqual(expected)
+    })
+  })
+
+  it('puts a range that is the wrong way around in order', () => {
+    const value = { from: new Date(2024, 2, 10), to: new Date(2024, 1, 20) }
+    render(
+      <TestTable
+        columns={columns}
+        data={products}
+        initialState={{ columnFilters: [{ id: 'createdAt', value }] }}
+      />,
+    )
+    expect(getRenderedNames()).toEqual(['Wireless Mouse', 'Office Chair'])
+    expect(dateRangeFilter().toRequest?.(value, 'between')).toEqual({
+      from: new Date(2024, 1, 20),
+      to: new Date(2024, 2, 10, 23, 59, 59, 999),
+    })
+  })
+
   it('includes whole days at both ends of the range', () => {
     render(
       <TestTable
@@ -220,14 +295,24 @@ describe('date range filter', () => {
     expect(getRenderedNames()).toEqual(['Standing Desk', 'Monitor'])
   })
 
+  it('offers years far enough back for a date of birth', async () => {
+    const { user } = render(<TestTable columns={columns} data={products} />)
+
+    const popover = await openFilter(user, 'Created')
+    const years = within(within(popover).getByRole('combobox', { name: 'Year' }))
+    const currentYear = new Date().getFullYear()
+    expect(years.getByRole('option', { name: String(currentYear - 80) })).toBeEnabled()
+    expect(years.getByRole('option', { name: String(currentYear + 5) })).toBeEnabled()
+  })
+
   it('accepts timestamps and date strings as cell values', () => {
     type Event = { name: string; at: number | string | null }
-    const helper = createDataTableColumnHelper<Event>()
+    const helper = createDataTableColumnHelper<FullFeatures, Event>()
     const eventColumns = helper.columns([
       helper.accessor('name', {
         cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
       }),
-      helper.accessor('at', { meta: { filter: { variant: 'dateRange' } } }),
+      helper.accessor('at', { meta: { filter: dateRangeFilter() } }),
     ])
 
     render(
@@ -280,31 +365,43 @@ describe('date range filter', () => {
 
     const popover = await openFilter(user, 'Created')
     // The calendar opens on the month of the current range start.
-    await user.click(within(popover).getByRole('button', { name: /March 12th, 2024/ }))
+    await user.click(within(popover).getByRole('gridcell', { name: /March 12, 2024/ }))
 
     expect(getRenderedNames()).toEqual(['Office Chair'])
+
+    // With both ends set, the next two days picked start a new range.
+    await user.click(within(popover).getByRole('gridcell', { name: /March 20, 2024/ }))
+    await user.click(within(popover).getByRole('gridcell', { name: /April 5, 2024/ }))
+
+    expect(getRenderedNames()).toEqual(['Standing Desk'])
   })
 })
 
 describe('custom filter', () => {
-  it('renders the component and filters with the column filterFn', async () => {
+  function PremiumToggle({ value, onChange, text }: PremiumToggleProps) {
+    return (
+      <button type='button' onClick={() => onChange(value ? undefined : true)}>
+        {text}
+      </button>
+    )
+  }
+  const premiumFilter = () =>
+    defineFilter(
+      {
+        variant: 'premium',
+        component: PremiumToggle,
+        filterFn: (row, columnId, premiumOnly: boolean) =>
+          !premiumOnly || row.getValue<number>(columnId) > 500,
+      },
+      { text: 'Premium only' },
+    )
+
+  it('renders the component and filters with its filterFn', async () => {
     const customColumns = columnHelper.columns([
       nameColumn,
       columnHelper.accessor('price', {
-        header: ({ column }) => <DataTableColumnHeader column={column} />,
-        filterFn: (row, columnId, premiumOnly: boolean) =>
-          !premiumOnly || row.getValue<number>(columnId) > 500,
-        meta: {
-          label: 'Price',
-          filter: {
-            variant: 'custom',
-            component: ({ value, onChange }) => (
-              <button type='button' onClick={() => onChange(value ? undefined : true)}>
-                Premium only
-              </button>
-            ),
-          },
-        },
+        header: ({ column }) => <DataTableFullHeader column={column} />,
+        meta: { label: 'Price', filter: premiumFilter() },
       }),
     ])
     const { user } = render(<TestTable columns={customColumns} data={products} />)
@@ -346,6 +443,21 @@ describe('combined filters', () => {
 
     expect(getRenderedNames()).toHaveLength(products.length)
     expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'View' })).toHaveFocus()
+  })
+
+  it('keeps focus in the popover after its filter is cleared', async () => {
+    const { user } = render(
+      <TestTable
+        columns={columns}
+        data={products}
+        initialState={{ columnFilters: [{ id: 'price', value: [100, undefined] }] }}
+      />,
+    )
+    const popover = await openFilter(user, 'Price')
+    await user.click(within(popover).getByRole('button', { name: 'Clear filter' }))
+    expect(getRenderedNames()).toHaveLength(products.length)
+    expect(popover).toHaveFocus()
   })
 })
 
@@ -353,16 +465,14 @@ describe('filter-only column header', () => {
   it('shows the column id as a plain title with the filter button', async () => {
     const filterOnlyColumns = columnHelper.columns([
       columnHelper.accessor('name', {
-        header: ({ column }) => <DataTableColumnHeader column={column} />,
+        header: ({ column }) => <DataTableFullHeader column={column} />,
         cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
         enableSorting: false,
         enableHiding: false,
+        enablePinning: false,
+        enableGrouping: false,
         meta: {
-          filter: {
-            variant: 'text',
-            description: 'Matches part of the name',
-            debounceMs: 0,
-          },
+          filter: textFilter({ description: 'Matches part of the name', debounceMs: 0 }),
         },
       }),
     ])

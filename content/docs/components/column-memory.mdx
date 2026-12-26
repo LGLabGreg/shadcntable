@@ -1,0 +1,41 @@
+---
+title: Column memory
+description: Remember the widths, order, pinning and visibility of columns on the device
+---
+
+## Overview
+
+Resize, move, pin or hide a column, then reload this page.
+
+<ComponentPreview>
+  <ColumnMemoryDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-column-memory.json
+```
+
+## Usage
+
+Call `useColumnMemory` with the table and a name for it:
+
+```tsx
+import { useColumnMemory } from '@/components/shadcntable/use-column-memory'
+
+const table = useDataTable({ features: fullFeatures, columns, data })
+useColumnMemory(table, 'users')
+```
+
+It remembers the parts that the table has a feature for: [widths](/docs/components/column-sizing), [order](/docs/components/column-order), [pinning](/docs/components/column-pinning) and visibility. A table without any of them is a type error.
+
+The columns are kept in `localStorage`, under `shadcntable:columns:` and the name. Without storage, such as in some private windows, the table works and forgets them.
+
+## Good to know
+
+- **Server rendering.** The HTML has the columns in their first state, because a server can't read `localStorage`. The saved ones are applied right after React starts, so there is no hydration error. On a slow connection people can see the columns change.
+- **Changed columns.** A column that is gone is forgotten. A new one goes last if people moved columns, and otherwise where you define it.
+- **To start over,** remove the entry from `localStorage` and reload. `table.resetColumnOrder()` and the other reset methods also work, and are remembered.
+
+To let people keep more than one set of columns, see [saved views](/docs/components/saved-views).

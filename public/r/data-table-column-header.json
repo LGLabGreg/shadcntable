@@ -1,0 +1,25 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-column-header",
+  "title": "Data Table Column Header",
+  "description": "A column title with a menu that other features add items to.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "button",
+    "dropdown-menu"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-column-header.tsx",
+      "content": "'use client'\n\nimport type { CellData, RowData, TableFeatures } from '@tanstack/react-table'\nimport { Children, Fragment, type ReactNode } from 'react'\n\nimport { Button } from '@/components/ui/button'\nimport {\n  DropdownMenu,\n  DropdownMenuContent,\n  DropdownMenuSeparator,\n  DropdownMenuTrigger,\n} from '@/components/ui/dropdown-menu'\n\nimport { cn } from '@/lib/utils'\n\nimport { getColumnTitle } from './lib/features'\nimport type { DataTableColumn } from './lib/types'\n\ninterface DataTableColumnHeaderProps<\n  TFeatures extends TableFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n> {\n  column: DataTableColumn<TFeatures, TData, TValue>\n  /** Defaults to `meta.label`, then the column id. */\n  title?: string\n  /** Shown after the title, inside the menu button. */\n  icon?: ReactNode\n  /** Shown next to the menu button, e.g. a filter. */\n  actions?: ReactNode\n  /**\n   * Menu items. A separator goes between each child. Leave out the ones the\n   * column can't use: without children, the title is plain text.\n   */\n  children?: ReactNode\n  className?: string\n}\n\n/** A column title with a menu. Features bring the menu items. */\nexport function DataTableColumnHeader<\n  TFeatures extends TableFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n>({\n  column,\n  title = getColumnTitle(column),\n  icon,\n  actions,\n  children,\n  className,\n}: DataTableColumnHeaderProps<TFeatures, TData, TValue>) {\n  'use no memo'\n  const groups = Children.toArray(children)\n\n  return (\n    <div className={cn('flex items-center gap-1', className)}>\n      {groups.length > 0 ? (\n        <DropdownMenu>\n          <DropdownMenuTrigger\n            render={<Button variant='ghost' size='sm' className='-ms-2.5' />}\n          >\n            {title}\n            {icon}\n          </DropdownMenuTrigger>\n          <DropdownMenuContent className='w-auto font-normal'>\n            {groups.map((group, index) => (\n              <Fragment key={index}>\n                {index > 0 && <DropdownMenuSeparator />}\n                {group}\n              </Fragment>\n            ))}\n          </DropdownMenuContent>\n        </DropdownMenu>\n      ) : (\n        <span>{title}</span>\n      )}\n      {actions}\n    </div>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-column-header.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

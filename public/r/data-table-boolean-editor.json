@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-boolean-editor",
+  "title": "Data Table Boolean Editor",
+  "description": "A cell editor with a checkbox.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table-editing.json",
+    "checkbox"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/editors/boolean-editor.tsx",
+      "content": "'use client'\n\nimport { Checkbox } from '@/components/ui/checkbox'\n\nimport { type CellEditorOptions, type CellEditorProps, defineEditor } from '../lib/editor'\n\nexport function BooleanEditor({ draft, onSave, field }: CellEditorProps<boolean>) {\n  return (\n    <Checkbox\n      {...field}\n      checked={draft}\n      onCheckedChange={(checked) => onSave(checked === true)}\n    />\n  )\n}\n\nconst WORDS = new Map([\n  ['true', true],\n  ['yes', true],\n  ['1', true],\n  ['false', false],\n  ['no', false],\n  ['0', false],\n  ['', false],\n])\n\n/** A checkbox that is always there. Space or a click changes it. */\nexport function booleanEditor<TData>(options?: CellEditorOptions<TData>) {\n  return defineEditor(\n    {\n      variant: 'boolean',\n      component: BooleanEditor,\n      toDraft: (value: unknown) => value === true,\n      parse: (draft) => ({ value: draft }),\n      fromText: (text) => {\n        const draft = WORDS.get(text.trim().toLowerCase())\n        return draft === undefined ? { error: 'notYesOrNo' } : { draft }\n      },\n      isAlwaysOpen: true,\n    },\n    options,\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/editors/boolean-editor.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

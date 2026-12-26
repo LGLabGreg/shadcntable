@@ -1,5 +1,4 @@
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -8,6 +7,7 @@ import {
 } from '@/components/ui/table'
 
 import { type PropsTableId, propsTables } from './props-table-data'
+import { ScrollArea } from './scroll-area'
 
 export interface PropDefinition {
   name: string
@@ -23,8 +23,8 @@ interface PropsTableProps {
 export function PropsTable({ id }: PropsTableProps) {
   const data: PropDefinition[] = propsTables[id]
   return (
-    <div className='my-6 overflow-hidden rounded-lg border'>
-      <Table>
+    <ScrollArea className='my-6 rounded-lg border'>
+      <table className='w-full text-sm'>
         <TableHeader>
           <TableRow className='bg-muted/50'>
             <TableHead className='font-semibold'>Prop</TableHead>
@@ -47,7 +47,7 @@ export function PropsTable({ id }: PropsTableProps) {
             </TableRow>
           ))}
         </TableBody>
-      </Table>
-    </div>
+      </table>
+    </ScrollArea>
   )
 }

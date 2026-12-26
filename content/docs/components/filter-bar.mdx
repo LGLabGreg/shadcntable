@@ -1,0 +1,46 @@
+---
+title: Filter bar
+description: List the active filters, change their rules and add more
+---
+
+## Overview
+
+`DataTableFilterBar` shows each active filter with its rule and its value. It works with `DataTable` and `DataGrid`.
+
+Change "is not", open a value, or add a filter:
+
+<ComponentPreview>
+  <FilterBarDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-filter-bar.json
+```
+
+## Usage
+
+It lists the columns that have a `meta.filter`. Place it above the table:
+
+```tsx
+import { DataTableFilterBar } from '@/components/shadcntable/data-table-filter-bar'
+import { filtering } from '@/components/shadcntable/features/filtering'
+
+const features = dataTableFeatures(filtering)
+
+return (
+  <div className='space-y-4'>
+    <DataTableFilterBar table={table} />
+    <DataTable table={table} />
+  </div>
+)
+```
+
+The filters are in `table.state.columnFilters`, so a filter in a column's header and the bar always agree. The [filters page](/docs/components/filters#rules) has the rules of each filter and how they are stored.
+
+Set `enableColumnFilter` to `false` on a column to leave it out.
+
+## Keyboard
+
+After you remove a filter, focus moves to the remove button of the next one, or to **Add filter** when none is left. A screen reader hears which filter is gone.

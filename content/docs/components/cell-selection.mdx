@@ -1,0 +1,98 @@
+---
+title: Cell selection
+description: Select cells in a DataGrid and copy them to Excel or Google Sheets
+---
+
+## Overview
+
+Drag over cells to select them, then copy them with <kbd>Ctrl</kbd> + <kbd>C</kbd>, or <kbd>⌘</kbd> + <kbd>C</kbd> on a Mac. It works in `DataGrid` only.
+
+<ComponentPreview>
+  <CellSelectionDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-cell-selection.json
+```
+
+## Usage
+
+Add the feature to the table, and pass `cellSelectionGrid` to the grid:
+
+```tsx
+import { DataGrid } from '@/components/shadcntable/data-grid'
+import { cellSelection } from '@/components/shadcntable/features/cell-selection'
+import { cellSelectionGrid } from '@/components/shadcntable/grid/cell-selection'
+
+const features = dataTableFeatures(cellSelection)
+
+const table = useDataTable({ features, columns, data, getRowId: (sale) => sale.id })
+
+return <DataGrid table={table} grid={cellSelectionGrid} aria-label='Sales' />
+```
+
+Cells are selected by the ids of their row and column, so the selection stays on the same cells when your data changes. Give your rows an id with `getRowId`, or it stays on the same positions instead.
+
+## Mouse and touch
+
+| Action                                 | What it does                                |
+| -------------------------------------- | ------------------------------------------- |
+| Drag                                   | Selects a range, and scrolls near the edge  |
+| <kbd>Shift</kbd> + click               | Extends the range to that cell              |
+| <kbd>Ctrl</kbd> or <kbd>⌘</kbd> + drag | Adds another range                          |
+| Click                                  | Clears the selection and moves to that cell |
+
+On a touch screen a finger scrolls the grid, so it doesn't select. A press on a button, link or checkbox in a cell doesn't select either.
+
+## Keys
+
+On a Mac, <kbd>⌘</kbd> works in place of <kbd>Ctrl</kbd>, except with <kbd>Space</kbd>.
+
+| Key                                                 | What it does                              |
+| --------------------------------------------------- | ----------------------------------------- |
+| <kbd>Shift</kbd> + arrow keys                       | Extends the range by one cell             |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + arrow keys     | Extends it to the edge                    |
+| <kbd>Shift</kbd> + <kbd>Home</kbd> / <kbd>End</kbd> | Extends it to the start or end of the row |
+| <kbd>Shift</kbd> + <kbd>Space</kbd>                 | Selects the row                           |
+| <kbd>Ctrl</kbd> + <kbd>Space</kbd>                  | Selects the column                        |
+| <kbd>Ctrl</kbd> + <kbd>A</kbd>                      | Selects everything                        |
+| <kbd>Ctrl</kbd> + <kbd>C</kbd>                      | Copies the selection, or the focused cell |
+| <kbd>Escape</kbd>                                   | Clears the selection                      |
+
+In a cell with a checkbox, <kbd>Shift</kbd> + <kbd>Space</kbd> [selects a run of rows](/docs/components/row-selection) instead.
+
+A selected column covers every page. With server-side data that is the page you loaded.
+
+## What is copied
+
+Copied cells paste as cells, also when they hold line breaks, tabs or quotes. Numbers and dates paste as numbers and dates. A cell copies its raw value, not what its `cell` renderer shows. Set `exportValue` to copy something else:
+
+```tsx
+columnHelper.accessor('status', {
+  cell: ({ getValue }) => labels[getValue()],
+  meta: { exportValue: (status: Status) => labels[status] },
+})
+```
+
+It gets the value and the row of your data. A column without a value of its own, such as one from `columnHelper.display`, can only be selected when it has `exportValue`.
+
+Set `enableCellSelection: false` on a column to leave it out.
+
+- **Several ranges.** They paste as one block with all their rows and columns. Cells between them that weren't selected are empty.
+- **Groups, panels and totals.** They are skipped.
+- **Merged cells.** The value is copied once. The other cells it covers are empty.
+
+Copied text can start with `=`, which a spreadsheet can run as a formula. Excel keeps it as text, but other apps may not. If people can enter any text in your data, clean it in `exportValue`.
+
+## Reading the selection
+
+```tsx
+const ids = table.getSelectedCellIds()
+const ranges = table.store.get().cellSelection
+```
+
+A range has the row and column ids of its two corners. To control it, pass `state.cellSelection` and `onCellSelectionChange` to `useDataTable`.
+
+A `cell` renderer isn't redrawn when only the selection changes, so don't read the selection in one.

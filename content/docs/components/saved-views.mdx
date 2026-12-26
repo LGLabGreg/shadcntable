@@ -1,0 +1,80 @@
+---
+title: Saved views
+description: Let people name the filters, sorting and columns they use, and switch between them
+---
+
+## Overview
+
+Filter, sort or hide a column. Then open "Views" and save it under a name.
+
+<ComponentPreview>
+  <ViewsDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-views.json
+```
+
+## Usage
+
+Give the table a name with `storage`. The views stay on the device, in `localStorage`:
+
+```tsx
+import { DataTableViews } from '@/components/shadcntable/data-table-views'
+
+return (
+  <DataTableFullToolbar table={table}>
+    <DataTableViews table={table} storage='users' />
+  </DataTableFullToolbar>
+)
+```
+
+<PropsTable id='views' />
+
+A view has the filters, search, sorting, groups, the fields of a [pivot table](/docs/components/pivot-tables), and the widths, order, pinned places and visibility of the columns. The table needs a feature for each part, and at least one of them. The page and the selected rows aren't in it.
+
+"Default view" is the `initialState` of the table. The button shows the name of the view that is on, until people change something. Saving under a name that exists replaces that view.
+
+A view can be older than your columns. Columns that are gone are left out, and new ones go last.
+
+## Your own storage
+
+To share views between devices or people, pass an object with `load` and `save`. Both can be async:
+
+```tsx
+import type { ViewStorage } from '@/components/shadcntable/lib/view-storage'
+
+const storage: ViewStorage = {
+  load: async () => {
+    const response = await fetch('/api/views')
+    if (!response.ok) throw new Error('Could not load the views')
+    return response.json()
+  },
+  save: async (views) => {
+    const response = await fetch('/api/views', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(views),
+    })
+    if (!response.ok) throw new Error('Could not save the views')
+  },
+}
+```
+
+`save` gets the whole list after each change, as plain JSON. `load` runs again right before it, so a view that another tab or person added in the meantime stays. A change shows at once. When `save` rejects, it is taken back and people see a message.
+
+`storage` is read once. To switch to another one, give the component another `key`.
+
+## With links and column memory
+
+Views work with [shareable links](/docs/components/shareable-links): a view changes the URL too. If the links have an `initialState`, pass the same sorting and filters as `initialState` to `useDataTable`, or "Default view" removes them.
+
+With [column memory](/docs/components/column-memory), the columns of the last view are there on the next visit.
+
+## Keyboard and screen readers
+
+The button opens a dialog named "Views", with a button for each view and a field for a new name. The view that is on has `aria-current`. After a view is deleted, focus goes to the next one. Screen readers hear when a view is on, saved or deleted.
+
+The words are in `viewsLocale`, in `features/views.ts`.

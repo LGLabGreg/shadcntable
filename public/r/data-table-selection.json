@@ -1,0 +1,30 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-selection",
+  "title": "Data Table Row Selection",
+  "description": "A checkbox column to select rows.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "checkbox"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-selection-column.tsx",
+      "content": "'use client'\n\nimport type { CellContext, RowData, Table } from '@tanstack/react-table'\nimport { useRef } from 'react'\n\nimport { Checkbox } from '@/components/ui/checkbox'\n\nimport { selectionLocale } from './features/selection'\nimport { narrowFeatures } from './lib/features'\nimport { useLocale } from './lib/locale'\nimport { isRowSelected } from './lib/rows'\nimport type { DataTableColumnDef, DataTableRow, WithFeatures } from './lib/types'\n\ntype SelectionFeatures = WithFeatures<'rowSelectionFeature'>\ntype SelectionTable = Table<SelectionFeatures, RowData>\ntype SelectionRow = DataTableRow<SelectionFeatures, RowData>\n\n// The options the column sets. TanStack ignores those of features that are off.\ntype ColumnFeatures = WithFeatures<\n  | 'columnFilteringFeature'\n  | 'columnSizingFeature'\n  | 'columnVisibilityFeature'\n  | 'globalFilteringFeature'\n  | 'rowAggregationFeature'\n  | 'rowSelectionFeature'\n  | 'rowSortingFeature'\n>\n\nexport const SELECTION_COLUMN_ID = 'select'\n\nfunction SelectAllCheckbox({ table }: { table: SelectionTable }) {\n  'use no memo'\n  const locale = useLocale(selectionLocale)\n  const allSelected = table.getIsAllPageRowsSelected()\n  const someSelected = table.getIsSomePageRowsSelected()\n\n  return (\n    <Checkbox\n      checked={allSelected || (someSelected && 'indeterminate')}\n      onCheckedChange={(checked) => table.toggleAllPageRowsSelected(checked === true)}\n      aria-label={locale.selectAll}\n    />\n  )\n}\n\nfunction SelectRowCheckbox({ row }: { row: SelectionRow }) {\n  'use no memo'\n  const locale = useLocale(selectionLocale)\n  const shiftKey = useRef(false)\n  const hasSelected = row.getIsSomeSelected() || row.getIsAllSubRowsSelected()\n\n  return (\n    <Checkbox\n      checked={isRowSelected(row) || (hasSelected && 'indeterminate')}\n      disabled={!row.getCanSelect()}\n      // A row with rows inside takes those along, and is only selected with all of\n      // them. With Shift, so do the rows since the last one that changed.\n      onClick={(event) => {\n        shiftKey.current = event.shiftKey\n      }}\n      onCheckedChange={(checked) =>\n        row.getToggleSelectedHandler({ deselectParents: true })({\n          target: { checked: checked === true },\n          shiftKey: shiftKey.current,\n        })\n      }\n      aria-label={locale.selectRow}\n    />\n  )\n}\n\n/**\n * A checkbox column for row selection. Put it first in your column list.\n * Which rows can be selected is controlled by the `enableRowSelection` option.\n */\nexport function createSelectionColumn<\n  TFeatures extends SelectionFeatures,\n  TData extends RowData,\n>(): DataTableColumnDef<TFeatures, TData> {\n  const cell = ({ row }: CellContext<ColumnFeatures, TData>) => (\n    <SelectRowCheckbox row={narrowFeatures<SelectionRow>(row)} />\n  )\n  const column: DataTableColumnDef<ColumnFeatures, TData> = {\n    id: SELECTION_COLUMN_ID,\n    header: ({ table }) => (\n      <SelectAllCheckbox table={narrowFeatures<SelectionTable>(table)} />\n    ),\n    cell,\n    // Selects the rows of a group.\n    aggregatedCell: cell,\n    size: 40,\n    minSize: 40,\n    maxSize: 40,\n    enableSorting: false,\n    enableHiding: false,\n    enableGlobalFilter: false,\n    enableColumnFilter: false,\n  }\n  return narrowFeatures<DataTableColumnDef<TFeatures, TData>>(column)\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-selection-column.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/features/selection.ts",
+      "content": "import { rowSelectionFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection, inEnglish } from '../lib/locale'\n\n/** Selecting rows. */\nexport const selection = { rowSelectionFeature }\n\nexport const selectionLocale = createLocaleSection('selection', {\n  selectAll: 'Select all',\n  selectRow: 'Select row',\n})\n\nexport const bulkActionsLocale = createLocaleSection('bulkActions', {\n  /** What a screen reader calls the bar. */\n  selectedRows: 'Selected rows',\n  rowsSelected: (count: number) =>\n    count === 1 ? '1 row selected' : `${inEnglish(count)} rows selected`,\n  clear: 'Clear selection',\n  cleared: 'Selection cleared',\n})\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/selection.ts"
+    }
+  ],
+  "type": "registry:block"
+}

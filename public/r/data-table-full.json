@@ -1,0 +1,50 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-full",
+  "title": "Data Table Full",
+  "description": "Every DataTable feature, with a ready-made column header and toolbar. data-table-grid, data-table-cell-selection, editing, bulk edit, the status bar, data-table-server, views, export, links, cards, the filter drawer, context menus and bulk actions are separate.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table-column-header.json",
+    "https://shadcntable.com/r/data-table-sorting.json",
+    "https://shadcntable.com/r/data-table-visibility.json",
+    "https://shadcntable.com/r/data-table-sizing.json",
+    "https://shadcntable.com/r/data-table-density.json",
+    "https://shadcntable.com/r/data-table-pinning.json",
+    "https://shadcntable.com/r/data-table-column-order.json",
+    "https://shadcntable.com/r/data-table-row-order.json",
+    "https://shadcntable.com/r/data-table-row-pinning.json",
+    "https://shadcntable.com/r/data-table-spanning.json",
+    "https://shadcntable.com/r/data-table-expanding.json",
+    "https://shadcntable.com/r/data-table-totals.json",
+    "https://shadcntable.com/r/data-table-grouping.json",
+    "https://shadcntable.com/r/data-table-pagination.json",
+    "https://shadcntable.com/r/data-table-selection.json",
+    "https://shadcntable.com/r/data-table-fuzzy-search.json",
+    "https://shadcntable.com/r/data-table-faceting.json",
+    "https://shadcntable.com/r/data-table-filter-bar.json",
+    "https://shadcntable.com/r/data-table-select-filter.json",
+    "https://shadcntable.com/r/data-table-number-range-filter.json",
+    "https://shadcntable.com/r/data-table-date-range-filter.json",
+    "https://shadcntable.com/r/data-table-boolean-filter.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-full.tsx",
+      "content": "'use client'\n\nimport type { CellData, RowData } from '@tanstack/react-table'\nimport type { ComponentProps } from 'react'\n\nimport { DataTableColumnFilter } from './data-table-column-filter'\nimport { DataTableColumnHeader } from './data-table-column-header'\nimport { DataTableColumnMoveHandle, DataTableMoveItems } from './data-table-column-order'\nimport { DataTableDensityItems } from './data-table-density'\nimport { DataTableFilterReset } from './data-table-filter-reset'\nimport { DataTableGroupItems } from './data-table-grouping'\nimport { DataTablePinItems } from './data-table-pinning'\nimport { DataTableSearch } from './data-table-search'\nimport { DataTableResizeHandle } from './data-table-sizing'\nimport { DataTableSortIcon } from './data-table-sort-header'\nimport { DataTableSortItems } from './data-table-sort-items'\nimport { DataTableToolbar } from './data-table-toolbar'\nimport { DataTableHideItem, DataTableViewOptions } from './data-table-visibility'\nimport type { FullFeatures } from './features/full'\nimport { getColumnTitle, narrowFeatures } from './lib/features'\nimport type { DataTableColumn, DataTableInstance } from './lib/types'\n\ninterface DataTableFullHeaderProps<\n  TFeatures extends FullFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n> {\n  column: DataTableColumn<TFeatures, TData, TValue>\n  /** Defaults to `meta.label`, then the column id. */\n  title?: string\n  className?: string\n}\n\nfunction getControls(instance: object) {\n  const column = narrowFeatures<DataTableColumn<FullFeatures, RowData>>(instance)\n  return {\n    canSort: column.getCanSort(),\n    canGroup: column.getCanGroup(),\n    canPin: column.getCanPin(),\n    canHide: column.getCanHide(),\n    // Grouped columns come first, in the order they were grouped in.\n    canMove: !column.getIsGrouped(),\n  }\n}\n\n/** A column header with sorting, grouping, pinning, moving, hiding, resizing and the column's filter. */\nexport function DataTableFullHeader<\n  TFeatures extends FullFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n>({\n  column,\n  title = getColumnTitle(column),\n  className,\n}: DataTableFullHeaderProps<TFeatures, TData, TValue>) {\n  'use no memo'\n  const { canSort, canGroup, canPin, canHide, canMove } = getControls(column)\n\n  return (\n    <DataTableColumnHeader\n      column={column}\n      title={title}\n      icon={canSort && <DataTableSortIcon column={column} />}\n      actions={\n        <>\n          <DataTableColumnFilter column={column} title={title} />\n          <DataTableResizeHandle column={column} />\n          <DataTableColumnMoveHandle column={column} />\n        </>\n      }\n      className={className}\n    >\n      {canSort && <DataTableSortItems column={column} />}\n      {canGroup && <DataTableGroupItems column={column} />}\n      {canPin && <DataTablePinItems column={column} />}\n      {canMove && (canSort || canPin || canHide) && (\n        <DataTableMoveItems column={column} />\n      )}\n      {canHide && <DataTableHideItem column={column} />}\n    </DataTableColumnHeader>\n  )\n}\n\ninterface DataTableFullToolbarProps<\n  TFeatures extends FullFeatures,\n  TData extends RowData,\n> extends ComponentProps<'div'> {\n  table: DataTableInstance<TFeatures, TData>\n  /** Shows the search input. Defaults to `true`. */\n  showSearch?: boolean\n  /** Shows the menu with the columns and the row height. Defaults to `true`. */\n  showViewOptions?: boolean\n}\n\n/** Search, filter reset and view options. `children` go after the search input. */\nexport function DataTableFullToolbar<\n  TFeatures extends FullFeatures,\n  TData extends RowData,\n>({\n  table,\n  showSearch = true,\n  showViewOptions = true,\n  children,\n  ...props\n}: DataTableFullToolbarProps<TFeatures, TData>) {\n  'use no memo'\n  return (\n    <DataTableToolbar {...props}>\n      {showSearch && <DataTableSearch table={table} />}\n      {children}\n      <DataTableFilterReset table={table} />\n      {showViewOptions && (\n        <DataTableViewOptions table={table} className='ms-auto'>\n          <DataTableDensityItems table={table} />\n        </DataTableViewOptions>\n      )}\n    </DataTableToolbar>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-full.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/features/full.ts",
+      "content": "import { dataTableFeatures } from '../lib/features'\nimport { columnOrder } from './column-order'\nimport { density } from './density'\nimport { faceting } from './faceting'\nimport { filtering } from './filtering'\nimport { fuzzySearch } from './fuzzy-search'\nimport { grouping } from './grouping'\nimport { pagination } from './pagination'\nimport { pinning } from './pinning'\nimport { rowPinning } from './row-pinning'\nimport { selection } from './selection'\nimport { sizing } from './sizing'\nimport { sorting } from './sorting'\nimport { spanning } from './spanning'\nimport { visibility } from './visibility'\n\n/** Every feature, for tables that use all of them. */\nexport const fullFeatures = dataTableFeatures(\n  sorting,\n  filtering,\n  faceting,\n  fuzzySearch,\n  pagination,\n  selection,\n  visibility,\n  sizing,\n  pinning,\n  columnOrder,\n  rowPinning,\n  grouping,\n  spanning,\n  density,\n)\n\nexport type FullFeatures = typeof fullFeatures\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/full.ts"
+    }
+  ],
+  "type": "registry:block"
+}

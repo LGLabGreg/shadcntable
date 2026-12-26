@@ -1,9 +1,9 @@
 'use client'
 
 import { Menu } from 'lucide-react'
-import Link from 'next/link'
 import { FaGithub } from 'react-icons/fa6'
 
+import Link from '@/components/link'
 import {
   Accordion,
   AccordionContent,
@@ -40,6 +40,8 @@ interface MenuItem {
   items?: MenuItem[]
 }
 
+const GITHUB_URL = 'https://github.com/LGLabGreg/shadcntable'
+
 const menu: MenuItem[] = [
   {
     title: 'Documentation',
@@ -52,11 +54,11 @@ export const Navbar = ({ className }: { className?: string }) => {
     <header className={cn('bg-background sticky top-0 z-50 w-full', className)}>
       <div className='px-5 py-4'>
         {/* Desktop Menu */}
-        <nav className='hidden items-center justify-between lg:flex'>
+        <div className='hidden items-center justify-between lg:flex'>
           <div className='flex items-center gap-6'>
             <Logo />
             <div className='flex items-center'>
-              <NavigationMenu>
+              <NavigationMenu aria-label='Main'>
                 <NavigationMenuList>
                   {menu.map((item) => (
                     <MenuItem key={item.title} item={item} />
@@ -66,24 +68,27 @@ export const Navbar = ({ className }: { className?: string }) => {
             </div>
           </div>
           <div className='flex items-center gap-2'>
-            <Button variant='ghost' size='icon' asChild>
-              <Link href='#' target='_blank'>
-                <FaGithub className='h-4 w-4' />
-              </Link>
+            <Button
+              variant='ghost'
+              size='icon'
+              aria-label='GitHub'
+              render={<Link href={GITHUB_URL} target='_blank' />}
+            >
+              <FaGithub />
             </Button>
             <ModeToggle />
           </div>
-        </nav>
+        </div>
 
         {/* Mobile Menu */}
         <div className='block lg:hidden'>
           <div className='flex items-center justify-between'>
             <Logo />
             <Sheet>
-              <SheetTrigger asChild>
-                <Button variant='outline' size='icon'>
-                  <Menu className='size-4' />
-                </Button>
+              <SheetTrigger
+                render={<Button variant='outline' size='icon' aria-label='Open menu' />}
+              >
+                <Menu />
               </SheetTrigger>
               <SheetContent className='overflow-y-auto'>
                 <SheetHeader>
@@ -92,21 +97,20 @@ export const Navbar = ({ className }: { className?: string }) => {
                   </SheetTitle>
                 </SheetHeader>
                 <div className='flex flex-col gap-6 p-4'>
-                  <Accordion
-                    type='single'
-                    collapsible
-                    className='flex w-full flex-col gap-4'
-                  >
+                  <Accordion className='gap-4'>
                     {menu.map((item) => (
                       <MobileMenuItem key={item.title} item={item} />
                     ))}
                   </Accordion>
 
                   <div className='flex gap-2'>
-                    <Button variant='ghost' size='icon' asChild>
-                      <Link href='#' target='_blank'>
-                        <FaGithub className='h-4 w-4' />
-                      </Link>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      aria-label='GitHub'
+                      render={<Link href={GITHUB_URL} target='_blank' />}
+                    >
+                      <FaGithub />
                     </Button>
                     <ModeToggle />
                   </div>
@@ -127,9 +131,11 @@ const MenuItem = ({ item }: { item: MenuItem }) => {
         <NavigationMenuTrigger>{item.title}</NavigationMenuTrigger>
         <NavigationMenuContent className='bg-popover text-popover-foreground'>
           {item.items.map((subItem) => (
-            <NavigationMenuLink asChild key={subItem.title} className='w-80'>
-              <SubMenuLink item={subItem} />
-            </NavigationMenuLink>
+            <NavigationMenuLink
+              key={subItem.title}
+              className='w-80'
+              render={<SubMenuLink item={subItem} />}
+            />
           ))}
         </NavigationMenuContent>
       </NavigationMenuItem>
@@ -139,7 +145,7 @@ const MenuItem = ({ item }: { item: MenuItem }) => {
   return (
     <NavigationMenuItem key={item.title}>
       <NavigationMenuLink
-        href={item.url}
+        render={<Link href={item.url} />}
         className='bg-background hover:bg-muted hover:text-accent-foreground group inline-flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors'
       >
         {item.title}
@@ -165,16 +171,24 @@ const MobileMenuItem = ({ item }: { item: MenuItem }) => {
   }
 
   return (
-    <a key={item.title} href={item.url} className='text-md font-semibold'>
+    <Link key={item.title} href={item.url} className='text-md font-semibold'>
       {item.title}
-    </a>
+    </Link>
   )
 }
 
-const SubMenuLink = ({ item }: { item: MenuItem }) => {
+const SubMenuLink = ({
+  item,
+  className,
+  ...props
+}: { item: MenuItem } & Omit<React.ComponentProps<typeof Link>, 'href'>) => {
   return (
-    <a
-      className='hover:bg-muted hover:text-accent-foreground flex min-w-80 select-none flex-row gap-4 rounded-md p-3 leading-none no-underline outline-none transition-colors'
+    <Link
+      {...props}
+      className={cn(
+        'hover:bg-muted hover:text-accent-foreground flex min-w-80 select-none flex-row gap-4 rounded-md p-3 leading-none no-underline outline-none transition-colors',
+        className,
+      )}
       href={item.url}
     >
       <div className='text-foreground'>{item.icon}</div>
@@ -184,6 +198,6 @@ const SubMenuLink = ({ item }: { item: MenuItem }) => {
           <p className='text-muted-foreground text-sm leading-snug'>{item.description}</p>
         )}
       </div>
-    </a>
+    </Link>
   )
 }

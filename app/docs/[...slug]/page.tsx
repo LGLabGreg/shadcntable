@@ -10,6 +10,9 @@ import { getAllDocs, getDocBySlug } from '@/lib/docs'
 
 const mdxComponents = createMdxComponents()
 
+// Every page is built in advance, so an unknown address is a 404 without a function.
+export const dynamicParams = false
+
 export async function generateStaticParams() {
   const docs = getAllDocs()
   return docs.map((doc) => ({
@@ -30,6 +33,7 @@ export async function generateMetadata(props: { params: Promise<{ slug: string[]
     description: doc.description,
     alternates: {
       canonical: `/docs/${params.slug.join('/')}`,
+      types: { 'text/markdown': `/docs/${params.slug.join('/')}.md` },
     },
     openGraph: {
       title: doc.title,
@@ -74,6 +78,14 @@ export default async function DocPage(props: { params: Promise<{ slug: string[] 
           {doc.description && (
             <p className='text-lg text-muted-foreground'>{doc.description}</p>
           )}
+          <p className='text-sm'>
+            <a
+              className='text-muted-foreground underline underline-offset-4 hover:text-foreground'
+              href={`/docs/${doc.slug}.md`}
+            >
+              View as Markdown
+            </a>
+          </p>
         </div>
         <MDXRemote
           source={doc.content}

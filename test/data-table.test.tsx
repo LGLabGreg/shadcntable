@@ -1,35 +1,40 @@
-import type { PaginationState } from '@tanstack/react-table'
+import type { PaginationState, RowSelectionState } from '@tanstack/react-table'
 import { screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+
 import { type Product, TestTable, getRenderedNames, products } from './harness'
 
-import { DataTableColumnHeader } from '@/registry/components/shadcntable/data-table-column-header'
+import { DataTableFullHeader } from '@/registry/components/shadcntable/data-table-full'
 import { createSelectionColumn } from '@/registry/components/shadcntable/data-table-selection-column'
+import type { FullFeatures } from '@/registry/components/shadcntable/features/full'
+import { paginationLocale } from '@/registry/components/shadcntable/features/pagination'
+import { searchLocale } from '@/registry/components/shadcntable/features/search'
 import { createDataTableColumnHelper } from '@/registry/components/shadcntable/lib/features'
 import { render } from '@/vitest.utils'
 
-const columnHelper = createDataTableColumnHelper<Product>()
+const columnHelper = createDataTableColumnHelper<FullFeatures, Product>()
 
 const columns = columnHelper.columns([
   columnHelper.accessor('name', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     cell: ({ getValue }) => <span data-testid='name'>{getValue()}</span>,
     meta: { label: 'Name' },
   }),
   columnHelper.accessor('category', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Category' },
   }),
   columnHelper.accessor('price', {
-    header: ({ column }) => <DataTableColumnHeader column={column} />,
+    header: ({ column }) => <DataTableFullHeader column={column} />,
     meta: { label: 'Price' },
   }),
 ])
 
 const selectableColumns = columnHelper.columns([
-  createSelectionColumn<Product>(),
+  createSelectionColumn<FullFeatures, Product>(),
   ...columns,
 ])
 
@@ -40,7 +45,9 @@ const manyProducts: Product[] = Array.from({ length: 25 }, (_, index) => ({
 }))
 
 function bodyRows() {
-  return within(document.querySelector('tbody')!).getAllByRole('row')
+  return within(
+    document.querySelector<HTMLElement>('[data-slot="table-body"]')!,
+  ).getAllByRole('row')
 }
 
 describe('DataTable rendering', () => {
@@ -125,6 +132,27 @@ describe('DataTable row clicks', () => {
     expect(onRowClick).toHaveBeenCalledOnce()
   })
 
+  it('leaves out groups, which are no row of the data', async () => {
+    const onRowClick = vi.fn()
+    const { user } = render(
+      <TestTable
+        columns={columns}
+        data={products}
+        initialState={{ grouping: ['category'], expanded: true }}
+        tableProps={{ onRowClick }}
+      />,
+    )
+    const [group, first] = bodyRows()
+    expect(group).not.toHaveAttribute('tabindex')
+    expect(group).not.toHaveClass('cursor-pointer')
+    await user.click(within(group).getByText('Electronics'))
+    expect(onRowClick).not.toHaveBeenCalled()
+
+    expect(first).toHaveAttribute('tabindex', '0')
+    await user.click(within(first).getByText('Laptop Pro'))
+    expect(onRowClick.mock.calls[0][0].original).toBe(products[0])
+  })
+
   it('ignores clicks on interactive elements inside the row', async () => {
     const onRowClick = vi.fn()
     const { user } = render(
@@ -138,6 +166,46 @@ describe('DataTable row clicks', () => {
     await user.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0])
 
     expect(onRowClick).not.toHaveBeenCalled()
+  })
+
+  it('ignores clicks inside a popup opened from a row', async () => {
+    const onRowClick = vi.fn()
+    const { user } = render(
+      <TestTable
+        columns={[
+          {
+            id: 'details',
+            cell: () => (
+              <Popover>
+                <PopoverTrigger>Details</PopoverTrigger>
+                <PopoverContent>In stock</PopoverContent>
+              </Popover>
+            ),
+          },
+        ]}
+        data={products}
+        tableProps={{ onRowClick }}
+      />,
+    )
+
+    await user.click(screen.getAllByRole('button', { name: 'Details' })[0])
+    await user.click(screen.getByText('In stock'))
+    await user.keyboard('{Enter}')
+
+    expect(onRowClick).not.toHaveBeenCalled()
+  })
+
+  it('still reports row clicks when the table itself is inside a popup', async () => {
+    const onRowClick = vi.fn()
+    const { user } = render(
+      <div popover='manual'>
+        <TestTable columns={columns} data={products} tableProps={{ onRowClick }} />
+      </div>,
+    )
+
+    await user.click(screen.getByText('Laptop Pro'))
+
+    expect(onRowClick).toHaveBeenCalledOnce()
   })
 })
 
@@ -232,10 +300,7 @@ describe('DataTable row selection', () => {
 
     expect(bodyRows()[0]).toHaveAttribute('data-state', 'selected')
     expect(screen.getByText('1 of 5 row(s) selected.')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Select all' })).toHaveAttribute(
-      'data-state',
-      'indeterminate',
-    )
+    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBePartiallyChecked()
   })
 
   it('selects every row on the page from the header', async () => {
@@ -244,10 +309,7 @@ describe('DataTable row selection', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select all' }))
 
     expect(screen.getByText('5 of 5 row(s) selected.')).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: 'Select all' })).toHaveAttribute(
-      'data-state',
-      'checked',
-    )
+    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeChecked()
   })
 
   it('disables rows that cannot be selected', () => {
@@ -268,6 +330,66 @@ describe('DataTable row selection', () => {
   it('hides the selected count without a selection column', () => {
     render(<TestTable columns={columns} data={products} />)
     expect(screen.queryByText(/row\(s\) selected/)).not.toBeInTheDocument()
+  })
+})
+
+describe('DataTable selected count', () => {
+  it('counts the rows of other pages of a server', () => {
+    render(
+      <TestTable
+        columns={selectableColumns}
+        data={products}
+        getRowId={({ id }) => id}
+        manualPagination
+        rowCount={11}
+        state={{ rowSelection: { '1': true, '2': true, '9': true } }}
+      />,
+    )
+    expect(screen.getByText('3 of 11 row(s) selected.')).toBeInTheDocument()
+  })
+
+  it('counts only the loaded rows when nobody knows the total', () => {
+    render(
+      <TestTable
+        columns={selectableColumns}
+        data={products}
+        getRowId={({ id }) => id}
+        manualPagination
+        pageCount={-1}
+        state={{ rowSelection: { '1': true, '9': true } }}
+      />,
+    )
+    expect(screen.getByText('1 of 5 row(s) selected.')).toBeInTheDocument()
+  })
+
+  it.each<[string, RowSelectionState, string]>([
+    ['a child', { '2': true }, '1 of 5'],
+    ['a parent with its children', { '1': true, '2': true, '3': true }, '3 of 5'],
+  ])('counts every row of a tree: %s', (_name, rowSelection, count) => {
+    const [parent, ...others] = products
+    render(
+      <TestTable
+        columns={selectableColumns}
+        data={[parent, ...others.slice(2)]}
+        getRowId={({ id }) => id}
+        getSubRows={(row) => (row === parent ? others.slice(0, 2) : undefined)}
+        state={{ rowSelection }}
+      />,
+    )
+    expect(screen.getByText(`${count} row(s) selected.`)).toBeInTheDocument()
+  })
+
+  it('counts the rows in a group, and not the group', async () => {
+    const { user } = render(
+      <TestTable
+        columns={selectableColumns}
+        data={products}
+        initialState={{ grouping: ['category'] }}
+      />,
+    )
+    // Electronics has three products.
+    await user.click(screen.getAllByRole('checkbox', { name: 'Select row' })[0])
+    expect(screen.getByText('3 of 5 row(s) selected.')).toBeInTheDocument()
   })
 })
 
@@ -294,12 +416,14 @@ describe('DataTable sorting', () => {
     expect(getRenderedNames()).toEqual(products.map((product) => product.name))
   })
 
-  it('renders a plain title for columns that cannot sort, hide or filter', () => {
+  it('renders a plain title for columns that cannot sort, group, pin, hide or filter', () => {
     const staticColumns = columnHelper.columns([
       columnHelper.accessor('name', {
-        header: ({ column }) => <DataTableColumnHeader column={column} title='Name' />,
+        header: ({ column }) => <DataTableFullHeader column={column} title='Name' />,
         enableSorting: false,
         enableHiding: false,
+        enablePinning: false,
+        enableGrouping: false,
       }),
     ])
     render(<TestTable columns={staticColumns} data={products} />)
@@ -319,12 +443,62 @@ describe('DataTable column visibility', () => {
     expect(screen.queryByRole('button', { name: 'Category' })).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['Category', 'Price'],
+    // The last column has none after it.
+    ['Price', 'Category'],
+  ])('moves focus to the closest header when %s is hidden', async (name, next) => {
+    const { user } = render(<TestTable columns={columns} data={products} />)
+    await user.click(screen.getByRole('button', { name }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hide column' }))
+    expect(screen.getByRole('button', { name: next })).toHaveFocus()
+  })
+
+  it('moves focus to the table when no other header has a button', async () => {
+    const { user } = render(
+      <TestTable
+        columns={columnHelper.columns([
+          columnHelper.accessor('name', { header: 'Name' }),
+          columns[2],
+        ])}
+        data={products}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Price' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hide column' }))
+    expect(document.querySelector('[data-slot=data-table]')).toHaveFocus()
+  })
+
+  it('shows a column without data again', async () => {
+    const { user } = render(
+      <TestTable
+        columns={[
+          ...columns,
+          columnHelper.display({
+            id: 'actions',
+            header: ({ column }) => <DataTableFullHeader column={column} />,
+            cell: 'Edit',
+            meta: { label: 'Actions' },
+          }),
+        ]}
+        data={products}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Hide column' }))
+    expect(screen.queryByText('Edit')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Actions' }))
+    expect(screen.getAllByText('Edit')).toHaveLength(products.length)
+  })
+
   it('toggles columns from the view options menu', async () => {
     const { user } = render(<TestTable columns={columns} data={products} />)
 
     await user.click(screen.getByRole('button', { name: 'View' }))
     const option = screen.getByRole('menuitemcheckbox', { name: 'Category' })
-    expect(option).toHaveAttribute('data-state', 'checked')
+    expect(option).toBeChecked()
 
     await user.click(option)
     expect(screen.queryByRole('button', { name: 'Category' })).not.toBeInTheDocument()
@@ -371,10 +545,10 @@ describe('DataTable locale', () => {
       <TestTable
         columns={selectableColumns}
         data={manyProducts}
-        locale={{
-          toolbar: { searchPlaceholder: 'Rechercher...' },
-          pagination: { pageOf: (page, count) => `Page ${page} sur ${count}` },
-        }}
+        localeSections={[
+          searchLocale.with({ placeholder: 'Rechercher...' }),
+          paginationLocale.with({ pageOf: (page, count) => `Page ${page} sur ${count}` }),
+        ]}
       />,
     )
 

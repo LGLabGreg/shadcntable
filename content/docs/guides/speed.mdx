@@ -1,0 +1,62 @@
+---
+title: Speed
+description: How many rows each table can show, measured numbers, and what to avoid
+---
+
+## Which table to use
+
+- **`DataTable`** puts every row of the page in the browser. Use it with pages.
+- **`DataGrid`** puts only the rows in view in the browser, once it has 100 rows or more. Use it for a long list without pages.
+
+Both keep all of `data` in memory. When that is too much to download, let your server find the rows with [server mode](/docs/guides/server-mode).
+
+<ComponentPreview>
+  <GridDemo />
+</ComponentPreview>
+
+This grid has 10,000 rows. Both tables are in one install each:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-grid.json
+```
+
+## When rows become virtual
+
+A virtual row is in the page only while it is in view. `DataGrid` does this from 100 rows. Below that it renders them all, so the browser's own search finds every row.
+
+```tsx
+<DataGrid table={table} aria-label='Orders' virtual={false} />
+```
+
+Set `virtual` to `true` or `false` to decide it yourself. Virtual rows need a grid that scrolls, so it is at most 640 pixels high. Change that with a `max-h-*` class.
+
+Only rows are virtual, not columns. A table with hundreds of columns is slow in both.
+
+## Measured numbers
+
+`pnpm bench:grid` in our repository opens a grid with 10,000 rows and 20 columns in Chromium. These are the medians of 3 runs on a server with 4 cores at 2.1 GHz. The second column makes the processor 4 times slower, to stand in for a cheap phone.
+
+| What                                    | Normal | 4 times slower |
+| --------------------------------------- | ------ | -------------- |
+| First render                            | 105 ms | 503 ms         |
+| An arrow key, until the focus shows     | 14 ms  | 52 ms          |
+| Sorting all rows                        | 45 ms  | 193 ms         |
+| Changing one cell                       | 17 ms  | 40 ms          |
+| A frame while scrolling                 | 17 ms  | 117 ms         |
+| Rows in the page                        | 31     | 31             |
+| Cells that redraw when one cell changes | 1      | 1              |
+
+The arrow key and the frame are the 95th percentile: 95 of 100 were faster. A smooth screen needs a frame of 17 ms. On the slowed-down processor, scrolling misses our own target of 34 ms, so expect it to stutter on a slow phone. No frame was blank.
+
+We didn't measure on real phones, or in Firefox or Safari.
+
+## What to avoid
+
+- **Columns made during a render.** Create `columns` and `features` outside your component. New columns redraw every cell each time.
+- **New `data` on each render.** `data={rows.filter(…)}` makes a new list each time, and the table sorts and filters again. Keep it in state or `useMemo`.
+- **Changing old rows.** Copy only the row that changed. The grid leaves the others alone.
+- **Slow cells.** Wrap a `cell` that shows only its own value in [`valueCell`](/docs/components/data-grid#when-cells-redraw). In the benchmark, one edit then redraws 1 cell and not 4.
+- **`measureRows` without need.** It measures each row as it comes into view. Use it only when text has to wrap.
+- **`find` in a long list of changes.** A paste can bring thousands of cells. Put the changes in a `Map` by `rowId` first.
+- **More than about 838,000 rows.** Chrome can't make an element taller than that many rows of 40 pixels. Use pages or a server.

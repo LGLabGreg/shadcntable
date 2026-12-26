@@ -15,7 +15,6 @@ export default defineConfig({
     setupFiles: './vitest.setup.ts',
     coverage: {
       include: ['registry'],
-      exclude: ['registry/components/shadcntable/types'],
     },
   },
 })

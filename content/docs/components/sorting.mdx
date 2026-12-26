@@ -1,0 +1,84 @@
+---
+title: Sorting
+description: Sort rows by one or several columns
+---
+
+## Overview
+
+A click on a header sorts by its column. The next click turns the order around, and the one after that removes the sort.
+
+<ComponentPreview>
+  <SortingDemo />
+</ComponentPreview>
+
+Text starts with A to Z. Numbers and dates start with the highest.
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-sorting.json
+```
+
+`data-table-full` has it too.
+
+## Usage
+
+Add the feature, and use `DataTableSortHeader` as the header:
+
+```tsx
+import { DataTable } from '@/components/shadcntable/data-table'
+import { DataTableSortHeader } from '@/components/shadcntable/data-table-sort-header'
+import { sorting } from '@/components/shadcntable/features/sorting'
+
+const features = dataTableFeatures(sorting)
+const columnHelper = createDataTableColumnHelper<typeof features, Book>()
+
+const columns = columnHelper.columns([
+  columnHelper.accessor('title', {
+    header: ({ column }) => <DataTableSortHeader column={column} />,
+    meta: { label: 'Title' },
+  }),
+])
+
+export function BooksTable({ books }: { books: Book[] }) {
+  const table = useDataTable({ features, columns, data: books })
+
+  return <DataTable table={table} />
+}
+```
+
+For a header with a menu, put `DataTableSortItems` in a [`DataTableColumnHeader`](/docs/components/data-table#datatablecolumnheader). `DataTableFullHeader` already has them.
+
+## Sorting by several columns
+
+A click with <kbd>Shift</kbd> on another header sorts equal rows by that column too. Each sorted header then shows its place. In a header menu, this is **Add to sort**.
+
+Set `enableMultiSort` to `false` to allow only one column, or `maxMultiSortColCount` to limit how many.
+
+## Options of a column
+
+```tsx
+columnHelper.accessor('size', {
+  sortFn: (a, b) => sizes.indexOf(a.original.size) - sizes.indexOf(b.original.size),
+  sortDescFirst: false,
+})
+```
+
+| Option                 | What it does                                      |
+| ---------------------- | ------------------------------------------------- |
+| `enableSorting: false` | The column can't sort                             |
+| `sortFn`               | Compares two rows, for an order that isn't A to Z |
+| `sortDescFirst`        | Which order the first click gives                 |
+
+## A first order
+
+```tsx
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  initialState: { sorting: [{ id: 'year', desc: true }] },
+})
+```
+
+If your server sorts the rows, see [server mode](/docs/guides/server-mode).

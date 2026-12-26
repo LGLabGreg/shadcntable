@@ -1,0 +1,165 @@
+---
+title: Filters
+description: Filter columns by text, options, numbers, dates and yes or no
+---
+
+## Overview
+
+Each filter is an input and the function that matches rows. Open one from the button in a column's header:
+
+<ComponentPreview>
+  <FiltersDemo />
+</ComponentPreview>
+
+## Installation
+
+`data-table-filtering` brings the popover and the text filter, and `data-table-column-header` the header that shows its button. Add the filters you need:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-filtering.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-column-header.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-select-filter.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-number-range-filter.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-date-range-filter.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-boolean-filter.json
+```
+
+## Usage
+
+Set `meta.filter` on a column, and show its button in the header. `DataTableFullHeader` already has it:
+
+```tsx
+import { DataTableColumnFilter } from '@/components/shadcntable/data-table-column-filter'
+import { DataTableColumnHeader } from '@/components/shadcntable/data-table-column-header'
+import { filtering } from '@/components/shadcntable/features/filtering'
+import { booleanFilter } from '@/components/shadcntable/filters/boolean-filter'
+
+const features = dataTableFeatures(filtering)
+
+columnHelper.accessor('isPaid', {
+  header: ({ column }) => (
+    <DataTableColumnHeader
+      column={column}
+      actions={<DataTableColumnFilter column={column} />}
+    />
+  ),
+  meta: { label: 'Paid', filter: booleanFilter() },
+})
+```
+
+A `filterFn` you set on the column yourself takes precedence over the filter's own.
+
+<PropsTable id='filterOptions' />
+
+| Function            | File                              | Input                | Filter value                 |
+| ------------------- | --------------------------------- | -------------------- | ---------------------------- |
+| `textFilter`        | `filters/text-filter.tsx`         | Debounced text input | `string`                     |
+| `selectFilter`      | `filters/select-filter.tsx`       | Single select        | `string \| number`           |
+| `multiSelectFilter` | `filters/multi-select-filter.tsx` | Searchable checklist | `(string \| number)[]`       |
+| `numberRangeFilter` | `filters/number-range-filter.tsx` | Min and max inputs   | `[min?, max?]`               |
+| `dateRangeFilter`   | `filters/date-range-filter.tsx`   | Calendar             | `{ from?: Date, to?: Date }` |
+| `booleanFilter`     | `filters/boolean-filter.tsx`      | Yes and no buttons   | `boolean`                    |
+
+Text ignores case. Both ends of a range are included, with whole days for dates, and a missing end leaves that side open. An array value, such as tags, matches `multiSelectFilter` when one of its items is selected.
+
+### Calendars in Next.js
+
+`dateRangeFilter` and `dateEditor` open a calendar, which starts at today's date. In a popup that is fine. `LocaleCalendar` from `lib/calendar.tsx` is that calendar for your own forms. If you show it straight on a page that Next.js prerenders with `cacheComponents`, put it in `Suspense`. Otherwise the build stops, because today's date is only known when someone opens the page:
+
+```tsx
+import { Suspense } from 'react'
+
+import { LocaleCalendar } from '@/components/shadcntable/lib/calendar'
+
+export function DeliveryDate() {
+  return (
+    <Suspense fallback={<div className='h-72 w-64' />}>
+      <LocaleCalendar mode='single' />
+    </Suspense>
+  )
+}
+```
+
+## Rules
+
+Some filters can match in more than one way. The first rule is the default. People choose another one in the [filter bar](/docs/components/filter-bar).
+
+| Function            | Rules                           |
+| ------------------- | ------------------------------- |
+| `textFilter`        | `contains`, `notContains`, `is` |
+| `selectFilter`      | `is`, `isNot`                   |
+| `multiSelectFilter` | `anyOf`, `noneOf`               |
+| `dateRangeFilter`   | `between`, `before`, `after`    |
+| `numberRangeFilter` | `between`                       |
+| `booleanFilter`     | `is`                            |
+
+The default rule stores the plain value. Another one stores it with its name:
+
+```tsx
+initialState: {
+  columnFilters: [
+    { id: 'city', value: ['Lisbon'] },
+    { id: 'status', value: { rule: 'isNot', value: 'Cancelled' } },
+  ],
+}
+```
+
+If your server filters, [`useServerTable`](/docs/guides/server-mode) sends each filter with its rule. In your own code, read both forms with `readFilterValue(value, column.columnDef.meta?.filter?.rules)` from `lib/filter.ts`.
+
+## Custom filters
+
+`defineFilter` makes a filter from an input and the function that matches rows. `variant` is a name for it that can be saved, for example in a URL:
+
+```tsx
+import {
+  type FilterComponentProps,
+  defineFilter,
+} from '@/components/shadcntable/lib/filter'
+
+function AdultsCheckbox({ value, onChange, columnTitle }: FilterComponentProps<boolean>) {
+  return (
+    <Checkbox
+      aria-label={`Adults only, by ${columnTitle}`}
+      checked={value === true}
+      onCheckedChange={(checked) => onChange(checked === true || undefined)}
+    />
+  )
+}
+
+const adultsFilter = defineFilter({
+  variant: 'adults',
+  component: AdultsCheckbox,
+  filterFn: (row, columnId, adultsOnly: boolean) =>
+    !adultsOnly || row.getValue<number>(columnId) >= 18,
+})
+
+columnHelper.accessor('age', {
+  header: ({ column }) => <DataTableFullHeader column={column} />,
+  meta: { label: 'Age', filter: adultsFilter },
+})
+```
+
+Call `onChange(undefined)` to remove the filter. Other props of the component, and a `title` and `description` for the popover, go in the second argument of `defineFilter`.
+
+The component also gets the `rule`, and the `facets` of the [`faceting`](/docs/components/filter-counts) feature. Put `columnTitle` in the label of every input, so that a screen reader says which column it filters.
+
+For several rules, pass `rules` instead of `filterFn`. `not` turns a function around, and `summary` shows the value in the filter bar:
+
+```tsx
+import { defineFilter, filterRulesLocale, not } from '@/components/shadcntable/lib/filter'
+
+const cityFilter = defineFilter({
+  variant: 'city',
+  component: CityInput,
+  summary: ({ value }) => value?.name,
+  rules: { is: isCity, isNot: not(isCity) },
+})
+```
+
+The names of the rules are in `filterRulesLocale`. A rule that isn't there shows its key.
+
+With a server, `toRequest` changes the value that `useServerTable` sends, for example a date to an ISO string.
+
+For an [agent](/docs/components/agent), `jsonHint` says what the value looks like.
+
+To read the value back from a link or a saved view, add [`parse`](/docs/components/shareable-links#dates-and-custom-filters).

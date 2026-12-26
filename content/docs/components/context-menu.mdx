@@ -1,0 +1,64 @@
+---
+title: Context Menu
+description: Your own menu for a row or cell
+---
+
+## Overview
+
+Add actions to a right click on a row or cell. The same menu opens with <kbd>Shift</kbd> + <kbd>F10</kbd>, the Menu key and a long press on a touch screen. It works around `DataTable` and `DataGrid`.
+
+Right click a cell:
+
+<ComponentPreview>
+  <ContextMenuDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-context-menu.json
+```
+
+## Usage
+
+Wrap the table, and return the items for a row and column from `renderItems`:
+
+```tsx
+import { ContextMenuItem } from '@/components/ui/context-menu'
+
+import { DataTableContextMenu } from '@/components/shadcntable/data-table-context-menu'
+
+return (
+  <DataTableContextMenu
+    table={table}
+    renderItems={({ row, column }) => (
+      <>
+        <ContextMenuItem onSelect={() => open(row.original)}>Open</ContextMenuItem>
+        {column?.id === 'email' && (
+          <ContextMenuItem onSelect={() => write(row.original.email)}>
+            Write an email
+          </ContextMenuItem>
+        )}
+      </>
+    )}
+  >
+    <DataTable table={table} />
+  </DataTableContextMenu>
+)
+```
+
+It needs no feature. For cut, copy and paste, use [`useCellClipboard`](/docs/components/range-editing#in-a-context-menu). Set `getRowId` on the table, so the menu stays with its row when the data changes.
+
+## When there is no column
+
+`column` is the column of the cell. It is `undefined` for a [card](/docs/components/cards), and when a row of a `DataTable` has focus instead of a cell.
+
+## The browser's own menu
+
+Return `null` to leave the browser's menu for a row. It also stays on headers, inputs, open detail panels and links or buttons that you hold on a touch screen.
+
+## Keyboard
+
+In a `DataGrid`, the menu opens at the focused cell. In a `DataTable`, each row becomes a Tab stop, because its cells can't have focus.
+
+After the menu closes, focus goes back to the cell or row, also when an item moves it. Selected cells and text stay selected.

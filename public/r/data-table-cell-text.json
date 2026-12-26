@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-cell-text",
+  "title": "Data Table Cell Text",
+  "description": "The value and text of a cell for a spreadsheet, which copying and export share.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/lib/cell-text.ts",
+      "content": "import type {\n  Cell,\n  CellData,\n  Column,\n  RowData,\n  TableFeatures,\n} from '@tanstack/react-table'\n\nimport { type BaseFeatures, narrowFeatures } from './features'\n\n/** What a column gives to a spreadsheet: `meta.exportValue`, or else the raw value. */\nexport function getExportValue(column: object, value: unknown, row: unknown): unknown {\n  const { accessorFn, columnDef } = narrowFeatures<Column<BaseFeatures, RowData>>(column)\n  const raw = accessorFn ? value : undefined\n  return columnDef.meta?.exportValue ? columnDef.meta.exportValue(raw, row) : raw\n}\n\n/** The text of a cell for a spreadsheet. */\nexport function getCellText<\n  TFeatures extends TableFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n>(cell: Cell<TFeatures, TData, TValue>) {\n  const { column, row } = narrowFeatures<Cell<BaseFeatures, RowData>>(cell)\n  const value = column.accessorFn ? cell.getValue() : undefined\n  return toText(getExportValue(column, value, row.original))\n}\n\n// `＝`, `＋`, `－` and `＠` do the same as `=`, `+`, `-` and `@` in some languages.\nconst FORMULA = /^(?:[\\t\\r]|\\s*(?:[=@＝＠]|[+\\-＋－](?![\\d.,\\s]+(?:e[+-]?\\d+)?$)))/i\n\n/** Whether a spreadsheet can run the text as a formula. Numbers such as -5 and +44 can't. */\nexport const isFormula = (text: string) => FORMULA.test(text)\n\n/** Writes dates and numbers in a way every spreadsheet reads as dates and numbers. */\nexport function toText(value: unknown): string {\n  if (value === null || value === undefined) return ''\n  if (value instanceof Date) return dateToText(value)\n  if (Array.isArray(value)) return value.map(toText).join(', ')\n  if (typeof value === 'string') return value\n  if (typeof value === 'number' || typeof value === 'bigint') return String(value)\n  try {\n    return JSON.stringify(value) ?? ''\n  } catch {\n    // An object that holds itself, or a bigint. Its name is all there is to copy.\n    // oxlint-disable-next-line typescript/no-base-to-string\n    return String(value)\n  }\n}\n\nexport function dateToText(date: Date) {\n  if (Number.isNaN(date.getTime())) return ''\n  const pad = (part: number, length = 2) => String(part).padStart(length, '0')\n  const day = [\n    pad(date.getFullYear(), 4),\n    pad(date.getMonth() + 1),\n    pad(date.getDate()),\n  ].join('-')\n  const time = [date.getHours(), date.getMinutes(), date.getSeconds()]\n  return time.some(Boolean) ? `${day} ${time.map((part) => pad(part)).join(':')}` : day\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/lib/cell-text.ts"
+    }
+  ],
+  "type": "registry:block"
+}

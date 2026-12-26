@@ -1,0 +1,23 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-faceting",
+  "title": "Data Table Faceting",
+  "description": "How many rows match each filter option, and the lowest and highest number.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table-filtering.json"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/features/faceting.ts",
+      "content": "import {\n  columnFacetingFeature,\n  createFacetedRowModel,\n  createFacetedUniqueValues,\n  metaHelper,\n} from '@tanstack/react-table'\n\nimport type { FilterFacets } from '../lib/filter'\n\nexport interface FacetingTableMeta {\n  /**\n   * Counts and lowest and highest numbers from your server, by column id. They\n   * replace the ones counted in the table's rows.\n   */\n  facets?: Record<string, FilterFacets | undefined>\n}\n\n/** Counts the rows for each filter option, and finds the lowest and highest number. */\nexport const faceting = {\n  columnFacetingFeature,\n  facetedRowModel: createFacetedRowModel(),\n  facetedUniqueValues: createFacetedUniqueValues(),\n  tableMeta: metaHelper<FacetingTableMeta>(),\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/faceting.ts"
+    }
+  ],
+  "type": "registry:block"
+}

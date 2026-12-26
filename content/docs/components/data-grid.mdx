@@ -1,0 +1,125 @@
+---
+title: DataGrid
+description: A data table with arrow keys, screen reader support and thousands of rows
+---
+
+## Overview
+
+`DataGrid` takes the same `table` as `DataTable`. Use `DataTable` for a table that people read, and `DataGrid` for one they work in: it moves from cell to cell with the arrow keys and renders only the rows in view.
+
+This one has 10,000 rows:
+
+<ComponentPreview>
+  <GridDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-grid.json
+```
+
+## Usage
+
+```tsx
+import { DataGrid } from '@/components/shadcntable/data-grid'
+
+const table = useDataTable({ features, columns, data, getRowId: (order) => order.id })
+
+return <DataGrid table={table} aria-label='Orders' />
+```
+
+Give your rows an id with `getRowId`, so the grid can follow the focused row when your data changes.
+
+<PropsTable id='dataGrid' />
+
+Column headers, menus, filters and the selection column work in both. Sorting and filtering are announced to screen readers. Change the words with [`gridLocale`](/docs/components/data-table), from `grid/locale.ts`.
+
+## Keys
+
+The grid is one stop for <kbd>Tab</kbd>. Inside it:
+
+| Key                                                | Moves to                              |
+| -------------------------------------------------- | ------------------------------------- |
+| Arrow keys                                         | The next cell, headers included       |
+| <kbd>Home</kbd> / <kbd>End</kbd>                   | The first or last cell of the row     |
+| <kbd>Ctrl</kbd> + <kbd>Home</kbd> / <kbd>End</kbd> | The first or last cell of the grid    |
+| <kbd>Page Up</kbd> / <kbd>Page Down</kbd>          | One screen up or down                 |
+| <kbd>Enter</kbd> or <kbd>F2</kbd>                  | The buttons and inputs in the cell    |
+| <kbd>Tab</kbd>                                     | The next one, when a cell has several |
+| <kbd>Escape</kbd>                                  | Back to the cell                      |
+
+When a cell holds a single button, link or checkbox, <kbd>Enter</kbd> presses it from the cell. <kbd>Space</kbd> does too, except for links.
+
+Focus stays on the same row and column after a sort, a filter or a new column order. If the row is gone, it moves to the one below.
+
+## Height and rows
+
+From 100 rows, the grid renders only the rows in view. It is at most 640 pixels high. Set another height with `className`:
+
+```tsx
+<DataGrid table={table} aria-label='Orders' className='max-h-[80vh]' />
+```
+
+Rows are 40 pixels high and cut long text off. Set `rowHeight` for another height, or `measureRows` to wrap the text.
+
+Browsers limit how tall an element can be. In Chrome that is about 838,000 rows of 40 pixels, and other browsers can have a lower limit.
+
+## Column widths and pinning
+
+Columns are 150 pixels wide by default. With the `sizing` or `pinning` feature, `size` in a column sets its width. Columns grow to fill the grid, except pinned ones, ones a user resized, and ones whose `maxSize` is their `size`.
+
+Add a handle to resize columns with [column sizing](/docs/components/column-sizing), and keep columns in view with [column pinning](/docs/components/column-pinning). Both work the same as in `DataTable`. To reach a handle with the keyboard, press <kbd>Enter</kbd> or <kbd>F2</kbd> in the header cell.
+
+## Moving and pinned rows
+
+[Column order](/docs/components/column-order), [row order](/docs/components/row-order) and [row pinning](/docs/components/row-pinning) also work the same. The arrow keys go through pinned rows too: down from the header to the rows pinned at the top, then the others, then the ones at the bottom.
+
+## Selecting cells
+
+Add [cell selection](/docs/components/cell-selection) to select cells by drag or keyboard and copy them to a spreadsheet. [Merged cells](/docs/components/merged-cells) work in the grid too.
+
+## Editing cells
+
+Add [cell editing](/docs/components/cell-editing) to change values in place, with checks, undo and redo. Add [range editing](/docs/components/range-editing) to paste, fill and clear many cells at once.
+
+## Groups, trees and totals
+
+[Groups](/docs/components/grouping), [trees and detail panels](/docs/components/expanding-rows) and [totals](/docs/components/totals) work the same too, with 10,000 rows. <kbd>Enter</kbd> or <kbd>Space</kbd> opens a row from the cell with its button, and focus stays there. The arrow keys also go through open panels and the footer.
+
+## When cells redraw
+
+Changing one cell leaves the other rows alone. Update your data without changing the old rows, as with any React state:
+
+```tsx
+setData((orders) =>
+  orders.map((order) => (order.id === id ? { ...order, status } : order)),
+)
+```
+
+Within the changed row:
+
+- Cells without a `cell` renderer redraw when their own value changes.
+- Cells with one redraw whenever their row changes, since they can read all of it.
+- Cells that read other rows need `tableCell`, which redraws them for every change in the data.
+
+A renderer that shows only its own value can skip the rest of the row with `valueCell`:
+
+```tsx
+import { tableCell, valueCell } from '@/components/shadcntable/data-grid'
+
+columnHelper.accessor('status', {
+  cell: valueCell(({ getValue }) => <Badge>{getValue()}</Badge>),
+})
+
+columnHelper.display({
+  id: 'share',
+  cell: tableCell(({ row, table }) => <Share row={row} table={table} />),
+})
+```
+
+Anything else a `valueCell` reads can be out of date, including `row.original` in a click handler.
+
+Create columns outside your component. A renderer made during a render is a new one each time, so its cells redraw each time.
+
+With React Compiler, a component of your own that takes a `row` and calls methods such as `row.getIsSelected()` needs `'use no memo'`. The row stays the same object, so the compiler can't see the change. This is true of `DataTable` too.

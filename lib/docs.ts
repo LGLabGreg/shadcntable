@@ -82,9 +82,11 @@ function extractToc(content: string) {
   const headingRegex = /^(#{2,4})\s+(.*)$/gm
   const toc = []
   let match
-  while ((match = headingRegex.exec(content)) !== null) {
+  // A comment in a code block can look like a heading.
+  const prose = content.replaceAll(/^```[\s\S]*?^```$/gm, '')
+  while ((match = headingRegex.exec(prose)) !== null) {
     const level = match[1].length
-    const text = match[2]
+    const text = match[2].replaceAll('`', '')
     const id = slugger.slug(text)
     toc.push({ level, text, id })
   }

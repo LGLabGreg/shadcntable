@@ -1,0 +1,62 @@
+---
+title: Pagination
+description: Show rows in pages
+---
+
+## Overview
+
+Pagination shows a part of the rows at a time, with buttons to move between pages and a choice of how many rows a page has.
+
+<ComponentPreview>
+  <PaginationDemo />
+</ComponentPreview>
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-pagination.json
+```
+
+`data-table-full` has it too.
+
+## Usage
+
+Add the feature, and put the bar below your table:
+
+```tsx
+import { DataTable } from '@/components/shadcntable/data-table'
+import { DataTablePagination } from '@/components/shadcntable/data-table-pagination'
+import { pagination } from '@/components/shadcntable/features/pagination'
+
+const features = dataTableFeatures(pagination)
+
+export function BooksTable({ books }: { books: Book[] }) {
+  const table = useDataTable({ features, columns, data: books })
+
+  return (
+    <div className='space-y-4'>
+      <DataTable table={table} />
+      <DataTablePagination table={table} />
+    </div>
+  )
+}
+```
+
+<PropsTable id='pagination' />
+
+## The first page
+
+A page has 10 rows. Start with another number:
+
+```tsx
+const table = useDataTable({
+  features,
+  columns,
+  data,
+  initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
+})
+```
+
+Keep the array for `pageSizeOptions` outside your component, and put your `pageSize` in it.
+
+If your server sends one page at a time, see [server mode](/docs/guides/server-mode). For one long table without pages, use [`DataGrid`](/docs/components/data-grid).

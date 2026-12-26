@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-calendar",
+  "title": "Data Table Calendar",
+  "description": "The calendar of the date filter and the date editor, with labels that you can translate.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "calendar"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/lib/calendar.tsx",
+      "content": "'use client'\n\nimport { type ComponentProps, useLayoutEffect, useRef } from 'react'\n\nimport { Calendar } from '@/components/ui/calendar'\n\nimport { cn } from '@/lib/utils'\n\nimport { createLocaleSection, useLocale } from './locale'\n\nexport const calendarLocale = createLocaleSection('calendar', {\n  previousMonth: 'Previous month',\n  nextMonth: 'Next month',\n  month: 'Month',\n  year: 'Year',\n})\n\nconst CONTROLS = {\n  previousMonth: 'calendar-previous',\n  nextMonth: 'calendar-next',\n  month: 'calendar-month-select',\n  year: 'calendar-year-select',\n} as const\n\n/**\n * shadcn's calendar with translated controls. It takes no names for them, so they\n * are set on the page. The days and months are in the language of the page already.\n */\nexport function LocaleCalendar({ className, ...props }: ComponentProps<typeof Calendar>) {\n  const ref = useRef<HTMLDivElement>(null)\n  const locale = useLocale(calendarLocale)\n\n  useLayoutEffect(() => {\n    for (const name of Object.keys(CONTROLS) as Array<keyof typeof CONTROLS>) {\n      const control = ref.current?.querySelector(`[data-slot=${CONTROLS[name]}]`)\n      control?.setAttribute('aria-label', locale[name])\n    }\n  })\n\n  return (\n    <div ref={ref} className='contents'>\n      <Calendar\n        captionLayout='dropdown'\n        className={cn(\n          'bg-transparent p-0 pointer-coarse:[--cell-size:--spacing(10)] rtl:[&_[data-slot=calendar-next]_svg]:-scale-x-100 rtl:[&_[data-slot=calendar-previous]_svg]:-scale-x-100',\n          className,\n        )}\n        {...props}\n      />\n    </div>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/lib/calendar.tsx"
+    }
+  ],
+  "type": "registry:block"
+}

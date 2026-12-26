@@ -1,0 +1,153 @@
+---
+title: Range editing
+description: Paste, fill and change many cells of a DataGrid at once, like in a spreadsheet
+---
+
+## Overview
+
+Copy cells in Excel or Google Sheets and paste them here. Or select a few cells, and drag the small square in the corner to repeat them. It works in `DataGrid` only.
+
+<ComponentPreview>
+  <RangeEditingDemo />
+</ComponentPreview>
+
+## Installation
+
+`data-table-range-editing` brings [cell selection](/docs/components/cell-selection) and [cell editing](/docs/components/cell-editing) with it. Add the [editors](/docs/components/cell-editing#editors) you need. The bulk edit button and the status bar are separate:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-range-editing.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-bulk-edit.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-status-bar.json
+```
+
+## Usage
+
+Set up [cell editing](/docs/components/cell-editing#usage), with `rangeEditing` and `rangeEditingGrid` in place of `editing` and `cellEditingGrid`:
+
+```tsx
+import { rangeEditing } from '@/components/shadcntable/features/range-editing'
+import { rangeEditingGrid } from '@/components/shadcntable/grid/range-editing'
+
+const features = dataTableFeatures(rangeEditing)
+
+return <DataGrid table={table} grid={rangeEditingGrid} aria-label='Budgets' />
+```
+
+`onCellsChange` gets every cell of a paste, fill or bulk edit in one list. Save them together. One undo takes all of them back, and so does a save that fails.
+
+A list can be long, so find the changes of a row in a `Map` when you apply them to thousands of rows.
+
+## Keys and mouse
+
+On a Mac, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>. Without a selection, these work on the focused cell.
+
+| Action                                  | What it does                                           |
+| --------------------------------------- | ------------------------------------------------------ |
+| <kbd>Ctrl</kbd> + <kbd>V</kbd>          | Pastes                                                 |
+| <kbd>Ctrl</kbd> + <kbd>X</kbd>          | Copies the cells and clears them                       |
+| <kbd>Delete</kbd>, <kbd>Backspace</kbd> | Clears the cells                                       |
+| <kbd>Ctrl</kbd> + <kbd>D</kbd>          | Repeats the first row of the selection down            |
+| <kbd>Ctrl</kbd> + <kbd>R</kbd>          | Repeats the first column of the selection to the right |
+| Drag the square in the corner           | Repeats the selection down, up, or to either side      |
+| <kbd>Escape</kbd>                       | Stops a drag, or clears the selection and the marks    |
+
+Filling repeats values. It doesn't continue a series such as 1, 2, 3. With one cell, <kbd>Ctrl</kbd> + <kbd>R</kbd> still reloads the page. On a touch screen there is no square, because a finger scrolls.
+
+## Pasting
+
+- **Where it goes.** The block starts at the first selected cell, or at the focused one. One copied value fills the whole selection. A block repeats when the selection is a multiple of it.
+- **Values.** The editor of the column reads the text, so a number column gets numbers and a date column gets dates. The `schema` and `canEdit` of the editor count too.
+- **What doesn't fit.** The cell keeps its value and gets a red border. Point at it or move to it to read why. The other cells are still pasted.
+- **What is skipped.** Columns without an editor, cells that can't change, groups and totals. Hidden columns get nothing: the block goes on in the next column you see.
+- **Order.** Rows go in the order you see them, over all pages. Pinned rows keep their place in the data.
+
+A screen reader hears the result, such as "12 cells pasted, 2 not".
+
+Numbers are read in the format of the page's language. Dates can be written like `2026-03-14`, or in the order of the page's language. For an option, paste its label or its value. For a checkbox, paste `TRUE`, `yes` or `1`, or `FALSE`, `no` or `0`.
+
+Text you paste into an open field goes into that field.
+
+## Adding rows
+
+A paste can be longer than the table. The rows that don't fit are left out, unless you add them with `onRowsPaste`:
+
+```tsx
+const table = useDataTable({
+  // ...
+  onRowsPaste: (rows) => {
+    setData((old) => [
+      ...old,
+      ...rows.map((values) => ({ ...emptyBudget, ...values, id: crypto.randomUUID() })),
+    ])
+  },
+})
+```
+
+Each row has its values by column id, checked by the editors. Undo doesn't remove these rows, and they don't wait for "Save". With server data, a paste past the end of the page counts as new rows too.
+
+## Clearing
+
+An empty cell is `null`, `''` in a text column, and `false` in a checkbox column. To keep people from clearing a cell, refuse that value in its `schema`.
+
+## Bulk edit
+
+`DataTableBulkEdit` is a button that sets one value in every selected cell, or raises and lowers numbers by a percentage. Place it anywhere:
+
+```tsx
+import { DataTableBulkEdit } from '@/components/shadcntable/data-table-bulk-edit'
+
+return <DataTableBulkEdit table={table} />
+```
+
+It reads the value like a paste does. The percentage only changes numbers in columns with a `numberEditor`.
+
+## Status bar
+
+`DataTableStatusBar` shows how many cells are selected, with the sum and average of the numbers in them. It only needs [cell selection](/docs/components/cell-selection), so it also works in a grid that nobody edits:
+
+```tsx
+import { DataTableStatusBar } from '@/components/shadcntable/data-table-status-bar'
+
+return (
+  <>
+    <DataGrid table={table} grid={cellSelectionGrid} aria-label='Sales' />
+    <DataTableStatusBar table={table} />
+  </>
+)
+```
+
+With server data, it counts the page you loaded.
+
+## Saving together
+
+By default each change is saved right away. To collect changes and save them with a button, see [cell editing](/docs/components/cell-editing#saving-together). The demo above does it.
+
+## In a context menu
+
+`useCellClipboard` has `cut`, `copy`, `paste` and `clear` for your own buttons and [menu items](/docs/components/context-menu):
+
+```tsx
+import { useCellClipboard } from '@/components/shadcntable/use-cell-clipboard'
+
+const { cut, copy, paste } = useCellClipboard(table)
+
+return (
+  <DataTableContextMenu
+    table={table}
+    renderItems={(cell) => (
+      <>
+        <ContextMenuItem onSelect={() => void cut(cell)}>Cut</ContextMenuItem>
+        <ContextMenuItem onSelect={() => void copy(cell)}>Copy</ContextMenuItem>
+        <ContextMenuItem onSelect={() => void paste(cell)}>Paste</ContextMenuItem>
+      </>
+    )}
+  >
+    <DataGrid table={table} grid={rangeEditingGrid} aria-label='Budgets' />
+  </DataTableContextMenu>
+)
+```
+
+They work on the selection. A cell outside of it is selected first. The browser may ask people if your page can read the clipboard. Each function returns a promise, which is `false` when the browser said no or nothing changed.
+
+To change the words, use `gridLocale` from `grid/locale.ts`, `editorErrorsLocale` from `lib/editor.ts`, `bulkEditLocale` and `statusBarLocale`.

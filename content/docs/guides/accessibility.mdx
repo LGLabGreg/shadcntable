@@ -1,0 +1,109 @@
+---
+title: Accessibility
+description: Keys for both tables, what screen readers hear, and what was tested
+---
+
+## Two kinds of tables
+
+`DataTable` is a normal HTML table. Screen readers read it with their own table keys, and <kbd>Tab</kbd> goes from one button to the next.
+
+`DataGrid` is an ARIA grid. It is one stop for <kbd>Tab</kbd>, and the arrow keys move from cell to cell. Click a cell in this one and try them:
+
+<ComponentPreview>
+  <CellSelectionDemo />
+</ComponentPreview>
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-grid.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-cell-selection.json
+```
+
+Use `DataTable` for a table that people read, and `DataGrid` for one they work in.
+
+## Keys in DataTable
+
+| Where                        | Key                                                | What it does                                            |
+| ---------------------------- | -------------------------------------------------- | ------------------------------------------------------- |
+| Anywhere                     | <kbd>Tab</kbd>                                     | Goes to the next button, checkbox or link               |
+| A sort header                | <kbd>Enter</kbd> or <kbd>Space</kbd>               | Changes the sort                                        |
+| A sort header                | <kbd>Shift</kbd> + <kbd>Enter</kbd>                | Adds the column to the sort                             |
+| A menu                       | <kbd>↑</kbd> / <kbd>↓</kbd>, then <kbd>Enter</kbd> | Chooses an item. <kbd>Escape</kbd> closes it            |
+| A row with a click           | <kbd>Enter</kbd> or <kbd>Space</kbd>               | Does what a click does                                  |
+| A row checkbox               | <kbd>Space</kbd>                                   | Selects the row                                         |
+| A row checkbox               | <kbd>Shift</kbd> + <kbd>Space</kbd>                | Selects every row since the last one                    |
+| The edge of a column         | <kbd>←</kbd> / <kbd>→</kbd>                        | Makes it 10 pixels wider or narrower                    |
+| The edge of a column         | <kbd>Enter</kbd>                                   | Fits the column to its content                          |
+| A column's handle            | <kbd>←</kbd> / <kbd>→</kbd>                        | Moves the column                                        |
+| A row's handle               | <kbd>↑</kbd> / <kbd>↓</kbd>                        | Moves the row                                           |
+| A wide table without buttons | Arrow keys                                         | Scrolls it                                              |
+| A row with a menu            | <kbd>Shift</kbd> + <kbd>F10</kbd> or the Menu key  | Opens the [context menu](/docs/components/context-menu) |
+
+Columns and rows also move from a menu, because some screen readers use the arrow keys themselves.
+
+## Keys in DataGrid
+
+The keys below come with the grid:
+
+| Key                                                | What it does                               |
+| -------------------------------------------------- | ------------------------------------------ |
+| <kbd>Tab</kbd>                                     | Goes into the grid, and out of it          |
+| Arrow keys                                         | Move one cell, headers included            |
+| <kbd>Home</kbd> / <kbd>End</kbd>                   | First or last cell of the row              |
+| <kbd>Ctrl</kbd> + <kbd>Home</kbd> / <kbd>End</kbd> | First or last cell of the grid             |
+| <kbd>Page Up</kbd> / <kbd>Page Down</kbd>          | One screen up or down                      |
+| <kbd>Enter</kbd> or <kbd>F2</kbd>                  | Goes to the buttons and inputs in the cell |
+| <kbd>Escape</kbd>                                  | Goes back to the cell                      |
+
+These come with [cell selection](/docs/components/cell-selection), [cell editing](/docs/components/cell-editing) and [range editing](/docs/components/range-editing):
+
+| Key                                                          | What it does                             |
+| ------------------------------------------------------------ | ---------------------------------------- |
+| <kbd>Shift</kbd> + arrow keys                                | Selects more cells                       |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + arrow keys              | Selects up to the edge                   |
+| <kbd>Shift</kbd> + <kbd>Space</kbd>                          | Selects the row                          |
+| <kbd>Ctrl</kbd> + <kbd>Space</kbd>                           | Selects the column                       |
+| <kbd>Ctrl</kbd> + <kbd>A</kbd>                               | Selects everything                       |
+| <kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd> | Copies, cuts and pastes                  |
+| <kbd>Enter</kbd>, <kbd>F2</kbd> or any character             | Edits the cell                           |
+| <kbd>Enter</kbd> or <kbd>Tab</kbd> in a field                | Saves, and goes down or to the next cell |
+| <kbd>Escape</kbd> in a field                                 | Puts the old value back                  |
+| <kbd>Delete</kbd>                                            | Clears the cells                         |
+| <kbd>Ctrl</kbd> + <kbd>D</kbd> / <kbd>R</kbd>                | Fills down or to the right               |
+| <kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd>                | Undoes a change, or makes it again       |
+
+On a Mac, use <kbd>⌘</kbd> in place of <kbd>Ctrl</kbd>, except for <kbd>Ctrl</kbd> + <kbd>Space</kbd>. Redo is <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd>.
+
+## What screen readers hear
+
+| When                                          | `DataTable`                    | `DataGrid`                                  |
+| --------------------------------------------- | ------------------------------ | ------------------------------------------- |
+| Sorting                                       | The header has `aria-sort`     | The same, and "Sorted by Price, descending" |
+| Filtering, searching or loading more rows     | Not announced                  | The new number of rows, such as "24 rows"   |
+| Loading                                       | The table has `aria-busy`      | The same                                    |
+| An error while loading                        | The message, as an alert       | The same                                    |
+| Moving a row or column, or pinning a row      | What moved, and to which place | The same                                    |
+| Grouping                                      | The columns it groups by       | The same                                    |
+| Removing a filter in the filter bar           | The name of the filter         | The same                                    |
+| An export                                     | That it is done                | The same                                    |
+| Selecting, copying, pasting and filling cells | –                              | How many cells changed, and how many didn't |
+| A change that couldn't be saved               | –                              | That the old value is back                  |
+| Undo and redo                                 | –                              | How many changes                            |
+
+You can translate or change all of these. See [localization](/docs/components/data-table#localization).
+
+`DataTable` doesn't say how many rows are left after a filter. If your table needs it, put the number in an element with `role='status'`.
+
+## What you need to add
+
+- An `aria-label` on each `DataGrid`, so people know which grid they are in.
+- `meta.label` on each column. Menus, filters and editors use it as their name.
+- A name for buttons with only an icon: `aria-label='Delete'`.
+- Colors with enough contrast, if you change the theme.
+
+## What was tested
+
+- **Tested by a program:** axe finds no errors in both tables and on this website, in Chromium, in light and dark. The keys are tested in Chromium too, with where the focus goes, and what the page announces.
+- **Not tested:** no real screen reader was used. We haven't listened to the tables with NVDA, JAWS, VoiceOver or TalkBack. The messages above are what the page sends to a screen reader, and one may read them in another way.
+- **Not tested:** keys and focus in Firefox and Safari.
+
+Test your own tables with the screen reader that your users have. If something is wrong, please [report it](https://github.com/LGLabGreg/shadcntable/issues).

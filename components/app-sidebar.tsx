@@ -1,9 +1,9 @@
 'use client'
 
 import { ExternalLink } from 'lucide-react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import Link from '@/components/link'
 import {
   Sidebar,
   SidebarContent,
@@ -13,78 +13,47 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from '@/components/ui/sidebar'
 
-interface NavigationSectionItem {
-  title: string
-  items: NavigationItem[]
-}
-
-interface NavigationItem {
-  title: string
-  href: string
-  target?: string
-}
-
-const navigation: NavigationSectionItem[] = [
-  {
-    title: 'Getting Started',
-    items: [
-      { title: 'Installation', href: '/docs/getting-started/installation' },
-      { title: 'Quick Start', href: '/docs/getting-started/quick-start' },
-    ],
-  },
-  {
-    title: 'Components',
-    items: [{ title: 'DataTable', href: '/docs/components/data-table' }],
-  },
-  {
-    title: 'Examples',
-    items: [{ title: 'Server-side Data', href: '/docs/examples/server-side' }],
-  },
-  {
-    title: 'Help',
-    items: [
-      {
-        title: 'Report issues',
-        href: 'https://github.com/LGLabGreg/shadcntable/issues',
-        target: '_blank',
-      },
-    ],
-  },
-]
+import { navigation } from '@/lib/navigation'
 
 export function AppSidebar() {
   const pathname = usePathname()
+  const { setOpenMobile } = useSidebar()
+
   return (
     <Sidebar className='top-(--header-height) h-[calc(100svh-var(--header-height))]! border-r'>
       <SidebarContent className='bg-background p-2'>
-        {navigation.map((section) => (
-          <SidebarGroup key={section.title}>
-            <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {section.items.map((item) => (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      isActive={
-                        item.href === '/docs'
-                          ? pathname === item.href
-                          : pathname.startsWith(item.href)
-                      }
-                      asChild
-                    >
-                      <Link href={item.href} target={item.target}>
+        <nav aria-label='Docs'>
+          {navigation.map((section) => (
+            <SidebarGroup key={section.title}>
+              <SidebarGroupLabel>{section.title}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {section.items.map((item) => (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        isActive={pathname === item.href}
+                        render={
+                          <Link
+                            href={item.href}
+                            target={item.target}
+                            aria-current={pathname === item.href ? 'page' : undefined}
+                            onClick={() => setOpenMobile(false)}
+                          />
+                        }
+                      >
                         <span>{item.title}</span>
                         {item.target === '_blank' && <ExternalLink />}
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          ))}
+        </nav>
       </SidebarContent>
     </Sidebar>
   )

@@ -5,12 +5,133 @@ description: How to install shadcntable in your project
 
 ## Prerequisites
 
-This project assumes you have shadcn/ui installed in your project. If you haven't, follow the instructions on the shadcn website: <a className='underline' href='https://ui.shadcn.com/docs/installation' target='_blank'>https://ui.shadcn.com/docs/installation</a>
+You need a project with shadcn/ui on its UI SDK base. The components call the UI SDK versions of the shadcn components, so they don't type check on the Radix or Base UI base.
 
-## Install shadcntable
+```bash
+pnpm dlx shadcn@latest init --base ui-sdk
+```
 
-The following command will install the shadcntable components and utils in `/components/shadcntable`
+That asks which look you want. In a script, or when a coding agent runs it, choose the look with `--preset`:
+
+```bash
+npx shadcn@latest init --base ui-sdk --preset vega --yes
+```
+
+Other looks are `nova`, `luma` and `sera`. Without `--preset`, `init` waits for an answer. When nobody can give one, it ends without an error and changes nothing, so check that `components.json` is there and its `style` starts with `ui-sdk-`.
+
+If your project is on another base, see [moving from 0.3](/docs/guides/moving-from-0-3#1-move-to-the-ui-sdk-base). The same command works for any project.
+
+For framework setup, see the [shadcn/ui installation guide](https://ui.shadcn.com/docs/installation).
+
+[UI SDK](https://www.npmjs.com/package/@ui-sdk/react) is in beta. The commands below install `@ui-sdk/core` and `@ui-sdk/react` at `0.1.0-beta.26`, the version shadcntable is tested with. Some package managers save it with a caret (`^0.1.0-beta.26`). Remove the caret from both in your `package.json`, so an update can't move one to a different beta.
+
+If a coding agent writes your code, [give it the skill](/docs/getting-started/coding-agents) first.
+
+## Install everything
+
+This installs every `DataTable` feature, plus a ready-made header and toolbar. The files go in `components/shadcntable`:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
+```
+
+These items are separate: `data-table-grid`, `data-table-cell-selection`, `data-table-editing`, `data-table-range-editing`, `data-table-bulk-edit`, `data-table-status-bar`, `data-table-server`, `data-table-url-state`, `data-table-column-memory`, `data-table-views`, `data-table-export`, `data-table-excel`, `data-table-cards`, `data-table-filter-drawer`, `data-table-context-menu`, `data-table-pivot`, `data-table-bulk-actions`, `data-table-agent` and `data-table-agent-editing`. The table below says what they add.
+
+Then follow the [quick start](/docs/getting-started/quick-start).
+
+## Pick your features
+
+Or start with the base table and add only the features you need. Each one installs with its own command and brings the items it depends on:
 
 ```bash
 pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table.json
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-sorting.json
 ```
+
+| Item                             | What it adds                                                    |
+| -------------------------------- | --------------------------------------------------------------- |
+| `data-table`                     | The table, `useDataTable`, a toolbar layout and translations    |
+| `data-table-grid`                | A grid with arrow keys, for long tables                         |
+| `data-table-column-header`       | A column header with a menu, for the items other features bring |
+| `data-table-sorting`             | Sorting, from a header button or the header menu                |
+| `data-table-visibility`          | Hiding columns                                                  |
+| `data-table-sizing`              | Column widths, and a handle to resize columns                   |
+| `data-table-pinning`             | Columns that stay in view on either side                        |
+| `data-table-column-order`        | Columns that move by drag, by keyboard or from the menu         |
+| `data-table-row-order`           | Rows that move by drag or keyboard                              |
+| `data-table-row-pinning`         | Rows that stay in view at the top or bottom                     |
+| `data-table-density`             | Compact, normal or roomy rows                                   |
+| `data-table-context-menu`        | Your own menu for a row or cell                                 |
+| `data-table-cards`               | Rows as cards on a phone                                        |
+| `data-table-cell-selection`      | Selecting and copying cells in a grid                           |
+| `data-table-editing`             | Editing cells in a grid, with undo and redo                     |
+| `data-table-text-editor`         | Editing text                                                    |
+| `data-table-number-editor`       | Editing numbers                                                 |
+| `data-table-date-editor`         | Editing dates with a calendar                                   |
+| `data-table-select-editor`       | Editing with a list of options                                  |
+| `data-table-boolean-editor`      | Editing yes and no with a checkbox                              |
+| `data-table-range-editing`       | Pasting, filling and clearing many cells                        |
+| `data-table-bulk-edit`           | One value or a percentage for all selected cells                |
+| `data-table-status-bar`          | Sum, average and number of the selected cells                   |
+| `data-table-spanning`            | Cells that span rows or columns                                 |
+| `data-table-expanding`           | Rows that open a panel, and nested data as a tree               |
+| `data-table-grouping`            | Rows in groups, with their totals                               |
+| `data-table-pivot`               | A pivot table, with fields to drag to its rows and columns      |
+| `data-table-totals`              | Sums, averages and other totals in a footer                     |
+| `data-table-pagination`          | Pages and a pagination bar                                      |
+| `data-table-server`              | One request for rows from a server, with pages or cursors       |
+| `data-table-selection`           | A checkbox column                                               |
+| `data-table-bulk-actions`        | A bar with actions for the selected rows                        |
+| `data-table-search`              | One search input for every column                               |
+| `data-table-fuzzy-search`        | Search that forgives typing mistakes                            |
+| `data-table-filtering`           | Column filters, with a text filter                              |
+| `data-table-filter-bar`          | The active filters in a row, with rules such as "is not"        |
+| `data-table-filter-drawer`       | All filters in a drawer, for a phone                            |
+| `data-table-faceting`            | How many rows match each filter option                          |
+| `data-table-select-filter`       | Filters for one or several options                              |
+| `data-table-number-range-filter` | A filter with a minimum and maximum                             |
+| `data-table-date-range-filter`   | A filter with a calendar                                        |
+| `data-table-boolean-filter`      | A yes/no filter                                                 |
+| `data-table-calendar`            | A calendar in your language, for the date filter and editor     |
+| `data-table-url-state`           | Filters, sorting, search and page in the URL                    |
+| `data-table-column-memory`       | Columns that stay as people left them, on their device          |
+| `data-table-views`               | Named views to save and switch between                          |
+| `data-table-export`              | A menu to save rows as CSV                                      |
+| `data-table-excel`               | Excel files for that menu                                       |
+| `data-table-agent`               | Actions for the AI agent of your app, with limits and undo      |
+| `data-table-agent-editing`       | Lets that agent change cells of a grid                          |
+
+`data-table-reorder`, `data-table-cell-text` and `data-table-saved-filters` come with other items. You don't add them yourself.
+
+List the features you installed once, outside your component, and pass them to the table:
+
+```tsx
+import { DataTable } from '@/components/shadcntable/data-table'
+import { DataTableSortHeader } from '@/components/shadcntable/data-table-sort-header'
+import { sorting } from '@/components/shadcntable/features/sorting'
+import {
+  createDataTableColumnHelper,
+  dataTableFeatures,
+} from '@/components/shadcntable/lib/features'
+import { useDataTable } from '@/components/shadcntable/use-data-table'
+
+type User = { id: string; name: string }
+
+const features = dataTableFeatures(sorting)
+const columnHelper = createDataTableColumnHelper<typeof features, User>()
+
+const columns = columnHelper.columns([
+  columnHelper.accessor('name', {
+    header: ({ column }) => <DataTableSortHeader column={column} />,
+    meta: { label: 'Name' },
+  }),
+])
+
+export function UsersTable({ users }: { users: User[] }) {
+  const table = useDataTable({ features, columns, data: users })
+
+  return <DataTable table={table} />
+}
+```
+
+A component whose feature is missing from `features` is a type error.

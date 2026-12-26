@@ -1,0 +1,31 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "data-table-pinning",
+  "title": "Data Table Column Pinning",
+  "description": "Columns that stay in view on either side, with items for the column header menu.",
+  "dependencies": [
+    "@tanstack/react-table@^9.3.7",
+    "@ui-sdk/core@0.1.0-beta.26",
+    "@ui-sdk/react@0.1.0-beta.26",
+    "lucide-react"
+  ],
+  "registryDependencies": [
+    "https://shadcntable.com/r/data-table.json",
+    "dropdown-menu"
+  ],
+  "files": [
+    {
+      "path": "registry/components/shadcntable/data-table-pinning.tsx",
+      "content": "'use client'\n\nimport type { CellData, RowData } from '@tanstack/react-table'\nimport { ArrowLeftToLine, ArrowRightToLine, PinOff } from 'lucide-react'\n\nimport { DropdownMenuItem } from '@/components/ui/dropdown-menu'\n\nimport { pinningLocale } from './features/pinning'\nimport { narrowFeatures } from './lib/features'\nimport { useLocale } from './lib/locale'\nimport type { DataTableColumn, WithFeatures } from './lib/types'\n\ntype PinningFeatures = WithFeatures<'columnPinningFeature' | 'columnSizingFeature'>\n\ninterface DataTablePinItemsProps<\n  TFeatures extends PinningFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n> {\n  column: DataTableColumn<TFeatures, TData, TValue>\n}\n\n/** Pin items for the menu of a `DataTableColumnHeader`. */\nexport function DataTablePinItems<\n  TFeatures extends PinningFeatures,\n  TData extends RowData,\n  TValue extends CellData,\n>(props: DataTablePinItemsProps<TFeatures, TData, TValue>) {\n  'use no memo'\n  const column = narrowFeatures<DataTableColumn<PinningFeatures, RowData>>(props.column)\n  const locale = useLocale(pinningLocale)\n  if (!column.getCanPin()) return null\n  const pinned = column.getIsPinned()\n\n  return (\n    <>\n      {pinned !== 'start' && (\n        <DropdownMenuItem onSelect={() => column.pin('start')}>\n          <ArrowLeftToLine className='rtl:-scale-x-100' />\n          {locale.pinStart}\n        </DropdownMenuItem>\n      )}\n      {pinned !== 'end' && (\n        <DropdownMenuItem onSelect={() => column.pin('end')}>\n          <ArrowRightToLine className='rtl:-scale-x-100' />\n          {locale.pinEnd}\n        </DropdownMenuItem>\n      )}\n      {pinned && (\n        <DropdownMenuItem onSelect={() => column.pin(false)}>\n          <PinOff />\n          {locale.unpin}\n        </DropdownMenuItem>\n      )}\n    </>\n  )\n}\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/data-table-pinning.tsx"
+    },
+    {
+      "path": "registry/components/shadcntable/features/pinning.ts",
+      "content": "import { columnPinningFeature, columnSizingFeature } from '@tanstack/react-table'\n\nimport { createLocaleSection } from '../lib/locale'\n\n/** Pinning columns to either side. A pinned column is placed by the widths before it. */\nexport const pinning = { columnPinningFeature, columnSizingFeature }\n\nexport const pinningLocale = createLocaleSection('pinning', {\n  pinStart: 'Pin to start',\n  pinEnd: 'Pin to end',\n  unpin: 'Unpin',\n})\n",
+      "type": "registry:component",
+      "target": "@components/shadcntable/features/pinning.ts"
+    }
+  ],
+  "type": "registry:block"
+}
