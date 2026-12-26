@@ -31,6 +31,10 @@
     {
       "source": "/((?!_next/).*)\\.(avif|gif|ico|jpeg|jpg|png|svg|webp)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+    },
+    {
+      "source": "/search.json",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
     }
   ]
 }

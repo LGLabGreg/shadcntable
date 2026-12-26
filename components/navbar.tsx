@@ -3,6 +3,7 @@
 import { Menu } from 'lucide-react'
 import { FaGithub } from 'react-icons/fa6'
 
+import { DocsSearch } from '@/components/docs-search'
 import Link from '@/components/link'
 import {
   Accordion,
@@ -53,40 +54,33 @@ export const Navbar = ({ className }: { className?: string }) => {
   return (
     <header className={cn('bg-background sticky top-0 z-50 w-full', className)}>
       <div className='px-5 py-4'>
-        {/* Desktop Menu */}
-        <div className='hidden items-center justify-between lg:flex'>
+        <div className='flex items-center justify-between gap-2'>
           <div className='flex items-center gap-6'>
             <Logo />
-            <div className='flex items-center'>
-              <NavigationMenu aria-label='Main'>
-                <NavigationMenuList>
-                  {menu.map((item) => (
-                    <MenuItem key={item.title} item={item} />
-                  ))}
-                </NavigationMenuList>
-              </NavigationMenu>
-            </div>
+            <NavigationMenu aria-label='Main' className='hidden lg:flex'>
+              <NavigationMenuList>
+                {menu.map((item) => (
+                  <MenuItem key={item.title} item={item} />
+                ))}
+              </NavigationMenuList>
+            </NavigationMenu>
           </div>
           <div className='flex items-center gap-2'>
-            <Button
-              variant='ghost'
-              size='icon'
-              aria-label='GitHub'
-              render={<Link href={GITHUB_URL} target='_blank' />}
-            >
-              <FaGithub />
-            </Button>
-            <ModeToggle />
-          </div>
-        </div>
-
-        {/* Mobile Menu */}
-        <div className='block lg:hidden'>
-          <div className='flex items-center justify-between'>
-            <Logo />
+            <DocsSearch />
+            <div className='hidden items-center gap-2 lg:flex'>
+              <GithubButton />
+              <ModeToggle />
+            </div>
             <Sheet>
               <SheetTrigger
-                render={<Button variant='outline' size='icon' aria-label='Open menu' />}
+                render={
+                  <Button
+                    variant='outline'
+                    size='icon'
+                    aria-label='Open menu'
+                    className='lg:hidden'
+                  />
+                }
               >
                 <Menu />
               </SheetTrigger>
@@ -104,14 +98,7 @@ export const Navbar = ({ className }: { className?: string }) => {
                   </Accordion>
 
                   <div className='flex gap-2'>
-                    <Button
-                      variant='ghost'
-                      size='icon'
-                      aria-label='GitHub'
-                      render={<Link href={GITHUB_URL} target='_blank' />}
-                    >
-                      <FaGithub />
-                    </Button>
+                    <GithubButton />
                     <ModeToggle />
                   </div>
                 </div>
@@ -123,6 +110,17 @@ export const Navbar = ({ className }: { className?: string }) => {
     </header>
   )
 }
+
+const GithubButton = () => (
+  <Button
+    variant='ghost'
+    size='icon'
+    aria-label='GitHub'
+    render={<Link href={GITHUB_URL} target='_blank' />}
+  >
+    <FaGithub />
+  </Button>
+)
 
 const MenuItem = ({ item }: { item: MenuItem }) => {
   if (item.items) {
