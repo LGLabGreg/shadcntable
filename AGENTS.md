@@ -44,7 +44,8 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - Keep all grid-level `@ui-sdk` calls in `registry/components/shadcntable/grid`.
 - Every feature is opt-in and free.
 - No formula engine and no live multiplayer.
-- Everything merges into `feature/v1`. `main` only gets it after Greg's review.
+- Work on a branch and open a pull request into `main`. `main` only gets it after Greg's review.
+- CI runs only lint, format, type check, the unit tests and the registry check, because CI minutes cost money. You run the slow checks before you push: `pnpm build` and `pnpm test:site` after a change to the website, `pnpm test:grid` after a change to the tables or `components/ui`, `pnpm test:install` after a change to `registry` or `registry.json`. After a dependency update, run all of them. Say in the pull request which ones you ran.
 - An issue is done only when all of these pass: tests, type check, lint, a clean install into a new app, and a keyboard and screen reader check.
 
 ## Adding a feature item
