@@ -74,7 +74,7 @@ cd shadcntable
 
 ### Create a new branch
 
-Branch off `feature/v1` and open your pull request into it. Version 1 is being built there.
+Branch off `main` and open your pull request into it.
 
 ```bash
 git checkout -b my-new-branch
