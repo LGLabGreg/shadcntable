@@ -1,9 +1,6 @@
 import { globSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-import { getAllDocs } from '@/lib/docs'
-import { navigation } from '@/lib/navigation'
-
 import nextConfig from '../next.config'
 
 const files = globSync('{app,components,hooks,lib}/**/*.{ts,tsx}').map((file) => ({
@@ -43,11 +40,14 @@ describe('the website is static', () => {
 
 describe('the sidebar', () => {
   it('has every page of the docs, once', () => {
-    const links = navigation
-      .flatMap(({ items }) => items.map(({ href }) => href))
-      .filter((href) => href.startsWith('/'))
-    const pages = getAllDocs().map(({ slug }) => `/docs/${slug}`)
-    expect(links.toSorted()).toEqual(pages.toSorted())
+    const readPages = (folder: string): string[] =>
+      JSON.parse(readFileSync(`content/docs/${folder}/meta.json`, 'utf8')).pages
+    const links = readPages('.').flatMap((section) =>
+      readPages(section)
+        .filter((page) => !page.startsWith('external:'))
+        .map((page) => `content/docs/${section}/${page}.mdx`),
+    )
+    expect(links.toSorted()).toEqual(globSync('content/docs/**/*.mdx').toSorted())
   })
 })
 

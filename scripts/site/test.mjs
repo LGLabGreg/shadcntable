@@ -86,6 +86,11 @@ const hasVisibleFocus = (page) =>
     return hasOutline || /[1-9]\d*px/.test(boxShadow)
   })
 
+const searchButton = (page) => page.getByRole('button', { name: 'Search the docs' })
+const searchInput = (page) => page.getByRole('dialog').getByPlaceholder('Search the docs')
+const isFocused = (locator) =>
+  locator.evaluate((element) => element === document.activeElement)
+
 const tests = {
   'every page, Markdown file and registry item has an address': async () => {
     assert.ok(pages.length > 30, `only ${pages.length} pages`)
@@ -118,15 +123,17 @@ const tests = {
     await page.getByRole('link', { name: /docs/i }).first().waitFor()
   },
 
-  'images stay in the browser for a week, and scripts keep the default': async () => {
-    const cache = async (address) =>
-      (await fetch(url + address)).headers.get('cache-control')
-    assert.equal(await cache('/favicon.ico'), 'public, max-age=604800')
-    assert.equal(await cache('/opengraph-image.png'), 'public, max-age=604800')
-    assert.equal(await cache('/r/data-table.json'), null)
-    const [script] = globSync('_next/static/chunks/*.js', { cwd: out })
-    assert.equal(await cache(`/${script}`), null)
-  },
+  'images and the search index stay in the browser, and scripts keep the default':
+    async () => {
+      const cache = async (address) =>
+        (await fetch(url + address)).headers.get('cache-control')
+      assert.equal(await cache('/favicon.ico'), 'public, max-age=604800')
+      assert.equal(await cache('/opengraph-image.png'), 'public, max-age=604800')
+      assert.equal(await cache('/search.json'), 'public, max-age=3600')
+      assert.equal(await cache('/r/data-table.json'), null)
+      const [script] = globSync('_next/static/chunks/*.js', { cwd: out })
+      assert.equal(await cache(`/${script}`), null)
+    },
 
   'every link goes to a page and a heading that exist': () => {
     const ids = new Map(
@@ -339,6 +346,99 @@ const tests = {
     await page.keyboard.press('Escape')
     await sidebar.waitFor({ state: 'hidden' })
     assert.ok(await button.evaluate((element) => element === document.activeElement))
+  },
+
+  'the search opens with the keyboard and goes to a page and a heading': async () => {
+    for (const address of ['/', '/docs/components/sorting']) {
+      const page = await open(address)
+      await searchButton(page).waitFor()
+      const before = page.requests.length
+      await page.keyboard.press('Control+k')
+      await searchInput(page).waitFor()
+      assert.ok(await isFocused(searchInput(page)), address)
+      await page.keyboard.type('column pinning')
+      const options = page.getByRole('option')
+      await page.locator('[role=dialog] [role=listbox]:not([aria-busy])').waitFor()
+      assert.equal(await options.first().textContent(), 'Column pinning')
+      assert.equal(await options.first().getAttribute('aria-selected'), 'true')
+      const isIndex = (request) => request === '/search.json'
+      assert.equal(page.requests.slice(0, before).filter(isIndex).length, 0)
+      assert.equal(page.requests.slice(before).filter(isIndex).length, 1)
+      await page.keyboard.press('Enter')
+      await page.waitForURL('**/docs/components/column-pinning')
+      await page.getByRole('heading', { level: 1, name: 'Column pinning' }).waitFor()
+      await page.getByRole('dialog').waitFor({ state: 'hidden' })
+
+      await page.keyboard.press('Control+k')
+      await searchInput(page).fill('usedatatable')
+      await page.getByRole('group', { name: 'DataTable', exact: true }).waitFor()
+      await options.filter({ hasText: /^useDataTable$/ }).click()
+      await page.waitForURL(`**${DATA_TABLE}#usedatatable`)
+      await page.waitForFunction(() => {
+        const { top } = document.getElementById('usedatatable').getBoundingClientRect()
+        return top >= 0 && top < innerHeight / 2
+      })
+      assert.equal(page.requests.filter(isIndex).length, 1, 'the index twice')
+      assert.deepEqual(page.errors, [])
+    }
+  },
+
+  'Cmd+K opens the search on a Mac': async () => {
+    const page = await open('/docs')
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'platform', { value: 'MacIntel' })
+    })
+    await page.reload({ waitUntil: 'networkidle' })
+    await page.keyboard.press('Meta+k')
+    await searchInput(page).waitFor()
+  },
+
+  'Escape closes the search and gives the focus back': async () => {
+    const page = await open('/docs/components/sorting')
+    await searchButton(page).click()
+    await searchInput(page).fill('zzzz')
+    await page.getByText('Nothing found for “zzzz”.').waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    assert.ok(await isFocused(searchButton(page)))
+  },
+
+  'the search says when it could not load': async () => {
+    const page = await open('/docs')
+    await page.route('**/search.json', (route) => route.abort())
+    await searchButton(page).click()
+    await page.getByText('The search didn’t load.').waitFor()
+  },
+
+  'axe finds nothing in the search, on a computer and a phone': async () => {
+    const found = []
+    for (const dark of [false, true]) {
+      for (const width of [1280, 390]) {
+        const page = await open('/docs', { width, dark, hasTouch: width === 390 })
+        await page.addScriptTag({ path: axePath })
+        if (width === 390) await searchButton(page).tap()
+        else await searchButton(page).click()
+        await searchInput(page).waitFor()
+        const message = page.getByRole('dialog').getByRole('status')
+        for (const query of ['', 'zzzz', 'column pinning']) {
+          await searchInput(page).fill(query)
+          if (query === 'column pinning') await page.getByRole('option').first().waitFor()
+          else await message.filter({ hasText: query ? 'Nothing' : 'Type' }).waitFor()
+          const { violations } = await page.evaluate(() => window.axe.run())
+          for (const { id, nodes } of violations) {
+            const targets = nodes.map((node) => node.target).join(' | ')
+            found.push(`"${query}" at ${width}${dark ? ', dark' : ''}: ${id} ${targets}`)
+          }
+        }
+        assert.equal(await scrollsSideways(page), 0)
+        if (args.screenshots) {
+          mkdirSync(args.screenshots, { recursive: true })
+          const file = `search-${width}${dark ? '-dark' : ''}.png`
+          await page.screenshot({ path: path.join(args.screenshots, file) })
+        }
+      }
+    }
+    assert.deepEqual(found, [])
   },
 
   'the table on the home page works': async () => {

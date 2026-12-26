@@ -27,6 +27,8 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - `registry/components/shadcntable`: the components people install.
 - `components/ui`: shadcn components in the `ui-sdk-vega` style. Regenerate them with the shadcn CLI.
 - `app`, `components`, `content/docs`: the website.
+- `lib/source.ts`: reads the docs with Fumadocs (`fumadocs-mdx` and `fumadocs-core`, no `fumadocs-ui`). The `meta.json` files in `content/docs` have the sections and the order of the pages. `source.config.ts` has the MDX options.
+- `components/docs-search.tsx`: the search in the header. `app/search.json/route.ts` writes its index during the build.
 - `skills/shadcntable`: the skill that people give their coding agent. A new item goes in its `references/items.md`.
 - `scripts/docs-markdown.mjs`: writes the docs as `.md` files and `llms.txt` before each build.
 - `test`: the tests. `test/types.test.tsx` holds the type tests.
@@ -42,7 +44,8 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - Keep all grid-level `@ui-sdk` calls in `registry/components/shadcntable/grid`.
 - Every feature is opt-in and free.
 - No formula engine and no live multiplayer.
-- Everything merges into `feature/v1`. `main` only gets it after Greg's review.
+- Work on a branch and open a pull request into `main`. `main` only gets it after Greg's review.
+- CI runs only lint, format, type check, the unit tests and the registry check, because CI minutes cost money. You run the slow checks before you push: `pnpm build` and `pnpm test:site` after a change to the website, `pnpm test:grid` after a change to the tables or `components/ui`, `pnpm test:install` after a change to `registry` or `registry.json`. After a dependency update, run all of them. Say in the pull request which ones you ran.
 - An issue is done only when all of these pass: tests, type check, lint, a clean install into a new app, and a keyboard and screen reader check.
 
 ## Adding a feature item
@@ -82,7 +85,8 @@ Write numbers and dates with `usePageLocale()`, and numbers in an English string
 
 - Every request and build costs money. The website is a static export (`output: 'export'`), and links never prefetch: import `Link` from `@/components/link`.
 - An export has no redirects or headers of its own. They are in `vercel.json`. Add a redirect there when the address of a page changes.
-- A docs page needs a link in `lib/navigation.ts`. Its example is a file of its own in `components`, listed in `components/mdx/demos.tsx`: two examples in one file are downloaded together.
+- A docs page needs its name in the `meta.json` of its folder. Its example is a file of its own in `components`, listed in `components/mdx/demos.tsx`: two examples in one file are downloaded together.
+- The search runs in the browser. Its index and its code are only downloaded when the dialog opens. Keep it that way: import `components/docs-search-box.tsx` only from `docs-search.tsx`.
 - `scripts/vercel-ignore-build.sh` skips a deployment when nothing on the website changed. Push in batches, and check work on a local build.
 
 ## UI SDK pitfalls
@@ -101,6 +105,7 @@ Write numbers and dates with `usePageLocale()`, and numbers in an English string
 - `CommandEmpty` goes next to `CommandList`, not in it: a listbox can't hold a status message.
 - shadcn's UI SDK Slider draws every thumb at the first position.
 - In `Command`, `aria-selected` and `data-highlighted` mark the highlighted option. Use `data-checked` and `aria-checked` for the chosen ones.
+- When the results of a `Command` with `filter={false}` change, it keeps the highlight on one that is still there, and Enter opens that one. Control `value` to move it to the first.
 - `Select` uses `null` for no value, and needs `items` to show the label in server-rendered HTML.
 - A menu controller's `open({ event })` warns about a `contextmenu` event. Pass only the `anchor` and `focus`.
 - `Calendar` takes ISO date strings, not `Date` objects. In range mode it reports a value only after the second day.

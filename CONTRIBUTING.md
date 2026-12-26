@@ -158,12 +158,17 @@ Tests are written using [Vitest](https://vitest.dev). You can run all the tests 
 pnpm test
 ```
 
-CI also runs these checks:
+CI runs only the quick checks: the tests, and these:
 
 ```bash
 pnpm lint
 pnpm format:check
 pnpm typecheck
+```
+
+CI doesn't run the slow checks below. Run the ones your change touches yourself before you push.
+
+```bash
 pnpm build
 pnpm test:site
 ```
@@ -175,7 +180,7 @@ npm install -g playwright
 playwright install chromium
 ```
 
-When registry files change, CI also installs every item into new Next.js and Vite apps. This takes several minutes. To test only some items, add their names:
+When registry files change, install every item into new Next.js and Vite apps with `pnpm test:install`. This takes several minutes. To test only some items, add their names:
 
 ```bash
 pnpm test:install data-table-sorting
@@ -183,7 +188,7 @@ pnpm test:install data-table-sorting
 
 Add `--app=next`, `--app=next-src` or `--app=vite` to use only one app.
 
-CI then also checks both tables in Chromium: layout, scrolling, focus and accessibility. This needs Playwright too:
+Then check both tables in Chromium: layout, scrolling, focus and accessibility. This needs Playwright too:
 
 ```bash
 pnpm test:grid

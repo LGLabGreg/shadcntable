@@ -1,20 +1,17 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import type { TableOfContents } from 'fumadocs-core/toc'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import Link from '@/components/link'
 
 import { cn } from '@/lib/utils'
 
-interface TocProps {
-  items: {
-    level: number
-    text: string
-    id: string
-  }[]
-}
-
-export function DashboardTableOfContents({ items }: TocProps) {
+export function DashboardTableOfContents({ toc }: { toc: TableOfContents }) {
+  const items = useMemo(
+    () => toc.map((item) => ({ ...item, id: item.url.slice(1) })),
+    [toc],
+  )
   const [activeId, setActiveId] = useState<string | null>(items?.[0]?.id ?? null)
   const visibleHeadings = useRef<Set<string>>(new Set())
 
@@ -94,16 +91,16 @@ export function DashboardTableOfContents({ items }: TocProps) {
         {items.map((item) => (
           <li key={item.id} className='mt-0 pt-2'>
             <Link
-              href={`#${item.id}`}
+              href={item.url}
               className={cn(
                 'inline-block no-underline transition-colors hover:text-foreground text-sm',
-                item.level === 3 ? 'pl-4' : '',
+                item.depth === 3 ? 'pl-4' : '',
                 item.id === activeId
                   ? 'font-medium text-foreground'
                   : 'text-muted-foreground',
               )}
             >
-              {item.text}
+              {item.title}
             </Link>
           </li>
         ))}

@@ -1,45 +1,39 @@
-import { MDXRemote } from 'next-mdx-remote/rsc'
 import { notFound } from 'next/navigation'
-import remarkGfm from 'remark-gfm'
 
 import { createMdxComponents } from '@/components/mdx/mdx-components'
 import { DashboardTableOfContents } from '@/components/toc'
 
 import { siteConfig } from '@/lib/config'
-import { getAllDocs, getDocBySlug } from '@/lib/docs'
+import { source } from '@/lib/source'
 
 const mdxComponents = createMdxComponents()
 
 // Every page is built in advance, so an unknown address is a 404 without a function.
 export const dynamicParams = false
 
-export async function generateStaticParams() {
-  const docs = getAllDocs()
-  return docs.map((doc) => ({
-    slug: doc.slug.split('/'),
-  }))
-}
+export const generateStaticParams = () => source.generateParams()
 
 export async function generateMetadata(props: { params: Promise<{ slug: string[] }> }) {
-  const params = await props.params
-  const doc = getDocBySlug(params.slug)
+  const page = source.getPage((await props.params).slug)
 
-  if (!doc) {
+  if (!page) {
     return {}
   }
 
+  const { title, description } = page.data
+
   return {
-    title: doc.title,
-    description: doc.description,
+    title,
+    description,
     alternates: {
-      canonical: `/docs/${params.slug.join('/')}`,
-      types: { 'text/markdown': `/docs/${params.slug.join('/')}.md` },
+      canonical: page.url,
+      types: { 'text/markdown': `${page.url}.md` },
     },
     openGraph: {
-      title: doc.title,
-      description: doc.description,
+      title,
+      description,
       type: 'article',
-      url: `/docs/${params.slug.join('/')}`,
+      url: page.url,
       images: [
         {
           url: siteConfig.ogImage,
@@ -48,8 +42,8 @@ export async function generateMetadata(props: { params: Promise<{ slug: string[]
     },
     twitter: {
       card: 'summary_large_image',
-      title: doc.title,
-      description: doc.description,
+      title,
+      description,
       images: [
         {
           url: siteConfig.ogImage,
@@ -61,41 +55,37 @@ export async function generateMetadata(props: { params: Promise<{ slug: string[]
 }
 
 export default async function DocPage(props: { params: Promise<{ slug: string[] }> }) {
-  const params = await props.params
-  const doc = getDocBySlug(params.slug)
+  const page = source.getPage((await props.params).slug)
 
-  if (!doc) {
+  if (!page) {
     notFound()
   }
+
+  const { title, description } = page.data
+  const { body: Content, toc } = await page.data.load()
 
   return (
     <div className='flex min-w-0 w-full gap-10 xl:gap-14 p-6 lg:p-8'>
       <div className='min-w-0 flex-1'>
         <div className='mb-6 space-y-2'>
           <h1 className='scroll-m-20 text-4xl font-semibold tracking-tight sm:text-3xl xl:text-4xl'>
-            {doc.title}
+            {title}
           </h1>
-          {doc.description && (
-            <p className='text-lg text-muted-foreground'>{doc.description}</p>
-          )}
+          {description && <p className='text-lg text-muted-foreground'>{description}</p>}
           <p className='text-sm'>
             <a
               className='text-muted-foreground underline underline-offset-4 hover:text-foreground'
-              href={`/docs/${doc.slug}.md`}
+              href={`${page.url}.md`}
             >
               View as Markdown
             </a>
           </p>
         </div>
-        <MDXRemote
-          source={doc.content}
-          components={mdxComponents}
-          options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }}
-        />
+        <Content components={mdxComponents} />
       </div>
       <div className='hidden xl:block w-64 shrink-0'>
         <div className='sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pb-8'>
-          <DashboardTableOfContents items={doc.toc} />
+          <DashboardTableOfContents toc={toc} />
         </div>
       </div>
     </div>
