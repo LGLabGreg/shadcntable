@@ -27,6 +27,7 @@ A shadcn registry of data table components, plus the Next.js website that docume
 - `registry/components/shadcntable`: the components people install.
 - `components/ui`: shadcn components in the `ui-sdk-vega` style. Regenerate them with the shadcn CLI.
 - `app`, `components`, `content/docs`: the website.
+- `lib/source.ts`: reads the docs with Fumadocs (`fumadocs-mdx` and `fumadocs-core`, no `fumadocs-ui`). The `meta.json` files in `content/docs` have the sections and the order of the pages. `source.config.ts` has the MDX options.
 - `skills/shadcntable`: the skill that people give their coding agent. A new item goes in its `references/items.md`.
 - `scripts/docs-markdown.mjs`: writes the docs as `.md` files and `llms.txt` before each build.
 - `test`: the tests. `test/types.test.tsx` holds the type tests.
@@ -82,7 +83,7 @@ Write numbers and dates with `usePageLocale()`, and numbers in an English string
 
 - Every request and build costs money. The website is a static export (`output: 'export'`), and links never prefetch: import `Link` from `@/components/link`.
 - An export has no redirects or headers of its own. They are in `vercel.json`. Add a redirect there when the address of a page changes.
-- A docs page needs a link in `lib/navigation.ts`. Its example is a file of its own in `components`, listed in `components/mdx/demos.tsx`: two examples in one file are downloaded together.
+- A docs page needs its name in the `meta.json` of its folder. Its example is a file of its own in `components`, listed in `components/mdx/demos.tsx`: two examples in one file are downloaded together.
 - `scripts/vercel-ignore-build.sh` skips a deployment when nothing on the website changed. Push in batches, and check work on a local build.
 
 ## UI SDK pitfalls

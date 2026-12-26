@@ -1,11 +1,10 @@
-import matter from 'gray-matter'
+import { frontmatter } from 'fumadocs-core/content/md/frontmatter'
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { getAllDocs } from '@/lib/docs'
-
 import packageJson from '../package.json'
+import { getDocs } from '../scripts/docs-markdown.mjs'
 
 import registry from '@/registry.json'
 
@@ -46,7 +45,8 @@ function findMissing(names: string[], file: string) {
 
 describe('the skill', () => {
   it('has a valid name and description', () => {
-    const { data, content } = matter(read('SKILL.md'))
+    const { content, ...matter } = frontmatter(read('SKILL.md'))
+    const data = matter.data as Record<string, string>
     expect(data.name).toBe(path.basename(SKILL))
     expect(data.name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
     expect(data.description.length).toBeLessThanOrEqual(1024)
@@ -91,7 +91,7 @@ describe('the skill', () => {
       const names = [...text.matchAll(/`(data-table[\w-]*)`/g)].map(([, name]) => name)
       expect(names.filter((name) => !items.has(name) && !installed.has(name))).toEqual([])
 
-      const pages = new Set(getAllDocs().map(({ slug }) => slug))
+      const pages = new Set(getDocs().map(({ slug }) => slug))
       const links = [...text.matchAll(/shadcntable\.com\/docs\/([\w/-]+)/g)]
       expect(links.filter(([, slug]) => !pages.has(slug))).toEqual([])
     })

@@ -1,4 +1,3 @@
-import { slug } from 'github-slugger'
 import Image from 'next/image'
 import { Children, isValidElement } from 'react'
 
@@ -43,69 +42,41 @@ function extractCodeFromChildren(children: React.ReactNode): {
   return null
 }
 
-// Helper to get text content from children for slug generation
-function getTextContent(children: React.ReactNode): string {
-  if (typeof children === 'string') return children
-  if (Array.isArray(children)) return children.map(getTextContent).join('')
-  if (isValidElement(children)) {
-    const props = children.props as { children?: React.ReactNode }
-    if (props.children) {
-      return getTextContent(props.children)
-    }
-  }
-  return ''
-}
-
 export function createMdxComponents() {
   return {
-    h1: ({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
-      const text = getTextContent(children)
-      const id = slug(text)
-      return (
-        <h1
-          id={id}
-          className={cn(
-            'scroll-m-20 text-4xl font-semibold tracking-tight sm:text-3xl xl:text-4xl mb-4',
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </h1>
-      )
-    },
-    h2: ({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
-      const text = getTextContent(children)
-      const id = slug(text)
-      return (
-        <h2
-          id={id}
-          className={cn(
-            'scroll-mt-20 text-xl font-semibold tracking-tight mt-6 mb-3',
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </h2>
-      )
-    },
-    h3: ({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
-      const text = getTextContent(children)
-      const id = slug(text)
-      return (
-        <h3
-          id={id}
-          className={cn(
-            'scroll-mt-20 text-lg font-semibold tracking-tight mt-4 mb-2',
-            className,
-          )}
-          {...props}
-        >
-          {children}
-        </h3>
-      )
-    },
+    h1: ({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
+      <h1
+        className={cn(
+          'scroll-m-20 text-4xl font-semibold tracking-tight sm:text-3xl xl:text-4xl mb-4',
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </h1>
+    ),
+    h2: ({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
+      <h2
+        className={cn(
+          'scroll-mt-20 text-xl font-semibold tracking-tight mt-6 mb-3',
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </h2>
+    ),
+    h3: ({ className, children, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
+      <h3
+        className={cn(
+          'scroll-mt-20 text-lg font-semibold tracking-tight mt-4 mb-2',
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </h3>
+    ),
     p: ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
       <p className={cn('text-base leading-7 mb-4', className)} {...props} />
     ),

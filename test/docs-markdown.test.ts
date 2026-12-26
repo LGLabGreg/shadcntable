@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { getAllDocs } from '@/lib/docs'
-
-import { getMarkdownFiles } from '../scripts/docs-markdown.mjs'
+import { getDocs, getMarkdownFiles } from '../scripts/docs-markdown.mjs'
 
 const files = getMarkdownFiles()
-const docs = getAllDocs()
+const docs = getDocs()
 const CODE_BLOCK = /^```[\s\S]*?^```$/gm
 
 describe('the docs as Markdown', () => {

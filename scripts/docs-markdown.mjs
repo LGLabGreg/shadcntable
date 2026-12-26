@@ -1,12 +1,13 @@
 // Writes the docs as plain Markdown to `public`: a `.md` file for each page, `llms.txt`
 // and `llms-full.txt`. `pnpm build` and `pnpm dev` run it first, so git ignores the files.
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { frontmatter } from 'fumadocs-core/content/md/frontmatter'
+import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { propsTables } from '../components/mdx/props-table-data.ts'
 import { siteConfig } from '../lib/config.ts'
-import { getAllDocs } from '../lib/docs.ts'
 
+const DOCS = path.join(import.meta.dirname, '../content/docs')
 const PUBLIC = path.join(import.meta.dirname, '../public')
 const SKILL_URL =
   'https://github.com/LGLabGreg/shadcntable/blob/main/skills/shadcntable/SKILL.md'
@@ -18,6 +19,15 @@ const SECTIONS = {
 }
 
 const CODE_BLOCK = /(^```[\s\S]*?^```$)/m
+
+/** Every page as it is written, by its address. `lib/source.ts` needs a bundler to do this. */
+export const getDocs = () =>
+  globSync('**/*.mdx', { cwd: DOCS })
+    .toSorted()
+    .map((file) => {
+      const { data, content } = frontmatter(readFileSync(path.join(DOCS, file), 'utf8'))
+      return { ...data, slug: file.replace(/\.mdx$/, ''), content }
+    })
 
 const pageUrl = (slug) => `${siteConfig.url}/docs/${slug}`
 
@@ -64,7 +74,7 @@ export function toMarkdown({ slug, title, description, content }) {
 export function getMarkdownFiles() {
   const order = Object.keys(SECTIONS)
   const sectionOf = ({ slug }) => slug.split('/')[0]
-  const docs = getAllDocs().sort(
+  const docs = getDocs().sort(
     (a, b) => order.indexOf(sectionOf(a)) - order.indexOf(sectionOf(b)),
   )
   const intro = [
