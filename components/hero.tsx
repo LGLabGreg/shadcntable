@@ -3,17 +3,14 @@ import { FaArrowRight } from 'react-icons/fa6'
 import Link from '@/components/link'
 import { Button } from '@/components/ui/button'
 
-import { Badge } from './ui/badge'
-
 export function Hero() {
   return (
     <section className='flex flex-col items-center gap-8 py-8 text-center md:py-16'>
       <div className='flex flex-col items-center gap-4'>
         <Link
           href='/docs/getting-started/installation'
-          className='mx-auto mb-3 inline-flex items-center gap-3 rounded-full border px-2 py-1 text-sm'
+          className='mx-auto mb-3 inline-flex items-center gap-3 rounded-full border py-1 pr-2 pl-4 text-sm'
         >
-          <Badge>beta</Badge>
           Introducing shadcn/table
           <span className='bg-muted flex size-7 items-center justify-center rounded-full'>
             <FaArrowRight />

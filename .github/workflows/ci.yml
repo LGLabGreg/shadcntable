@@ -4,10 +4,6 @@ on:
   pull_request:
     branches:
       - main
-  # For the coverage of `main` on Codecov. Only the `test` job runs.
-  push:
-    branches:
-      - main
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -50,15 +46,10 @@ jobs:
         run: pnpm typecheck
 
       - name: Run tests
-        run: pnpm test:coverage
+        run: pnpm test
 
       - name: Check that the built registry is up to date
         run: |
           pnpm registry:build
           git add --intent-to-add public/r
           git diff --exit-code -- public/r
-
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
