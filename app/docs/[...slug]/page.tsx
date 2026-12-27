@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation'
 
+import { JsonLd } from '@/components/json-ld'
 import { createMdxComponents } from '@/components/mdx/mdx-components'
 import { DashboardTableOfContents } from '@/components/toc'
 
-import { siteConfig } from '@/lib/config'
+import { siteConfig, socialMetadata } from '@/lib/config'
 import { source } from '@/lib/source'
 
 const mdxComponents = createMdxComponents()
@@ -20,39 +21,27 @@ export async function generateMetadata(props: { params: Promise<{ slug: string[]
     return {}
   }
 
-  const { title, description } = page.data
+  const { title, seoTitle = title, description } = page.data
 
   return {
-    title,
+    title: seoTitle,
     description,
     alternates: {
       canonical: page.url,
       types: { 'text/markdown': `${page.url}.md` },
     },
     openGraph: {
-      title,
+      ...socialMetadata.openGraph,
+      title: seoTitle,
       description,
       type: 'article',
       url: page.url,
-      images: [
-        {
-          url: siteConfig.ogImage,
-        },
-      ],
     },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-      images: [
-        {
-          url: siteConfig.ogImage,
-        },
-      ],
-      creator: siteConfig.creator,
-    },
+    twitter: { ...socialMetadata.twitter, title: seoTitle, description },
   }
 }
+
+const HOME = { '@type': 'ListItem', position: 1, name: 'Home', item: siteConfig.url }
 
 export default async function DocPage(props: { params: Promise<{ slug: string[] }> }) {
   const page = source.getPage((await props.params).slug)
@@ -61,11 +50,30 @@ export default async function DocPage(props: { params: Promise<{ slug: string[] 
     notFound()
   }
 
-  const { title, description } = page.data
+  const { title, seoTitle = title, description } = page.data
+  const url = `${siteConfig.url}${page.url}`
   const { body: Content, toc } = await page.data.load()
 
   return (
     <div className='flex min-w-0 w-full gap-10 xl:gap-14 p-6 lg:p-8'>
+      <JsonLd
+        data={[
+          {
+            '@type': 'TechArticle',
+            headline: seoTitle,
+            description,
+            url,
+            isPartOf: { '@type': 'WebSite', name: siteConfig.name, url: siteConfig.url },
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              HOME,
+              { '@type': 'ListItem', position: 2, name: title, item: url },
+            ],
+          },
+        ]}
+      />
       <div className='min-w-0 flex-1'>
         <div className='mb-6 space-y-2'>
           <h1 className='scroll-m-20 text-4xl font-semibold tracking-tight sm:text-3xl xl:text-4xl'>

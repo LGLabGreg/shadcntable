@@ -20,7 +20,7 @@ People install these components with the shadcn CLI, and the code becomes theirs
 | The AI agent of the app works with the table                     | [references/agent.md](references/agent.md)         |
 | Replace a shadcn/ui or TanStack table, or update shadcntable 0.3 | [references/migration.md](references/migration.md) |
 
-The full docs are Markdown too. Their index is `https://shadcntable.com/llms.txt`. The installed files are the final word on names and types.
+The full docs are Markdown too. Their index is `https://www.shadcntable.com/llms.txt`. The installed files are the final word on names and types.
 
 ## 1. Install
 

@@ -21,7 +21,9 @@ describe('the docs as Markdown', () => {
     const links = files.get('llms.txt')?.match(/^- \[.+?\]\(\S+\.md\): .+$/gm)
     expect(links).toHaveLength(docs.length)
     for (const { slug } of docs) {
-      expect(files.get('llms.txt')).toContain(`(https://shadcntable.com/docs/${slug}.md)`)
+      expect(files.get('llms.txt')).toContain(
+        `(https://www.shadcntable.com/docs/${slug}.md)`,
+      )
     }
   })
 

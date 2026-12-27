@@ -28,6 +28,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 
+import { siteConfig } from '@/lib/config'
 import { cn } from '@/lib/utils'
 
 import { Logo } from './logo'
@@ -40,8 +41,6 @@ interface MenuItem {
   icon?: React.ReactNode
   items?: MenuItem[]
 }
-
-const GITHUB_URL = 'https://github.com/LGLabGreg/shadcntable'
 
 const menu: MenuItem[] = [
   {
@@ -116,7 +115,7 @@ const GithubButton = () => (
     variant='ghost'
     size='icon'
     aria-label='GitHub'
-    render={<Link href={GITHUB_URL} target='_blank' />}
+    render={<Link href={siteConfig.github} target='_blank' />}
   >
     <FaGithub />
   </Button>

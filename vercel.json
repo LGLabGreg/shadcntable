@@ -33,6 +33,10 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
     },
     {
+      "source": "/(docs/.*\\.md|llms.*\\.txt|r/.*\\.json|search\\.json)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
       "source": "/search.json",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
     }
