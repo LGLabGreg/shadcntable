@@ -67,7 +67,7 @@ Install an item with `npx shadcn@latest add --yes https://shadcntable.com/r/<ite
 
 `data-table-reorder`, `data-table-cell-text`, `data-table-saved-filters` and `data-table-calendar` come with other items. Don't add them yourself.
 
-Each feature has a page with its props and options, such as `https://shadcntable.com/docs/components/grouping.md`. The index is `https://shadcntable.com/llms.txt`.
+Each feature has a page with its props and options, such as `https://www.shadcntable.com/docs/components/grouping.md`. The index is `https://www.shadcntable.com/llms.txt`.
 
 ## Filters
 

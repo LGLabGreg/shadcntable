@@ -1,7 +1,17 @@
 import { loader } from 'fumadocs-core/source'
+import { pageSchema } from 'fumadocs-core/source/schema'
 import { defineDocs } from 'fumadocs-mdx/macro'
+import { z } from 'zod'
 
-const docs = defineDocs({ dir: 'content/docs' })
+const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    schema: pageSchema.extend({
+      /** The title in search results. The page itself shows `title`. */
+      seoTitle: z.string().optional(),
+    }),
+  },
+})
 
 const toTitleCase = (title: string) =>
   title.replaceAll(/\b(?!from\b)[a-z]/g, (letter) => letter.toUpperCase())

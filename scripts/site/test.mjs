@@ -36,6 +36,7 @@ const AXE_PAGES = [
   '/docs/getting-started/installation',
   '/docs/guides/accessibility',
   '/docs/guides/moving-from-0-3',
+  '/docs/guides/ui-sdk-data-table',
   '/no-such-page',
 ]
 

@@ -88,13 +88,7 @@ pnpm install
 
 ### Run
 
-The site needs its own URL. Create a `.env.local` file:
-
-```bash
-NEXT_PUBLIC_APP_URL=http://localhost:3000
-```
-
-Then start the website:
+Start the website:
 
 ```bash
 pnpm dev

@@ -1,4 +1,10 @@
 {
   "title": "Guides",
-  "pages": ["server-mode", "speed", "accessibility", "moving-from-0-3"]
+  "pages": [
+    "ui-sdk-data-table",
+    "server-mode",
+    "speed",
+    "accessibility",
+    "moving-from-0-3"
+  ]
 }

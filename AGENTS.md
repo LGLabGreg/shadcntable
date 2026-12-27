@@ -20,8 +20,6 @@ A shadcn registry of data table components, plus the Next.js website that docume
 | `pnpm bench:grid`     | Measures `DataGrid` with 10,000 rows against its targets.                       |
 | `pnpm changeset`      | Describes a change for the changelog                                            |
 
-`pnpm dev` and `pnpm build` need `NEXT_PUBLIC_APP_URL`, for example in `.env.local`. The build fails without it.
-
 ## Where things are
 
 - `registry/components/shadcntable`: the components people install.
@@ -86,6 +84,8 @@ Write numbers and dates with `usePageLocale()`, and numbers in an English string
 - Every request and build costs money. The website is a static export (`output: 'export'`), and links never prefetch: import `Link` from `@/components/link`.
 - An export has no redirects or headers of its own. They are in `vercel.json`. Add a redirect there when the address of a page changes.
 - A docs page needs its name in the `meta.json` of its folder. Its example is a file of its own in `components`, listed in `components/mdx/demos.tsx`: two examples in one file are downloaded together.
+- `siteConfig.url` is the `www` address, because `shadcntable.com` redirects to it. Canonicals and the sitemap use it. A canonical that redirects keeps pages out of Google. Install commands keep `https://shadcntable.com/r/`.
+- A docs page has a short `title` for the page and a `seoTitle` for search results, 46 characters or less, with the words people search for.
 - The search runs in the browser. Its index and its code are only downloaded when the dialog opens. Keep it that way: import `components/docs-search-box.tsx` only from `docs-search.tsx`.
 - `scripts/vercel-ignore-build.sh` skips a deployment when nothing on the website changed. Push in batches, and check work on a local build.
 

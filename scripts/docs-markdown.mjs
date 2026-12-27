@@ -79,7 +79,7 @@ export function getMarkdownFiles() {
   )
   const intro = [
     `# ${siteConfig.name}`,
-    '> Data table components for React, installed with the shadcn CLI. Built on TanStack Table v9 and UI SDK.',
+    `> ${siteConfig.description}`,
     `Every page of the docs is also a Markdown file: add \`.md\` to its address. [llms-full.txt](${siteConfig.url}/llms-full.txt) has all of them. For coding agents there is a [skill](${SKILL_URL}).`,
   ]
   const index = Object.entries(SECTIONS).map(([section, title]) =>

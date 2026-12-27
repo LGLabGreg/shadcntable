@@ -1,0 +1,107 @@
+---
+title: UI SDK data table
+seoTitle: UI SDK Data Table and Data Grid for React
+description: UI SDK has no table component. See how to add a data table or data grid to a React app on UI SDK and shadcn, with sorting, filters and editing
+---
+
+## Does UI SDK have a data table?
+
+No. [UI SDK](https://ui-sdk.dev) has components such as Select, Dialog, Menu and Calendar, and tools to build your own. It has no table or data grid, and nothing that sorts, filters or groups rows.
+
+The `table` component of shadcn/ui is the same on every base: styled HTML elements, without sorting or filters.
+
+shadcntable adds the missing part. It is a free, open source set of table components for shadcn/ui on its UI SDK base. This grid has 10,000 rows:
+
+<ComponentPreview>
+  <GridDemo />
+</ComponentPreview>
+
+## What each library does
+
+| Library                                         | Its part in the table                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [TanStack Table v9](https://tanstack.com/table) | The data: sorting, filters, groups, pages, selection and the state of the columns                             |
+| [UI SDK](https://ui-sdk.dev)                    | The interaction: arrow keys, cell ranges, editing, virtual rows, menus and popovers, and actions for an agent |
+| [shadcn/ui](https://ui.shadcn.com)              | The look: buttons, menus, inputs and your theme                                                               |
+| shadcntable                                     | The components that join them, copied into your project                                                       |
+
+There is no Radix or Base UI in it, so a project on UI SDK gets no second library for the same job.
+
+## Add one to your project
+
+Start from a project with shadcn/ui on its UI SDK base:
+
+```bash
+pnpm dlx shadcn@latest init --base ui-sdk
+```
+
+Then add the table with every `DataTable` feature:
+
+```bash
+pnpm dlx shadcn@latest add https://shadcntable.com/r/data-table-full.json
+```
+
+Define your columns, create the table and render it:
+
+```tsx
+'use client'
+
+import { DataTable } from '@/components/shadcntable/data-table'
+import {
+  DataTableFullHeader,
+  DataTableFullToolbar,
+} from '@/components/shadcntable/data-table-full'
+import { DataTablePagination } from '@/components/shadcntable/data-table-pagination'
+import { type FullFeatures, fullFeatures } from '@/components/shadcntable/features/full'
+import { createDataTableColumnHelper } from '@/components/shadcntable/lib/features'
+import { useDataTable } from '@/components/shadcntable/use-data-table'
+
+type User = { id: string; name: string; email: string }
+
+const columnHelper = createDataTableColumnHelper<FullFeatures, User>()
+
+const columns = columnHelper.columns([
+  columnHelper.accessor('name', {
+    header: ({ column }) => <DataTableFullHeader column={column} />,
+    meta: { label: 'Name' },
+  }),
+  columnHelper.accessor('email', {
+    header: ({ column }) => <DataTableFullHeader column={column} />,
+    meta: { label: 'Email' },
+  }),
+])
+
+export function UsersTable({ users }: { users: User[] }) {
+  const table = useDataTable({ features: fullFeatures, columns, data: users })
+
+  return (
+    <div className='space-y-4'>
+      <DataTableFullToolbar table={table} />
+      <DataTable table={table} />
+      <DataTablePagination table={table} />
+    </div>
+  )
+}
+```
+
+The [quick start](/docs/getting-started/quick-start) explains each part. UI SDK is in beta, so read about [its versions](/docs/getting-started/installation#prerequisites) before you update it.
+
+## Data table or data grid?
+
+Both take the same `table`, so you can switch later.
+
+| Compare                 | [`DataTable`](/docs/components/data-table) | [`DataGrid`](/docs/components/data-grid)                                                                                                    |
+| ----------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Use it for              | Tables that people read                    | Tables that people work in                                                                                                                  |
+| HTML                    | A plain `table`                            | A grid with arrow keys                                                                                                                      |
+| Rows on the page        | All rows of the current page               | Only the ones in view, from 100 rows                                                                                                        |
+| Sorting, filters, pages | Yes                                        | Yes                                                                                                                                         |
+| Cells                   | Read                                       | [Select and copy](/docs/components/cell-selection), [edit](/docs/components/cell-editing), [paste and fill](/docs/components/range-editing) |
+
+## Let an agent use the table
+
+UI SDK can give an AI model tools to read and use a page. [`DataTableAgent`](/docs/components/agent) adds actions for a table: filter, search, sort, group, select, read and edit. You choose which ones it may use and which columns it can see. People can undo what it did.
+
+## Already on Radix or Base UI?
+
+shadcntable needs the UI SDK versions of the shadcn components. [Move to the UI SDK base](/docs/guides/moving-from-0-3#1-move-to-the-ui-sdk-base) has the command.

@@ -103,4 +103,4 @@ const { ok, error } = await agent.act({
 })
 ```
 
-The actions are `filter`, `search`, `sort`, `group`, `columns`, `select`, `read` and `edit`. Their arguments are in `https://shadcntable.com/docs/components/agent.md`.
+The actions are `filter`, `search`, `sort`, `group`, `columns`, `select`, `read` and `edit`. Their arguments are in `https://www.shadcntable.com/docs/components/agent.md`.

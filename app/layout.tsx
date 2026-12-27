@@ -4,7 +4,7 @@ import Script from 'next/script'
 
 import { ThemeProvider } from '@/components/theme-provider'
 
-import { IS_PRODUCTION, siteConfig } from '@/lib/config'
+import { IS_PRODUCTION, siteConfig, socialMetadata } from '@/lib/config'
 
 import './globals.css'
 
@@ -20,41 +20,24 @@ const fontMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: siteConfig.name,
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL!),
+  metadataBase: new URL(siteConfig.url),
+  title: {
+    default: `${siteConfig.title} - ${siteConfig.name}`,
+    template: `%s - ${siteConfig.name}`,
+  },
   description: siteConfig.description,
-  keywords: [
-    'Next.js',
-    'React',
-    'Tailwind CSS',
-    'Components',
-    'shadcn',
-    'tanstack table',
-    'data table',
-    'shadcntable',
-  ],
-  creator: 'LGLab',
+  creator: siteConfig.creator,
   openGraph: {
+    ...socialMetadata.openGraph,
     type: 'website',
-    locale: 'en_US',
-    url: process.env.NEXT_PUBLIC_APP_URL!,
-    title: siteConfig.name,
+    url: '/',
+    title: siteConfig.title,
     description: siteConfig.description,
-    siteName: siteConfig.name,
-    images: [
-      {
-        url: siteConfig.ogImage,
-        width: 1200,
-        height: 630,
-        alt: siteConfig.name,
-      },
-    ],
   },
   twitter: {
-    card: 'summary_large_image',
-    title: siteConfig.name,
+    ...socialMetadata.twitter,
+    title: siteConfig.title,
     description: siteConfig.description,
-    images: [siteConfig.ogImage],
   },
   icons: {
     icon: '/favicon.ico',
