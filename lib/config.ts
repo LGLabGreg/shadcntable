@@ -1,5 +1,3 @@
-export const IS_PRODUCTION = process.env.VERCEL_ENV === 'production'
-
 export const siteConfig = {
   name: 'shadcntable',
   /** The address Google indexes. `shadcntable.com` redirects to it, so a canonical can't use that one. */
