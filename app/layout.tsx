@@ -1,10 +1,9 @@
 import type { Metadata } from 'next'
 import { Geist_Mono, Inter } from 'next/font/google'
-import Script from 'next/script'
 
 import { ThemeProvider } from '@/components/theme-provider'
 
-import { IS_PRODUCTION, siteConfig, socialMetadata } from '@/lib/config'
+import { siteConfig, socialMetadata } from '@/lib/config'
 
 import './globals.css'
 
@@ -69,13 +68,6 @@ export default function RootLayout({
           </a>
           {children}
         </ThemeProvider>
-        {IS_PRODUCTION && (
-          <Script
-            strategy='lazyOnload'
-            src='https://cloud.umami.is/script.js'
-            data-website-id={process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID}
-          />
-        )}
       </body>
     </html>
   )

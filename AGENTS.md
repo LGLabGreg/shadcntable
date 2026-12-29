@@ -87,6 +87,7 @@ Write numbers and dates with `usePageLocale()`, and numbers in an English string
 - `siteConfig.url` is the `www` address, because `shadcntable.com` redirects to it. Canonicals and the sitemap use it. A canonical that redirects keeps pages out of Google. Install commands keep `https://shadcntable.com/r/`.
 - A docs page has a short `title` for the page and a `seoTitle` for search results, 46 characters or less, with the words people search for.
 - The search runs in the browser. Its index and its code are only downloaded when the dialog opens. Keep it that way: import `components/docs-search-box.tsx` only from `docs-search.tsx`.
+- PostHog counts visits without cookies, so the site needs no cookie banner. `instrumentation-client.ts` loads it only when `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` is set, which is only in production. Keep `lib/analytics.ts` out of every other file, or each page downloads it.
 - `scripts/vercel-ignore-build.sh` skips a deployment when nothing on the website changed. Push in batches, and check work on a local build.
 
 ## UI SDK pitfalls
